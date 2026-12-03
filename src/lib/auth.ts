@@ -3,13 +3,17 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import type { Plan } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { evaluateMembership } from "@/lib/membership";
 
-const SESSION_COOKIE = "salda_session";
+export const SESSION_COOKIE = "salda_session";
+const BCRYPT_ROUNDS = 12;
 
 function getSecret() {
   const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
   if (!secret) {
-    // Fallback solo para desarrollo local; en producción define AUTH_SECRET.
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("AUTH_SECRET es obligatorio en producción.");
+    }
     return new TextEncoder().encode("salda-dev-secret-change-me");
   }
   return new TextEncoder().encode(secret);
@@ -22,7 +26,7 @@ export type SessionPayload = {
 };
 
 export async function hashPassword(password: string) {
-  return bcrypt.hash(password, 10);
+  return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
 
 export async function verifyPassword(password: string, hash: string) {
@@ -30,10 +34,15 @@ export async function verifyPassword(password: string, hash: string) {
 }
 
 export async function createSession(payload: SessionPayload) {
-  const token = await new SignJWT(payload)
+  const token = await new SignJWT({
+    businessId: payload.businessId,
+    email: payload.email,
+    plan: payload.plan,
+    typ: "business",
+  })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("30d")
+    .setExpirationTime("7d")
     .sign(getSecret());
 
   const jar = await cookies();
@@ -42,7 +51,7 @@ export async function createSession(payload: SessionPayload) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: 60 * 60 * 24 * 7,
   });
 }
 
@@ -58,6 +67,7 @@ export async function getSession(): Promise<SessionPayload | null> {
 
   try {
     const { payload } = await jwtVerify(token, getSecret());
+    if (payload.typ && payload.typ !== "business") return null;
     const businessId = payload.businessId as string | undefined;
     const email = payload.email as string | undefined;
     const plan = payload.plan as Plan | undefined;
@@ -79,7 +89,17 @@ export async function requireBusiness() {
   });
 
   if (!business) {
+    await destroySession();
     return { error: "Negocio no encontrado." as const, status: 401 as const };
+  }
+
+  const gate = evaluateMembership(business);
+  if (!gate.ok) {
+    return {
+      error: gate.error,
+      status: 403 as const,
+      code: gate.code,
+    };
   }
 
   return { business, session };

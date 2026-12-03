@@ -9,11 +9,13 @@ export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [supportUrl, setSupportUrl] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setSupportUrl(null);
     const form = new FormData(e.currentTarget);
 
     try {
@@ -25,14 +27,21 @@ export default function LoginPage() {
           password: form.get("password"),
         }),
       });
-      const data = (await res.json()) as { ok: boolean; error?: string };
+      const data = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        code?: string;
+        supportUrl?: string;
+      };
       if (!data.ok) {
         setError(data.error || "No se pudo entrar.");
+        setSupportUrl(data.supportUrl || null);
         return;
       }
       router.push("/app");
     } catch {
       setError("Error de red o base de datos.");
+      setSupportUrl(null);
     } finally {
       setLoading(false);
     }
@@ -73,6 +82,16 @@ export default function LoginPage() {
           />
         </label>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {supportUrl ? (
+          <a
+            href={supportUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="block text-center text-sm font-medium text-accent hover:underline"
+          >
+            Escribir por WhatsApp
+          </a>
+        ) : null}
         <button
           type="submit"
           disabled={loading}

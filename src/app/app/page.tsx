@@ -14,7 +14,7 @@ export default function DashboardPage() {
   useEffect(() => {
     async function load() {
       if (planId === "streaming") {
-        const res = await fetch("/api/accounts");
+        const res = await fetch("/api/accounts?all=1");
         const data = (await res.json()) as {
           accounts?: {
             status: string;

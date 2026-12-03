@@ -23,17 +23,45 @@ enum AccountStatus {
   down
 }
 
+enum MembershipStatus {
+  pending
+  active
+  blocked
+}
+
 model Business {
-  id           String          @id @default(cuid())
-  name         String
-  email        String          @unique
+  id                   String           @id @default(cuid())
+  name                 String
+  email                String           @unique
+  passwordHash         String
+  plan                 Plan             @default(simple)
+  status               MembershipStatus @default(pending)
+  membershipExpiresAt  DateTime?
+  activatedAt          DateTime?
+  adminNotes           String?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  debtors              Debtor[]
+  accounts             SharedAccount[]
+  waUsage              WaUsage[]
+}
+
+model PlatformAdmin {
+  id           String   @id @default(cuid())
+  username     String   @unique
   passwordHash String
-  plan         Plan            @default(simple)
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  debtors      Debtor[]
-  accounts     SharedAccount[]
-  waUsage      WaUsage[]
+  name         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AuthAttempt {
+  id        String   @id @default(cuid())
+  key       String
+  kind      String
+  createdAt DateTime @default(now())
+
+  @@index([key, kind, createdAt])
 }
 
 model Debtor {
@@ -68,6 +96,12 @@ model SharedAccount {
   @@index([businessId])
 }
 
+enum ReminderKind {
+  before
+  due
+  after
+}
+
 model Member {
   id             String        @id @default(cuid())
   accountId      String
@@ -80,8 +114,21 @@ model Member {
   lastNotifiedAt DateTime?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
+  reminders      ReminderLog[]
 
   @@index([accountId])
+}
+
+/// Avisos de pago ya enviados (1 día antes, el día, 1 día después), por ciclo de vencimiento.
+model ReminderLog {
+  id       String        @id @default(cuid())
+  memberId String
+  member   Member        @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  kind     ReminderKind
+  forDate  DateTime      @db.Date
+  sentAt   DateTime      @default(now())
+
+  @@unique([memberId, kind, forDate])
 }
 
 model WaUsage {

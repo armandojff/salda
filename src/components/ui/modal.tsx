@@ -2,8 +2,13 @@
 
 import { X } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
+/**
+ * Modal centrado: siempre queda dentro de la pantalla (si el contenido es largo,
+ * se desplaza dentro del propio modal, sin que la página tenga que subir o bajar).
+ */
 export function Modal({
   open,
   title,
@@ -14,7 +19,7 @@ export function Modal({
 }: {
   open: boolean;
   title: string;
-  description?: string;
+  description?: ReactNode;
   children: ReactNode;
   onClose: () => void;
   className?: string;
@@ -28,21 +33,23 @@ export function Modal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center p-4 sm:items-center">
+  // Se pinta en <body> para que quede centrado en la pantalla (y no dentro de la página,
+  // que tiene animaciones y se desplaza).
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
       <button
         type="button"
         aria-label="Cerrar"
-        className="absolute inset-0 bg-[color-mix(in_oklab,var(--foreground)_28%,transparent)] transition-opacity"
+        className="absolute inset-0 cursor-default bg-transparent backdrop-blur-md transition-opacity"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         className={cn(
-          "relative z-10 w-full max-w-md rounded-[1.5rem] border border-card-border bg-card p-5 shadow-[0_24px_60px_-36px_rgba(20,33,61,0.45)] animate-rise sm:p-6",
+          "relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-[1.5rem] border border-card-border bg-card p-5 shadow-[0_24px_60px_-36px_rgba(20,33,61,0.45)] animate-pop sm:p-6",
           className,
         )}
       >
@@ -50,12 +57,13 @@ export function Modal({
           <div>
             <h2 className="font-display text-xl font-semibold tracking-tight">{title}</h2>
             {description ? (
-              <p className="mt-1.5 text-sm leading-relaxed text-muted">{description}</p>
+              <div className="mt-1.5 text-sm leading-relaxed text-muted">{description}</div>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Cerrar"
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-card-border text-muted transition hover:text-foreground"
           >
             <X className="h-4 w-4" />
@@ -63,6 +71,16 @@ export function Modal({
         </div>
         <div className="mt-5">{children}</div>
       </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Botones del modal: quedan fijos abajo aunque el contenido sea largo. */
+export function ModalActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky -bottom-5 z-10 -mb-1 flex gap-2 bg-card/95 pb-1 pt-3 backdrop-blur sm:-bottom-6">
+      {children}
     </div>
   );
 }

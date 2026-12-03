@@ -23,6 +23,19 @@ export async function getBusinessQuota(businessId: string, plan: Plan) {
   };
 }
 
+/** Devuelve cupo si un envío ya cobrado falló. */
+export async function releaseBusinessQuota(businessId: string, count = 1) {
+  const month = currentMonthKey();
+  const row = await prisma.waUsage.findUnique({
+    where: { businessId_month: { businessId, month } },
+  });
+  if (!row) return;
+  await prisma.waUsage.update({
+    where: { businessId_month: { businessId, month } },
+    data: { used: Math.max(0, row.used - count) },
+  });
+}
+
 export async function consumeBusinessQuota(
   businessId: string,
   plan: Plan,

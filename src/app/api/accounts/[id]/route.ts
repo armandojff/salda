@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
-import { encryptSecret } from "@/lib/crypto-secret";
+import { decryptSecret, encryptSecret } from "@/lib/crypto-secret";
 import { prisma } from "@/lib/db";
-import { notifyActiveMembersCredentials } from "@/lib/notify-credentials";
 
 type Ctx = { params: Promise<{ id: string }> };
 
+/**
+ * Edita correo y/o clave. Nunca envía WhatsApp automáticamente:
+ * el dueño decide después desde "Enviar notificaciones".
+ */
 export async function PATCH(request: Request, ctx: Ctx) {
   const auth = await requireBusiness();
   if ("error" in auth) {
@@ -24,15 +27,22 @@ export async function PATCH(request: Request, ctx: Ctx) {
     service?: string;
     email?: string;
     password?: string;
-    notify?: boolean;
   };
 
   const nextEmail = body.email?.trim() || existing.email;
   const nextService = body.service?.trim() || existing.service;
-  const passwordChanged = Boolean(body.password && body.password.length > 0);
+  // La clave se muestra en la pantalla de edición: si llega igual a la actual, no cambió.
+  let currentPassword: string | null = null;
+  try {
+    currentPassword = decryptSecret(existing.passwordEnc);
+  } catch {
+    currentPassword = null;
+  }
+  const passwordChanged = Boolean(
+    body.password && body.password.length > 0 && body.password !== currentPassword,
+  );
   const emailChanged = nextEmail !== existing.email;
-  const serviceChanged = nextService !== existing.service;
-  const credentialsTouched = passwordChanged || emailChanged;
+  const credentialsChanged = passwordChanged || emailChanged;
 
   const account = await prisma.sharedAccount.update({
     where: { id },
@@ -44,27 +54,15 @@ export async function PATCH(request: Request, ctx: Ctx) {
     },
   });
 
-  let notifyResult: Awaited<ReturnType<typeof notifyActiveMembersCredentials>> | null =
-    null;
-
-  // Al guardar correo y/o clave, avisamos a vigentes (🟢 y 🟡), nunca a 🔴.
-  if (body.notify !== false && (credentialsTouched || serviceChanged)) {
-    notifyResult = await notifyActiveMembersCredentials({
-      businessId: auth.business.id,
-      plan: auth.business.plan,
-      account,
-    });
-  }
-
   return NextResponse.json({
     ok: true,
+    credentialsChanged,
     account: {
       id: account.id,
       service: account.service,
       email: account.email,
       status: account.status,
     },
-    notified: notifyResult,
   });
 }
 

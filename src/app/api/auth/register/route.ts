@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
-import { createSession, hashPassword } from "@/lib/auth";
+import { hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isPlanId } from "@/lib/plans";
+import { validatePassword } from "@/lib/password-policy";
+import { assertRateLimit, clientKey, recordFailedAttempt } from "@/lib/rate-limit";
+import { getSupportWaMeUrl } from "@/lib/support";
 
 export async function POST(request: Request) {
   try {
@@ -17,15 +20,30 @@ export async function POST(request: Request) {
     const password = body.password;
     const planId = body.planId && isPlanId(body.planId) ? body.planId : "simple";
 
-    if (!name || !email || !password || password.length < 6) {
+    if (!name || !email || !password) {
       return NextResponse.json(
-        { ok: false, error: "Datos incompletos o contraseña muy corta." },
+        { ok: false, error: "Datos incompletos." },
         { status: 400 },
+      );
+    }
+
+    const policy = validatePassword(password);
+    if (!policy.ok) {
+      return NextResponse.json({ ok: false, error: policy.error }, { status: 400 });
+    }
+
+    const key = clientKey(request, email);
+    const limited = await assertRateLimit("register", key);
+    if (!limited.ok) {
+      return NextResponse.json(
+        { ok: false, error: limited.error },
+        { status: limited.status },
       );
     }
 
     const exists = await prisma.business.findUnique({ where: { email } });
     if (exists) {
+      await recordFailedAttempt("register", key);
       return NextResponse.json(
         { ok: false, error: "Ya existe una cuenta con ese email." },
         { status: 409 },
@@ -38,22 +56,22 @@ export async function POST(request: Request) {
         email,
         passwordHash: await hashPassword(password),
         plan: planId,
+        status: "pending",
       },
-    });
-
-    await createSession({
-      businessId: business.id,
-      email: business.email,
-      plan: business.plan,
     });
 
     return NextResponse.json({
       ok: true,
+      pending: true,
+      supportUrl: getSupportWaMeUrl(
+        `Hola Salda, me registré como ${business.name} (${business.email}), plan ${planId}. Ya pagué / quiero activar.`,
+      ),
       business: {
         id: business.id,
         name: business.name,
         email: business.email,
         plan: business.plan,
+        status: business.status,
       },
     });
   } catch (error) {
@@ -71,7 +89,7 @@ export async function POST(request: Request) {
       message.includes("relation")
     ) {
       hint =
-        "La base conectó, pero faltan tablas. Ejecuta prisma/init.sql en el SQL Editor de Neon.";
+        "La base conectó, pero faltan tablas. Ejecuta prisma/migrate-security.sql o prisma db push.";
     } else if (!process.env.DATABASE_URL) {
       hint = "Falta DATABASE_URL en las variables de entorno de Vercel.";
     }

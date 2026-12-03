@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
-import { createSession, requireBusiness } from "@/lib/auth";
-import { prisma } from "@/lib/db";
-import { getPlan, isPlanId } from "@/lib/plans";
+import { requireBusiness } from "@/lib/auth";
+import { getPlan } from "@/lib/plans";
 import { getBusinessQuota } from "@/lib/wa-quota-db";
+import { getSupportWaMeUrl } from "@/lib/support";
 
 export async function GET() {
   const auth = await requireBusiness();
   if ("error" in auth) {
-    return NextResponse.json({ ok: false, authenticated: false }, { status: 401 });
+    return NextResponse.json(
+      {
+        ok: false,
+        authenticated: false,
+        error: auth.error,
+        code: "code" in auth ? auth.code : undefined,
+        supportUrl: getSupportWaMeUrl(),
+      },
+      { status: auth.status },
+    );
   }
 
   const plan = getPlan(auth.business.plan);
@@ -25,41 +34,20 @@ export async function GET() {
     month: quota.month,
     businessName: auth.business.name,
     businessEmail: auth.business.email,
+    status: auth.business.status,
+    membershipExpiresAt: auth.business.membershipExpiresAt?.toISOString() ?? null,
   });
 }
 
-export async function POST(request: Request) {
-  const auth = await requireBusiness();
-  if ("error" in auth) {
-    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
-  }
-
-  const body = (await request.json()) as { planId?: string };
-  if (!body.planId || !isPlanId(body.planId)) {
-    return NextResponse.json({ ok: false, error: "Plan inválido." }, { status: 400 });
-  }
-
-  const business = await prisma.business.update({
-    where: { id: auth.business.id },
-    data: { plan: body.planId },
-  });
-
-  await createSession({
-    businessId: business.id,
-    email: business.email,
-    plan: business.plan,
-  });
-
-  const plan = getPlan(business.plan);
-  const quota = await getBusinessQuota(business.id, business.plan);
-
-  return NextResponse.json({
-    ok: true,
-    planId: plan.id,
-    planName: plan.name,
-    price: plan.price,
-    waLimit: plan.waLimit,
-    waUsed: quota.used,
-    waRemaining: quota.remaining,
-  });
+export async function POST() {
+  // El plan lo cambia solo el admin maestro tras el pago (no auto-upgrade).
+  return NextResponse.json(
+    {
+      ok: false,
+      error:
+        "Para cambiar de plan escríbenos por WhatsApp. La activación y el plan los confirma el equipo Salda.",
+      supportUrl: getSupportWaMeUrl("Hola Salda, quiero cambiar de plan."),
+    },
+    { status: 403 },
+  );
 }

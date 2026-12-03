@@ -1,0 +1,109 @@
+import type { ReminderKind } from "@prisma/client";
+import { prisma } from "@/lib/db";
+import { computeMemberStatus, daysUntilDue, hourInVenezuela, todayInVenezuela } from "@/lib/payment-status";
+
+/** Hora (Venezuela) desde la que se habilitan los avisos de pago del día. */
+export const REMINDER_HOUR_VET = 12;
+
+/**
+ * Avisos de pago: 1 día antes, el mismo día y 1 día después del vencimiento.
+ * Fuera de esos 3 días no hay más avisos.
+ */
+export function reminderKindForDays(diffDays: number): ReminderKind | null {
+  if (diffDays === 1) return "before";
+  if (diffDays === 0) return "due";
+  if (diffDays === -1) return "after";
+  return null;
+}
+
+export function reminderKindLabel(kind: ReminderKind) {
+  if (kind === "before") return "Vence mañana";
+  if (kind === "due") return "Vence hoy";
+  return "Venció ayer";
+}
+
+export function buildPaymentReminderText(options: {
+  name: string;
+  service: string;
+  dueDate: string;
+  kind: ReminderKind;
+  amount?: number;
+}) {
+  const amountPart = options.amount && options.amount > 0 ? ` Monto: $${options.amount}.` : "";
+  if (options.kind === "before") {
+    return `Hola ${options.name}, mañana (${options.dueDate}) vence tu servicio de ${options.service}.${amountPart} Recuerda realizar tu pago para no perder el acceso.`;
+  }
+  if (options.kind === "due") {
+    return `Hola ${options.name}, hoy vence tu servicio de ${options.service}.${amountPart} Recuerda realizar tu pago.`;
+  }
+  return `Hola ${options.name}, tu servicio de ${options.service} venció ayer (${options.dueDate}).${amountPart} Realiza tu pago para volver a tener acceso.`;
+}
+
+export type TodayReminder = {
+  memberId: string;
+  name: string;
+  phone: string;
+  service: string;
+  dueDate: string;
+  amount: number;
+  kind: ReminderKind;
+  kindLabel: string;
+  message: string;
+  sent: boolean;
+};
+
+export function remindersAvailableNow(now = new Date()) {
+  return hourInVenezuela(now) >= REMINDER_HOUR_VET;
+}
+
+/** Calcula los avisos de pago que tocan hoy para un comercio (sin enviar nada). */
+export async function getTodayReminders(businessId: string, now = new Date()) {
+  const available = remindersAvailableNow(now);
+  const today = todayInVenezuela(now);
+  const from = new Date(today);
+  from.setUTCDate(from.getUTCDate() - 1);
+  const to = new Date(today);
+  to.setUTCDate(to.getUTCDate() + 1);
+
+  const members = await prisma.member.findMany({
+    where: {
+      account: { businessId },
+      dueDate: { gte: from, lte: to },
+    },
+    include: { account: true, reminders: true },
+    orderBy: { dueDate: "asc" },
+  });
+
+  const reminders: TodayReminder[] = [];
+  for (const m of members) {
+    const kind = reminderKindForDays(daysUntilDue(m.dueDate, now));
+    if (!kind) continue;
+    const dueDate = m.dueDate.toISOString().slice(0, 10);
+    const sent = m.reminders.some(
+      (r) => r.kind === kind && r.forDate.toISOString().slice(0, 10) === dueDate,
+    );
+    const amount = Number(m.amount);
+    reminders.push({
+      memberId: m.id,
+      name: m.name,
+      phone: m.phone,
+      service: m.account.service,
+      dueDate,
+      amount,
+      kind,
+      kindLabel: reminderKindLabel(kind),
+      message: buildPaymentReminderText({
+        name: m.name,
+        service: m.account.service,
+        dueDate,
+        kind,
+        amount,
+      }),
+      sent,
+    });
+  }
+
+  return { available, reminders };
+}
+
+export { computeMemberStatus };

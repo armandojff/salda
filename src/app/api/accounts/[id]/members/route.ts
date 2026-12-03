@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { computePaymentStatus } from "@/lib/payment-status";
+import { computeMemberStatus } from "@/lib/payment-status";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -50,7 +50,7 @@ export async function POST(request: Request, ctx: Ctx) {
       phone,
       amount,
       dueDate,
-      status: computePaymentStatus(dueDate),
+      status: computeMemberStatus(dueDate),
     },
   });
 
@@ -60,7 +60,7 @@ export async function POST(request: Request, ctx: Ctx) {
       ...member,
       amount: Number(member.amount),
       dueDate: member.dueDate.toISOString().slice(0, 10),
-      status: computePaymentStatus(member.dueDate),
+      status: computeMemberStatus(member.dueDate),
     },
   });
 }

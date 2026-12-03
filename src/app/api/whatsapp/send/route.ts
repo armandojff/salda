@@ -2,12 +2,7 @@ import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { computePaymentStatus } from "@/lib/payment-status";
-import {
-  buildCredentialsMessage,
-  buildExpiringMessage,
-  notifyActiveMembersCredentials,
-} from "@/lib/notify-credentials";
-import { decryptSecret } from "@/lib/crypto-secret";
+import { buildExpiringMessage } from "@/lib/notify-credentials";
 import { consumeBusinessQuota, getBusinessQuota } from "@/lib/wa-quota-db";
 import {
   getActiveWhatsAppProviderLabel,
@@ -28,34 +23,13 @@ export async function POST(request: Request) {
       type?: "payment" | "credentials" | "expiring";
     };
 
-    if (body.type === "credentials" && body.accountId) {
-      const account = await prisma.sharedAccount.findFirst({
-        where: { id: body.accountId, businessId: auth.business.id },
-      });
-      if (!account) {
-        return NextResponse.json({ ok: false, error: "Servicio no encontrado." }, { status: 404 });
-      }
-
-      const result = await notifyActiveMembersCredentials({
-        businessId: auth.business.id,
-        plan: auth.business.plan,
-        account,
-      });
-
-      if (!result.ok) {
-        return NextResponse.json(
-          { ok: false, error: result.error, quota: "quota" in result ? result.quota : undefined },
-          { status: 402 },
-        );
-      }
-
-      return NextResponse.json({
-        ok: true,
-        mode: "automatic",
-        sentCount: result.sentCount,
-        activeProvider: getActiveWhatsAppProviderLabel(),
-        quota: "quota" in result ? result.quota : undefined,
-      });
+    // Servicios digitales: credenciales y avisos de pago tienen sus propias rutas
+    // (/api/accounts/[id]/send-credentials y /api/reminders/send), persona por persona.
+    if (body.memberId || body.accountId) {
+      return NextResponse.json(
+        { ok: false, error: "Usa el módulo de Servicios para enviar a personas." },
+        { status: 400 },
+      );
     }
 
     const sends: {
@@ -64,48 +38,7 @@ export async function POST(request: Request) {
       markIds?: { debtorId?: string; memberId?: string };
     }[] = [];
 
-    if (body.memberId) {
-      const member = await prisma.member.findFirst({
-        where: {
-          id: body.memberId,
-          account: { businessId: auth.business.id },
-        },
-        include: { account: true },
-      });
-      if (!member) {
-        return NextResponse.json({ ok: false, error: "Persona no encontrada." }, { status: 404 });
-      }
-
-      const status = computePaymentStatus(member.dueDate);
-      const due = member.dueDate.toISOString().slice(0, 10);
-      const amount = Number(member.amount);
-
-      if (body.type === "expiring" || status === "pronto") {
-        sends.push({
-          phone: member.phone,
-          message: buildExpiringMessage(member.name, member.account.service, due, amount),
-          markIds: { memberId: member.id },
-        });
-      } else if (status === "debe") {
-        sends.push({
-          phone: member.phone,
-          message: `Hola ${member.name}, tu pago de ${member.account.service} está vencido (${due})${amount > 0 ? ` · $${amount}` : ""}. ¿Me confirmas cuando puedas?`,
-          markIds: { memberId: member.id },
-        });
-      } else {
-        const password = decryptSecret(member.account.passwordEnc);
-        sends.push({
-          phone: member.phone,
-          message: buildCredentialsMessage(
-            member.name,
-            member.account.service,
-            member.account.email,
-            password,
-          ),
-          markIds: { memberId: member.id },
-        });
-      }
-    } else if (body.debtorId) {
+    if (body.debtorId) {
       const debtor = await prisma.debtor.findFirst({
         where: { id: body.debtorId, businessId: auth.business.id },
       });

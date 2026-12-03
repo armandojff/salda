@@ -69,6 +69,22 @@ html {
   scroll-behavior: smooth;
 }
 
+/* La manita al pasar el cursor sobre cualquier botón o control clicable */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select,
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -152,6 +168,37 @@ body {
   }
 }
 
+/* Entrada con rebote para modales y avisos (misma altura de pantalla, sin saltos) */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes day-fade {
+  from {
+    opacity: 0.3;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-pop {
+  animation: pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-day-fade {
+  animation: day-fade 0.2s ease-out both;
+}
+
 .animate-float {
   animation: float-y 6s ease-in-out infinite;
 }
@@ -201,6 +248,8 @@ body {
   }
 
   .animate-float,
+  .animate-pop,
+  .animate-day-fade,
   .animate-rise,
   .animate-rise-delay-1,
   .animate-rise-delay-2,

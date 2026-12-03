@@ -35,12 +35,22 @@ function RegistroForm() {
           planId,
         }),
       });
-      const data = (await res.json()) as { ok: boolean; error?: string };
+      const data = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        pending?: boolean;
+        supportUrl?: string;
+        business?: { name?: string; email?: string };
+      };
       if (!data.ok) {
         setError(data.error || "No se pudo crear la cuenta.");
         return;
       }
-      router.push("/app");
+      const params = new URLSearchParams();
+      if (data.business?.name) params.set("name", data.business.name);
+      if (data.business?.email) params.set("email", data.business.email);
+      if (data.supportUrl) params.set("wa", data.supportUrl);
+      router.push(`/registro/pendiente?${params.toString()}`);
     } catch {
       setError("Error de red o base de datos.");
     } finally {
@@ -51,7 +61,7 @@ function RegistroForm() {
   return (
     <AuthShell
       title="Crear cuenta"
-      subtitle={`Empieza con el plan ${plan.name} ($${plan.price}/mes).`}
+      subtitle={`Elige el plan ${plan.name} ($${plan.price}/mes). Tras registrarte activamos tu acceso cuando confirmemos el pago por WhatsApp.`}
       footer={
         <>
           ¿Ya tienes cuenta?{" "}
@@ -112,8 +122,8 @@ function RegistroForm() {
             type="password"
             name="password"
             required
-            minLength={6}
-            placeholder="Mínimo 6 caracteres"
+            minLength={8}
+            placeholder="Mín. 8 caracteres, letra y número"
             className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
           />
         </label>
@@ -123,10 +133,11 @@ function RegistroForm() {
           disabled={loading}
           className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-60"
         >
-          {loading ? "Creando…" : `Continuar con ${plan.name}`}
+          {loading ? "Registrando…" : `Solicitar ${plan.name}`}
         </button>
         <p className="text-center text-xs text-muted">
-          Incluye {plan.waLimit} avisos WhatsApp al mes. Los datos se guardan en PostgreSQL.
+          Incluye {plan.waLimit} avisos WhatsApp al mes. La cuenta queda pendiente hasta la
+          activación manual.
         </p>
       </form>
     </AuthShell>

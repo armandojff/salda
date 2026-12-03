@@ -1,7 +1,13 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
 
 function getKey() {
-  const secret = process.env.CREDENTIALS_SECRET || process.env.AUTH_SECRET || "salda-dev-credentials";
+  const secret = process.env.CREDENTIALS_SECRET || process.env.AUTH_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("CREDENTIALS_SECRET (o AUTH_SECRET) es obligatorio en producción.");
+    }
+    return createHash("sha256").update("salda-dev-credentials").digest();
+  }
   return createHash("sha256").update(secret).digest();
 }
 

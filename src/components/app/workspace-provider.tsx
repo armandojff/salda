@@ -24,7 +24,7 @@ type WorkspaceState = {
   businessEmail: string;
   loading: boolean;
   refresh: () => Promise<void>;
-  setPlan: (planId: PlanId) => Promise<void>;
+  setPlan: (planId: PlanId) => Promise<{ ok: boolean; error?: string }>;
 };
 
 const WorkspaceContext = createContext<WorkspaceState | null>(null);
@@ -49,6 +49,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const res = await fetch("/api/workspace");
       if (res.status === 401) {
         setState((prev) => ({ ...prev, authenticated: false, loading: false }));
+        router.replace("/login");
+        return;
+      }
+      if (res.status === 403) {
+        setState((prev) => ({ ...prev, authenticated: false, loading: false }));
+        await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
         router.replace("/login");
         return;
       }
@@ -79,17 +85,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, [router]);
 
-  const setPlan = useCallback(
-    async (planId: PlanId) => {
-      await fetch("/api/workspace", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId }),
-      });
-      await refresh();
-    },
-    [refresh],
-  );
+  const setPlan = useCallback(async (planId: PlanId) => {
+    const res = await fetch("/api/workspace", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ planId }),
+    });
+    const data = (await res.json()) as { ok: boolean; error?: string };
+    return { ok: data.ok, error: data.error };
+  }, []);
 
   useEffect(() => {
     void refresh();
