@@ -19,7 +19,7 @@ async function loadMember(ctx: Ctx, businessId: string) {
 }
 
 /**
- * Edita datos de la persona (nombre / número / monto) o su fecha de vencimiento.
+ * Edita datos de la persona (nombre / número) o su fecha de vencimiento.
  * `renewed` es true solo cuando la persona pasa de rojo a verde.
  */
 export async function PATCH(request: Request, ctx: Ctx) {
@@ -37,7 +37,6 @@ export async function PATCH(request: Request, ctx: Ctx) {
   const body = (await request.json()) as {
     name?: string;
     phone?: string;
-    amount?: number | string | null;
     dueDate?: string;
   };
 
@@ -82,18 +81,9 @@ export async function PATCH(request: Request, ctx: Ctx) {
     );
   }
 
-  let amount = Number(member.amount);
-  if (body.amount !== undefined) {
-    const raw = body.amount;
-    amount = raw === null || String(raw).trim() === "" ? 0 : Number(raw);
-    if (Number.isNaN(amount) || amount < 0) {
-      return NextResponse.json({ ok: false, error: "Monto inválido." }, { status: 400 });
-    }
-  }
-
   const updated = await prisma.member.update({
     where: { id: member.id },
-    data: { name, phone, amount },
+    data: { name, phone },
   });
 
   return NextResponse.json({
@@ -103,7 +93,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
       id: updated.id,
       name: updated.name,
       phone: updated.phone,
-      amount: Number(updated.amount),
+      amount: Number(found.account.price),
     },
   });
 }

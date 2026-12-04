@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
 import { getPlan } from "@/lib/plans";
+import { getBusinessRate } from "@/lib/rates";
 import { getBusinessQuota } from "@/lib/wa-quota-db";
 import { getSupportWaMeUrl } from "@/lib/support";
 
@@ -32,6 +33,7 @@ export async function GET() {
     waUsed: quota.used,
     waRemaining: quota.remaining,
     month: quota.month,
+    rate: await getBusinessRate(auth.business),
     businessName: auth.business.name,
     businessEmail: auth.business.email,
     status: auth.business.status,

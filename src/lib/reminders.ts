@@ -1,5 +1,7 @@
 import type { ReminderKind } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { formatPrice } from "@/lib/money";
+import { getBusinessRate } from "@/lib/rates";
 import { computeMemberStatus, daysUntilDue, hourInVenezuela, todayInVenezuela } from "@/lib/payment-status";
 
 /** Hora (Venezuela) desde la que se habilitan los avisos de pago del día. */
@@ -28,8 +30,13 @@ export function buildPaymentReminderText(options: {
   dueDate: string;
   kind: ReminderKind;
   amount?: number;
+  /** Bs por 1 USD según la tasa del comercio (para mostrar el equivalente). */
+  rate?: number | null;
 }) {
-  const amountPart = options.amount && options.amount > 0 ? ` Monto: $${options.amount}.` : "";
+  const amountPart =
+    options.amount && options.amount > 0
+      ? ` Monto: ${formatPrice(options.amount, options.rate ?? null)}.`
+      : "";
   if (options.kind === "before") {
     return `Hola ${options.name}, mañana (${options.dueDate}) vence tu servicio de ${options.service}.${amountPart} Recuerda realizar tu pago para no perder el acceso.`;
   }
@@ -46,6 +53,8 @@ export type TodayReminder = {
   service: string;
   dueDate: string;
   amount: number;
+  /** Bs por 1 USD con la tasa del comercio (null si no hay). */
+  rate: number | null;
   kind: ReminderKind;
   kindLabel: string;
   message: string;
@@ -59,6 +68,8 @@ export function remindersAvailableNow(now = new Date()) {
 /** Calcula los avisos de pago que tocan hoy para un comercio (sin enviar nada). */
 export async function getTodayReminders(businessId: string, now = new Date()) {
   const available = remindersAvailableNow(now);
+  const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId } });
+  const rate = (await getBusinessRate(business)).value;
   const today = todayInVenezuela(now);
   const from = new Date(today);
   from.setUTCDate(from.getUTCDate() - 1);
@@ -82,7 +93,8 @@ export async function getTodayReminders(businessId: string, now = new Date()) {
     const sent = m.reminders.some(
       (r) => r.kind === kind && r.forDate.toISOString().slice(0, 10) === dueDate,
     );
-    const amount = Number(m.amount);
+    // El monto es el precio del servicio (USD), igual para todas las personas.
+    const amount = Number(m.account.price);
     reminders.push({
       memberId: m.id,
       name: m.name,
@@ -90,6 +102,7 @@ export async function getTodayReminders(businessId: string, now = new Date()) {
       service: m.account.service,
       dueDate,
       amount,
+      rate,
       kind,
       kindLabel: reminderKindLabel(kind),
       message: buildPaymentReminderText({
@@ -98,6 +111,7 @@ export async function getTodayReminders(businessId: string, now = new Date()) {
         dueDate,
         kind,
         amount,
+        rate,
       }),
       sent,
     });

@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, List, Pencil, Plus, Search, Send, Trash2, User, X } from "lucide-react";
+import { Bell, Check, List, Mail, Pencil, Plus, Search, Send, Trash2, User, X } from "lucide-react";
 import { useWorkspace } from "@/components/app/workspace-provider";
 import { SendCredentialsModal } from "@/components/app/send-credentials-modal";
 import {
@@ -15,7 +15,7 @@ import {
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Modal, ModalActions } from "@/components/ui/modal";
 import { statusClass, type DebtorStatus } from "@/lib/demo-data";
-import { SERVICE_OPTIONS } from "@/lib/service-options";
+import { formatPrice, formatBs, usdToBs } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 type Member = {
@@ -31,6 +31,8 @@ type Account = {
   id: string;
   service: string;
   email: string;
+  /** Costo mensual en USD, igual para todas las personas del servicio. */
+  price: number;
   hasPassword?: boolean;
   password?: string;
   /** La clave no se pudo descifrar (otro CREDENTIALS_SECRET). */
@@ -126,38 +128,49 @@ function noticeContent(n: Notice) {
   switch (n.type) {
     case "added":
       return {
+        step1: "Persona agregada",
+        step2: "Notificar",
         title: "Persona agregada",
         text: (
           <>
-            Agregaste a {who}. Recuerda enviarle las credenciales del servicio digital.
+            Agregaste a {who}. Recuerda enviarle las credenciales vigentes de esta cuenta.
           </>
         ),
+        short: n.name ? `Pendiente: notificar a ${n.name}` : "Pendiente: enviar credenciales",
         action: "Enviar notificaciones",
       };
     case "credsChanged":
       return {
+        step1: "Cuenta actualizada",
+        step2: "Notificar",
         title: "Credenciales actualizadas",
         text: (
           <>
-            Cambiaste el correo y/o la clave del servicio digital. Recuerda enviar las nuevas
+            Cambiaste el correo y/o la clave de esta cuenta. Recuerda enviar las nuevas
             credenciales a las personas.
           </>
         ),
+        short: "Pendiente: enviar nuevas credenciales",
         action: "Enviar notificaciones",
       };
     case "removed":
       return {
+        step1: "Persona eliminada",
+        step2: "Cambiar clave",
         title: "Persona eliminada",
         text: (
           <>
             Eliminaste a {who}. Esta persona aún conoce la clave. Recuerda cambiarla para que no
-            pueda seguir usando el servicio digital.
+            pueda seguir usando el servicio.
           </>
         ),
-        action: "Editar correo y clave",
+        short: "Pendiente: cambiar la clave",
+        action: "Editar cuenta",
       };
     case "renewed":
       return {
+        step1: "Persona renovada",
+        step2: "Notificar",
         title: "Persona renovada",
         text: (
           <>
@@ -165,13 +178,59 @@ function noticeContent(n: Notice) {
             la clave y no la recibió. Recuerda enviarle las credenciales vigentes.
           </>
         ),
+        short: n.name ? `Pendiente: enviar clave a ${n.name}` : "Pendiente: enviar credenciales",
         action: "Enviar notificaciones",
       };
   }
 }
 
+/** Costo del servicio en USD con su equivalente en Bs según la tasa elegida en Cuenta. */
+function PriceField({
+  defaultValue,
+  rate,
+  known,
+}: {
+  defaultValue?: number;
+  rate: number | null;
+  /** El servicio ya está en la lista: el monto viene guardado. */
+  known?: boolean;
+}) {
+  const [value, setValue] = useState(defaultValue ? String(defaultValue) : "");
+  const usd = Number(value.replace(",", "."));
+  const bs = Number.isFinite(usd) && usd > 0 ? usdToBs(usd, rate) : null;
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-sm font-medium">Costo mensual por persona (USD)</span>
+      <div className="relative">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">
+          $
+        </span>
+        <input
+          name="price"
+          required
+          inputMode="decimal"
+          value={value}
+          onChange={(e) => setValue(e.target.value.replace(/[^0-9.,]/g, ""))}
+          placeholder="5.00"
+          className={cn(inputClass, "pl-7")}
+        />
+      </div>
+      <span className="block text-xs text-muted">
+        {bs !== null
+          ? `≈ ${formatBs(bs)} con tu tasa actual`
+          : known
+            ? "Monto guardado para este servicio. Si lo cambias, se actualiza en todas sus cuentas."
+            : rate
+              ? "Todas las personas de este servicio pagan este monto."
+            : "Configura una tasa en Cuenta para ver el equivalente en Bs."}
+      </span>
+    </label>
+  );
+}
+
 export default function ServiciosPage() {
-  const { planId, loading: wsLoading } = useWorkspace();
+  const { planId, loading: wsLoading, rate } = useWorkspace();
+  const rateValue = rate.value;
   const router = useRouter();
   const [accounts, setAccounts] = useState<Account[]>([]);
   /** Búsqueda cuyo resultado está en `accounts` (para no mostrar resultados de otra búsqueda). */
@@ -182,8 +241,14 @@ export default function ServiciosPage() {
   const [error, setError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   // Filtros de la barra (todos opcionales y combinables).
-  const [serviceSel, setServiceSel] = useState(""); // "" = todos, "Otro" = nombre escrito
-  const [serviceOther, setServiceOther] = useState("");
+  const [serviceSel, setServiceSel] = useState(""); // "" = todos; si no, nombre del servicio
+  /** Nombres de los servicios que creó el usuario (opciones del filtro). */
+  const [serviceNames, setServiceNames] = useState<string[]>([]);
+  /** Lista de servicios del comercio con su monto guardado. */
+  const [catalog, setCatalog] = useState<{ name: string; price: number }[]>([]);
+  /** Opción elegida en "Agregar servicio": un nombre de la lista o "__new__". */
+  const [svcChoice, setSvcChoice] = useState("__new__");
+  const [email, setEmail] = useState("");
   const [person, setPerson] = useState("");
   const [statuses, setStatuses] = useState<DebtorStatus[]>([]);
   const [dateFrom, setDateFrom] = useState("");
@@ -193,7 +258,6 @@ export default function ServiciosPage() {
   const [saving, setSaving] = useState(false);
 
   const [openCreate, setOpenCreate] = useState(false);
-  const [customService, setCustomService] = useState(false);
   const [addPersonFor, setAddPersonFor] = useState<string | null>(null);
   const [editAccountId, setEditAccountId] = useState<string | null>(null);
   const [editMember, setEditMember] = useState<{ accountId: string; member: Member } | null>(
@@ -206,6 +270,8 @@ export default function ServiciosPage() {
   } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [notices, setNotices] = useState<Notice[]>([]);
+  /** Aviso que se muestra en el modal paso 2 justo después de guardar un cambio. */
+  const [modalNotice, setModalNotice] = useState<Notice | null>(null);
   /** Cambios pendientes de avisar por servicio (el contador del botón "Enviar notificaciones"). */
   const [pending, setPending] = useState<Record<string, number>>({});
   const [sendFor, setSendFor] = useState<{
@@ -219,19 +285,19 @@ export default function ServiciosPage() {
   /** Servicios con aviso pendiente: siguen visibles aunque ya no coincidan con el filtro. */
   const keepIds = useRef<Set<string>>(new Set());
 
-  const serviceName =
-    serviceSel === "Otro" ? serviceOther.trim() : serviceSel;
+  const serviceName = serviceSel;
+  const emailQuery = email.trim();
   const personName = person.trim();
-  const hasFilters = Boolean(serviceName || personName || statuses.length || dateFrom);
+  const hasFilters = Boolean(serviceName || emailQuery || personName || statuses.length || dateFrom);
   /** Hay algo que consultar: filtros activos o "Ver todos". */
   const searching = showAll || hasFilters;
   /** Solo se filtra a nivel de persona (el servicio completo no se recorta por nombre). */
   const memberFiltered =
     !showAll && Boolean(personName || statuses.length || dateFrom);
-  const typing = Boolean(personName || (serviceSel === "Otro" && serviceName));
+  const typing = Boolean(emailQuery || personName);
   const searchKey = showAll
     ? "all"
-    : JSON.stringify([serviceName, personName, [...statuses].sort(), dateFrom, dateTo]);
+    : JSON.stringify([serviceName, emailQuery, personName, [...statuses].sort(), dateFrom, dateTo]);
 
   /**
    * Los servicios NO se cargan al entrar: solo se piden cuando el usuario filtra
@@ -246,6 +312,7 @@ export default function ServiciosPage() {
         params.set("all", "1");
       } else {
         if (serviceName) params.set("service", serviceName);
+        if (emailQuery) params.set("email", emailQuery);
         if (personName) params.set("person", personName);
         if (statuses.length) params.set("status", statuses.join(","));
         if (dateFrom) {
@@ -259,6 +326,8 @@ export default function ServiciosPage() {
         ok: boolean;
         accounts?: Account[];
         total?: number;
+        serviceNames?: string[];
+        services?: { name: string; price: number }[];
         error?: string;
       };
       if (latestKey.current !== searchKey) return; // llegó tarde: ya hay otra búsqueda
@@ -268,11 +337,13 @@ export default function ServiciosPage() {
       }
       setAccounts(data.accounts || []);
       setTotal(data.total ?? null);
+      setServiceNames(data.serviceNames ?? []);
+      setCatalog(data.services ?? []);
       setLoadedKey(searchKey);
     } catch {
       setError("Error de red o base de datos.");
     }
-  }, [searchKey, showAll, serviceName, personName, statuses, dateFrom, dateTo]);
+  }, [searchKey, showAll, serviceName, emailQuery, personName, statuses, dateFrom, dateTo]);
 
   useEffect(() => {
     if (wsLoading) return;
@@ -301,21 +372,42 @@ export default function ServiciosPage() {
     [searching, resultsReady, accounts],
   );
 
-  /** Muestra un aviso entre pasos y suma un cambio pendiente de notificar. */
+  /** Las cuentas se agrupan por nombre de servicio (Netflix, Spotify…): mismo nombre y costo. */
+  const groups = useMemo(() => {
+    const map = new Map<string, { key: string; name: string; price: number; accounts: Account[] }>();
+    for (const a of filtered) {
+      const key = a.service.trim().toLowerCase();
+      const g = map.get(key);
+      if (g) g.accounts.push(a);
+      else map.set(key, { key, name: a.service, price: a.price, accounts: [a] });
+    }
+    return [...map.values()];
+  }, [filtered]);
+
+  /** Abre el paso 2 en modal tras una actualización y deja el recordatorio pendiente si no se envía. */
   function pushNotice(n: Omit<Notice, "id">) {
     const id = ++noticeSeq.current;
-    setNotices((prev) => [...prev, { ...n, id }]);
-    setPending((prev) => ({ ...prev, [n.accountId]: (prev[n.accountId] ?? 0) + 1 }));
-    // Lleva el aviso a la vista sin mover al usuario más de lo necesario.
-    setTimeout(() => {
-      document
-        .getElementById(`notice-${id}`)
-        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }, 120);
+    const notice: Notice = { ...n, id };
+    setNotices((prev) => [
+      // Evita duplicar el mismo tipo de aviso en la misma cuenta.
+      ...prev.filter((x) => !(x.accountId === n.accountId && x.type === n.type && x.memberId === n.memberId)),
+      notice,
+    ]);
+    if (n.type !== "removed") {
+      setPending((prev) => ({ ...prev, [n.accountId]: (prev[n.accountId] ?? 0) + 1 }));
+    }
+    setModalNotice(notice);
   }
 
   function dismissNotice(id: number) {
-    setNotices((prev) => prev.filter((n) => n.id !== id));
+    setNotices((prev) => {
+      const target = prev.find((n) => n.id === id);
+      const next = prev.filter((n) => n.id !== id);
+      if (target && !next.some((x) => x.accountId === target.accountId && x.type !== "removed")) {
+        setPending((p) => ({ ...p, [target.accountId]: 0 }));
+      }
+      return next;
+    });
   }
 
   function openAddPerson(accountId: string) {
@@ -352,10 +444,11 @@ export default function ServiciosPage() {
   }
 
   function runNoticeAction(n: Notice) {
-    dismissNotice(n.id);
+    setModalNotice(null);
     if (n.type === "removed") {
       openEditAccount(n.accountId);
     } else {
+      // Mantiene el recordatorio pendiente hasta que efectivamente se envíe en el modal.
       openSend(n.accountId, n.memberId ? [n.memberId] : undefined);
     }
   }
@@ -366,9 +459,9 @@ export default function ServiciosPage() {
     setSaving(true);
     setFormError(null);
     const form = new FormData(e.currentTarget);
-    const serviceSelect = String(form.get("serviceSelect") || "");
-    const serviceOther = String(form.get("serviceOther") || "").trim();
-    const service = serviceSelect === "Otro" ? serviceOther : serviceSelect;
+    const choice = String(form.get("serviceChoice") || "");
+    const service =
+      choice === "__new__" ? String(form.get("serviceName") || "").trim() : choice.trim();
 
     try {
       const res = await fetch("/api/accounts", {
@@ -376,6 +469,7 @@ export default function ServiciosPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           service,
+          price: form.get("price"),
           email: form.get("email"),
           password: form.get("password"),
         }),
@@ -386,20 +480,14 @@ export default function ServiciosPage() {
         return;
       }
       setOpenCreate(false);
-      setCustomService(false);
       // Muestra el servicio recién creado filtrando solo por su nombre.
       setShowAll(false);
+      setEmail("");
       setPerson("");
       setStatuses([]);
       setDateFrom("");
       setDateTo("");
-      if ((SERVICE_OPTIONS as readonly string[]).includes(service) && service !== "Otro") {
-        setServiceSel(service);
-        setServiceOther("");
-      } else {
-        setServiceSel("Otro");
-        setServiceOther(service);
-      }
+      setServiceSel(service);
       setReloadTick((t) => t + 1);
     } finally {
       setSaving(false);
@@ -425,7 +513,6 @@ export default function ServiciosPage() {
         body: JSON.stringify({
           name: form.get("name"),
           phone: form.get("phone"),
-          amount: form.get("amount") || "",
           dueDate: form.get("dueDate"),
         }),
       });
@@ -465,6 +552,8 @@ export default function ServiciosPage() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          service: form.get("service"),
+          price: form.get("price"),
           email: form.get("email"),
           password: form.get("password") || undefined,
         }),
@@ -482,6 +571,8 @@ export default function ServiciosPage() {
       keepIds.current.add(accountId);
       await load();
       if (data.credentialsChanged) {
+        // Si había un recordatorio de cambiar clave tras eliminar, ya se cumplió.
+        setNotices((prev) => prev.filter((n) => !(n.accountId === accountId && n.type === "removed")));
         pushNotice({ type: "credsChanged", accountId });
       }
     } finally {
@@ -505,7 +596,6 @@ export default function ServiciosPage() {
           body: JSON.stringify({
             name: form.get("name"),
             phone: form.get("phone"),
-            amount: form.get("amount") || "",
           }),
         },
       );
@@ -595,7 +685,7 @@ export default function ServiciosPage() {
 
   function clearFilters() {
     setServiceSel("");
-    setServiceOther("");
+    setEmail("");
     setPerson("");
     setStatuses([]);
     setDateFrom("");
@@ -613,10 +703,14 @@ export default function ServiciosPage() {
     activeFilterChips.push({
       key: "service",
       label: `Servicio: ${serviceName}`,
-      remove: () => {
-        setServiceSel("");
-        setServiceOther("");
-      },
+      remove: () => setServiceSel(""),
+    });
+  }
+  if (emailQuery) {
+    activeFilterChips.push({
+      key: "email",
+      label: `Correo: ${emailQuery}`,
+      remove: () => setEmail(""),
     });
   }
   if (personName) {
@@ -662,13 +756,15 @@ export default function ServiciosPage() {
             Servicios
           </h1>
           <p className="mt-1 text-muted">
-            Netflix, Spotify y más. Personas por servicio y envío de credenciales cuando tú decidas.
+            Crea tus servicios con su costo en dólares. Personas por servicio y envío de credenciales cuando tú decidas.
           </p>
         </div>
         <button
           type="button"
           onClick={() => {
             setFormError(null);
+            // Por defecto, el primer servicio de la lista (con su monto) o uno nuevo.
+            setSvcChoice(catalog[0]?.name ?? "__new__");
             setOpenCreate(true);
           }}
           className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition hover:brightness-110"
@@ -678,7 +774,7 @@ export default function ServiciosPage() {
       </div>
 
       <section className="relative rounded-2xl border border-card-border bg-card p-4 sm:p-5">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="min-w-0 space-y-1.5">
             <label htmlFor="f-service" className={filterLabel}>
               Servicio
@@ -689,30 +785,49 @@ export default function ServiciosPage() {
               onChange={(e) => {
                 setShowAll(false);
                 setServiceSel(e.target.value);
-                if (e.target.value !== "Otro") setServiceOther("");
               }}
               className={inputClass}
             >
               <option value="">Todos los servicios</option>
-              {SERVICE_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt === "Otro" ? "Otro…" : opt}
+              {(serviceSel && !serviceNames.includes(serviceSel)
+                ? [...serviceNames, serviceSel]
+                : serviceNames
+              ).map((name) => (
+                <option key={name} value={name}>
+                  {name}
                 </option>
               ))}
             </select>
-            {serviceSel === "Otro" ? (
+          </div>
+
+          <div className="min-w-0 space-y-1.5">
+            <label htmlFor="f-email" className={filterLabel}>
+              Correo
+            </label>
+            <div className="relative">
+              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input
-                value={serviceOther}
+                id="f-email"
+                value={email}
                 onChange={(e) => {
                   setShowAll(false);
-                  setServiceOther(e.target.value);
+                  setEmail(e.target.value);
                 }}
-                placeholder="Nombre del servicio"
-                aria-label="Nombre del servicio"
-                autoFocus
-                className={inputClass}
+                placeholder="Correo de la cuenta"
+                autoComplete="off"
+                className={cn(inputClass, "pl-9", email && "pr-9")}
               />
-            ) : null}
+              {email ? (
+                <button
+                  type="button"
+                  onClick={() => setEmail("")}
+                  aria-label="Borrar correo"
+                  className="absolute right-2.5 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full bg-card-border/60 text-muted transition hover:bg-accent hover:text-accent-fg"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <div className="min-w-0 space-y-1.5">
@@ -745,7 +860,20 @@ export default function ServiciosPage() {
             </div>
           </div>
 
-          <div className="min-w-0 space-y-1.5 lg:order-4 lg:col-span-3">
+          <div className="min-w-0 space-y-1.5">
+            <span className={filterLabel}>Vence entre</span>
+            <DateRangePicker
+              from={dateFrom}
+              to={dateTo}
+              onChange={(f, t) => {
+                setShowAll(false);
+                setDateFrom(f);
+                setDateTo(t);
+              }}
+            />
+          </div>
+
+          <div className="min-w-0 space-y-1.5 sm:col-span-2">
             <span className={filterLabel}>Estado</span>
             <div className="flex flex-wrap gap-2">
               {STATUS_ORDER.map((s) => {
@@ -774,19 +902,6 @@ export default function ServiciosPage() {
                 );
               })}
             </div>
-          </div>
-
-          <div className="min-w-0 space-y-1.5 lg:order-3">
-            <span className={filterLabel}>Vence entre</span>
-            <DateRangePicker
-              from={dateFrom}
-              to={dateTo}
-              onChange={(f, t) => {
-                setShowAll(false);
-                setDateFrom(f);
-                setDateTo(t);
-              }}
-            />
           </div>
         </div>
 
@@ -883,12 +998,33 @@ export default function ServiciosPage() {
       ) : (
         <div className="space-y-4">
           <p className="text-xs text-muted">
-            {filtered.length} servicio{filtered.length === 1 ? "" : "s"} ·{" "}
+            {groups.length} servicio{groups.length === 1 ? "" : "s"} · {filtered.length} cuenta
+            {filtered.length === 1 ? "" : "s"} ·{" "}
             {filtered.reduce((n, a) => n + a.members.length, 0)} persona
             {filtered.reduce((n, a) => n + a.members.length, 0) === 1 ? "" : "s"}
             {!showAll && filtered.length >= 50 ? " (se muestran los primeros 50 servicios)" : ""}
           </p>
-          {filtered.map((account) => {
+          {groups.map((group) => (
+            <div key={group.key} className="space-y-3">
+              <div className="flex items-center gap-3 px-1">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary font-display text-lg font-bold text-primary-fg">
+                  {group.name.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-display text-xl font-semibold">
+                    {group.name}
+                    <span className="ml-2 inline-block rounded-full bg-accent-soft px-2.5 py-0.5 align-middle text-xs font-semibold text-accent-fg">
+                      {formatPrice(group.price, rateValue)}
+                    </span>
+                  </h2>
+                  <p className="text-xs text-muted">
+                    {group.accounts.length} cuenta{group.accounts.length === 1 ? "" : "s"} ·{" "}
+                    {group.accounts.reduce((n, a) => n + a.members.length, 0)} persona
+                    {group.accounts.reduce((n, a) => n + a.members.length, 0) === 1 ? "" : "s"}
+                  </p>
+                </div>
+              </div>
+          {group.accounts.map((account) => {
             const verdes = account.members.filter((m) => m.status !== "debe").length;
             const rojos = account.members.length - verdes;
             const accountNotices = notices.filter((n) => n.accountId === account.id);
@@ -900,13 +1036,12 @@ export default function ServiciosPage() {
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary font-display text-lg font-bold text-primary-fg">
-                      {account.service.charAt(0).toUpperCase()}
-                    </span>
                     <div className="min-w-0">
-                      <h2 className="font-display text-lg font-semibold">{account.service}</h2>
+                      <h3 className="break-words font-display text-base font-semibold">
+                        {account.email}
+                      </h3>
                       <p className="mt-0.5 break-words text-sm text-muted">
-                        {account.email} · clave:{" "}
+                        clave:{" "}
                         {account.passwordError ? (
                           <span className="font-medium text-danger">
                             no se pudo descifrar (revisa CREDENTIALS_SECRET)
@@ -925,7 +1060,7 @@ export default function ServiciosPage() {
                       onClick={() => openEditAccount(account.id)}
                       className="rounded-full border border-card-border px-3 py-1.5 text-xs transition hover:border-accent/40"
                     >
-                      Editar correo y clave
+                      Editar cuenta
                     </button>
                     <button
                       type="button"
@@ -993,9 +1128,6 @@ export default function ServiciosPage() {
                             <span className="truncate text-sm font-semibold group-hover:underline">
                               {m.name}
                             </span>
-                            {m.amount > 0 ? (
-                              <span className="shrink-0 text-xs text-muted">${m.amount}</span>
-                            ) : null}
                             <Pencil className="h-3 w-3 shrink-0 text-muted opacity-40 transition lg:opacity-0 lg:group-hover:opacity-70" />
                           </button>
 
@@ -1062,54 +1194,42 @@ export default function ServiciosPage() {
                   </div>
                 )}
 
-                {accountNotices.map((n) => {
-                  const c = noticeContent(n);
-                  return (
-                    <div
-                      key={n.id}
-                      id={`notice-${n.id}`}
-                      className="animate-pop mt-3 flex items-start gap-3 rounded-xl border border-accent/40 bg-accent-soft p-3"
-                    >
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-accent-fg">
-                        <Bell className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold">{c.title}</p>
-                        <p className="mt-0.5 text-sm leading-relaxed text-muted">{c.text}</p>
-                        <div className="mt-2.5 flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => runNoticeAction(n)}
-                            className="rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-fg transition hover:brightness-110"
+                <div className="mt-4 flex flex-col gap-2.5 border-t border-dashed border-card-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  {accountNotices.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {accountNotices.map((n) => {
+                        const c = noticeContent(n);
+                        return (
+                          <span
+                            key={n.id}
+                            className="animate-pop inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft py-1 pl-2.5 pr-1.5 text-xs text-foreground"
                           >
-                            {c.action}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => dismissNotice(n.id)}
-                            className="rounded-full border border-card-border bg-background px-3.5 py-1.5 text-xs transition hover:border-accent/40"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => dismissNotice(n.id)}
-                        aria-label="Cerrar aviso"
-                        className="shrink-0 rounded-full p-1 text-muted transition hover:text-foreground"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
+                            <Bell className="h-3.5 w-3.5 shrink-0 text-accent" />
+                            <button
+                              type="button"
+                              onClick={() => runNoticeAction(n)}
+                              className="font-medium underline-offset-2 hover:underline"
+                            >
+                              {c.short}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => dismissNotice(n.id)}
+                              aria-label="Descartar recordatorio"
+                              className="grid h-4 w-4 shrink-0 place-items-center rounded-full text-muted transition hover:bg-accent hover:text-accent-fg"
+                            >
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          </span>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-
-                <div className="mt-4 flex flex-col gap-2 border-t border-dashed border-card-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs text-muted">
-                    Recuerda: si hiciste algún cambio, modificación o eliminación, envía las
-                    credenciales vigentes.
-                  </p>
+                  ) : (
+                    <p className="text-xs text-muted">
+                      Recuerda: si hiciste algún cambio, modificación o eliminación, envía las
+                      credenciales vigentes.
+                    </p>
+                  )}
                   <button
                     type="button"
                     onClick={() => openSend(account.id)}
@@ -1129,6 +1249,8 @@ export default function ServiciosPage() {
               </section>
             );
           })}
+            </div>
+          ))}
         </div>
       )}
 
@@ -1137,28 +1259,40 @@ export default function ServiciosPage() {
         open={openCreate}
         onClose={() => setOpenCreate(false)}
         title="Agregar servicio"
-        description="Solo necesitas el servicio, el correo y la clave."
+        description="Pon el nombre que quieras, su costo en dólares, el correo y la clave."
       >
         <form onSubmit={createAccount} className="space-y-3">
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">Servicio</span>
             <select
-              name="serviceSelect"
-              required
-              defaultValue="Netflix"
-              onChange={(e) => setCustomService(e.target.value === "Otro")}
+              name="serviceChoice"
+              value={svcChoice}
+              onChange={(e) => setSvcChoice(e.target.value)}
               className={inputClass}
             >
-              {SERVICE_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
+              {catalog.map((s) => (
+                <option key={s.name} value={s.name}>
+                  {s.name} · ${s.price}
                 </option>
               ))}
+              <option value="__new__">+ Nuevo servicio…</option>
             </select>
           </label>
-          {customService ? (
-            <input name="serviceOther" required placeholder="Nombre del servicio" className={inputClass} />
+          {svcChoice === "__new__" ? (
+            <input
+              name="serviceName"
+              required
+              maxLength={60}
+              placeholder="Nombre del servicio (ej. Netflix Premium)"
+              className={inputClass}
+            />
           ) : null}
+          <PriceField
+            key={svcChoice}
+            rate={rateValue}
+            known={svcChoice !== "__new__"}
+            defaultValue={catalog.find((s) => s.name === svcChoice)?.price}
+          />
           <input name="email" required type="email" placeholder="Correo" className={inputClass} />
           <input name="password" required placeholder="Clave" className={inputClass} />
           {formError && openCreate ? <p className="text-sm text-danger">{formError}</p> : null}
@@ -1194,14 +1328,11 @@ export default function ServiciosPage() {
             label="Fecha de vencimiento"
             defaultValue={addDaysIso(todayIso(), 30)}
           />
-          <input
-            name="amount"
-            type="number"
-            step="0.01"
-            min="0"
-            placeholder="Monto (opcional)"
-            className={inputClass}
-          />
+          {addPersonAccount ? (
+            <p className="rounded-xl bg-accent-soft px-3 py-2 text-xs text-accent-fg">
+              Costo del servicio: {formatPrice(addPersonAccount.price, rateValue)} al mes.
+            </p>
+          ) : null}
           {formError && addPersonFor ? <p className="text-sm text-danger">{formError}</p> : null}
           <ModalActions>
             <button type="button" onClick={() => setAddPersonFor(null)} className={cancelBtn}>
@@ -1218,11 +1349,22 @@ export default function ServiciosPage() {
       <Modal
         open={Boolean(editAccount)}
         onClose={() => setEditAccountId(null)}
-        title="Editar correo y clave"
-        description="Cambia el correo, la clave o ambos. No se envía nada automáticamente."
+        title="Editar cuenta"
+        description="El nombre y el costo aplican a todas las cuentas de este servicio. El correo y la clave son solo de esta cuenta. No se envía nada automáticamente."
       >
         {editAccount ? (
           <form onSubmit={saveCredentials} className="space-y-3">
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Nombre del servicio</span>
+              <input
+                name="service"
+                required
+                maxLength={60}
+                defaultValue={editAccount.service}
+                className={inputClass}
+              />
+            </label>
+            <PriceField defaultValue={editAccount.price} rate={rateValue} />
             <label className="block space-y-1.5">
               <span className="text-sm font-medium">Correo</span>
               <input
@@ -1283,17 +1425,6 @@ export default function ServiciosPage() {
                 className={inputClass}
               />
             </label>
-            <label className="block space-y-1.5">
-              <span className="text-sm font-medium">Monto (opcional)</span>
-              <input
-                name="amount"
-                type="number"
-                step="0.01"
-                min="0"
-                defaultValue={editMember.member.amount > 0 ? editMember.member.amount : ""}
-                className={inputClass}
-              />
-            </label>
             {formError ? <p className="text-sm text-danger">{formError}</p> : null}
             <ModalActions>
               <button type="button" onClick={() => setEditMember(null)} className={cancelBtn}>
@@ -1351,6 +1482,59 @@ export default function ServiciosPage() {
         ) : null}
       </Modal>
 
+      {/* Paso 2 tras una actualización: aviso en modal para notificar o cambiar clave */}
+      {(() => {
+        if (!modalNotice) return null;
+        const c = noticeContent(modalNotice);
+        return (
+          <Modal
+            open
+            onClose={() => setModalNotice(null)}
+            title={c.title}
+          >
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 font-medium text-success">
+                  <Check className="h-3.5 w-3.5" /> 1. {c.step1}
+                </span>
+                <span className="h-px flex-1 bg-card-border" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 font-semibold text-accent-fg">
+                  2. {c.step2}
+                </span>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-xl border border-accent/30 bg-accent-soft/60 p-3.5">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-accent-fg">
+                  <Bell className="h-4 w-4" />
+                </span>
+                <p className="text-sm leading-relaxed text-muted">{c.text}</p>
+              </div>
+
+              <p className="text-xs text-muted">
+                Si decides hacerlo después, dejaremos un pequeño recordatorio en esta cuenta.
+              </p>
+
+              <ModalActions>
+                <button
+                  type="button"
+                  onClick={() => setModalNotice(null)}
+                  className={cancelBtn}
+                >
+                  Más tarde
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runNoticeAction(modalNotice)}
+                  className={saveBtn}
+                >
+                  {c.action}
+                </button>
+              </ModalActions>
+            </div>
+          </Modal>
+        );
+      })()}
+
       {/* Ventana de envío (todos / persona específica) */}
       {sendAccount ? (
         <SendCredentialsModal
@@ -1360,7 +1544,12 @@ export default function ServiciosPage() {
           service={sendAccount.service}
           members={sendFor?.members ?? sendAccount.members}
           preselectIds={sendFor?.preselect}
-          onSent={() => setPending((prev) => ({ ...prev, [sendAccount.id]: 0 }))}
+          onSent={() => {
+            setPending((prev) => ({ ...prev, [sendAccount.id]: 0 }));
+            setNotices((prev) =>
+              prev.filter((n) => !(n.accountId === sendAccount.id && n.type !== "removed")),
+            );
+          }}
         />
       ) : null}
     </div>

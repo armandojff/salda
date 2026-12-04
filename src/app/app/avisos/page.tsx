@@ -7,6 +7,7 @@ import { ProviderBadge } from "@/components/app/provider-badge";
 import { QuotaBadge } from "@/components/app/quota-badge";
 import { useWorkspace } from "@/components/app/workspace-provider";
 import { statusClass, statusLabel, type DebtorStatus } from "@/lib/demo-data";
+import { formatPrice } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 type Row = {
@@ -25,6 +26,7 @@ type Reminder = {
   service: string;
   dueDate: string;
   amount: number;
+  rate: number | null;
   kind: "before" | "due" | "after";
   kindLabel: string;
   sent: boolean;
@@ -173,7 +175,7 @@ function ServiceReminders() {
                   </div>
                   <p className="mt-1 text-sm text-muted">
                     {r.service} · {r.phone} · vence {r.dueDate}
-                    {r.amount > 0 ? ` · $${r.amount}` : ""}
+                    {r.amount > 0 ? ` · ${formatPrice(r.amount, r.rate)}` : ""}
                   </p>
                 </div>
                 <button

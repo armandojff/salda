@@ -12,7 +12,16 @@ import {
 import { useRouter } from "next/navigation";
 import type { PlanId } from "@/lib/plans";
 
+/** Tasa USD→Bs que eligió el comercio en Cuenta (se usa en toda la app). */
+export type WorkspaceRate = {
+  type: "usd_bcv" | "eur_bcv" | "binance" | "custom";
+  label: string;
+  value: number | null;
+  updatedAt: string | null;
+};
+
 type WorkspaceState = {
+  rate: WorkspaceRate;
   authenticated: boolean;
   planId: PlanId;
   planName: string;
@@ -32,6 +41,7 @@ const WorkspaceContext = createContext<WorkspaceState | null>(null);
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [state, setState] = useState({
+    rate: { type: "usd_bcv", label: "Dólar BCV", value: null, updatedAt: null } as WorkspaceRate,
     authenticated: false,
     planId: "simple" as PlanId,
     planName: "Simple",
@@ -67,8 +77,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         waRemaining: number;
         businessName?: string;
         businessEmail?: string;
+        rate?: WorkspaceRate;
       };
-      setState({
+      setState((prev) => ({
+        rate: data.rate ?? prev.rate,
         authenticated: true,
         planId: data.planId,
         planName: data.planName,
@@ -79,7 +91,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         businessName: data.businessName || "",
         businessEmail: data.businessEmail || "",
         loading: false,
-      });
+      }));
     } catch {
       setState((prev) => ({ ...prev, loading: false }));
     }

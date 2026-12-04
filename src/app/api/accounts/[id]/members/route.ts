@@ -22,7 +22,6 @@ export async function POST(request: Request, ctx: Ctx) {
   const body = (await request.json()) as {
     name?: string;
     phone?: string;
-    amount?: number | string | null;
     dueDate?: string;
   };
 
@@ -30,13 +29,7 @@ export async function POST(request: Request, ctx: Ctx) {
   const phone = body.phone?.replace(/\D/g, "");
   const dueDate = body.dueDate ? new Date(`${body.dueDate}T00:00:00.000Z`) : null;
 
-  const rawAmount = body.amount;
-  const amount =
-    rawAmount === undefined || rawAmount === null || String(rawAmount).trim() === ""
-      ? 0
-      : Number(rawAmount);
-
-  if (!name || !phone || !dueDate || Number.isNaN(amount)) {
+  if (!name || !phone || !dueDate) {
     return NextResponse.json(
       { ok: false, error: "Nombre, teléfono y fecha de vencimiento son obligatorios." },
       { status: 400 },
@@ -48,7 +41,7 @@ export async function POST(request: Request, ctx: Ctx) {
       accountId,
       name,
       phone,
-      amount,
+      amount: account.price,
       dueDate,
       status: computeMemberStatus(dueDate),
     },
@@ -58,7 +51,7 @@ export async function POST(request: Request, ctx: Ctx) {
     ok: true,
     member: {
       ...member,
-      amount: Number(member.amount),
+      amount: Number(account.price),
       dueDate: member.dueDate.toISOString().slice(0, 10),
       status: computeMemberStatus(member.dueDate),
     },
