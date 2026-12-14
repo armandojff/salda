@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salda · Laboratorio de diseños — Servicios</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{color-scheme:dark}
+body{font:15px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;background:#0c1220;color:#f4ede0;min-height:100vh}
+button{font:inherit;color:inherit}
+.lab{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.lab-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.lab-top h1{font-size:20px;letter-spacing:-.01em}
+.lab-top h1 span{color:#ff6b5b}
+.lab-top p{color:#a8b0c0;font-size:13px;margin-top:2px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid #ffffff26;border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer;color:#c9cfdc}
+.seg button.on{background:#ff6b5b;color:#2a0f0c;font-weight:700}
+.chip{border:1px solid #ffffff26;background:#ffffff0d;border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer}
+.chip:hover{border-color:#ff6b5b}
+.meter{font-size:12.5px;color:#c9cfdc;border:1px solid #ffffff1f;border-radius:999px;padding:6px 12px}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin}
+.pill{flex:0 0 auto;border:1px solid #ffffff26;background:#ffffff0a;border-radius:14px;padding:8px 12px;cursor:pointer;text-align:left;min-width:132px;transition:.15s}
+.pill b{display:block;font-size:13px}
+.pill small{color:#a8b0c0;font-size:11.5px}
+.pill:hover{border-color:#ff6b5b}
+.pill.on{background:#ff6b5b;border-color:#ff6b5b;color:#2a0f0c}
+.pill.on small{color:#2a0f0cb0}
+.pill .heart{float:right;font-size:13px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:2px 0 14px}
+.info div{background:#ffffff0a;border:1px solid #ffffff1a;border-radius:12px;padding:9px 12px;font-size:12.5px;color:#c9cfdc}
+.info b{display:block;color:#ff9a8f;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.guide{margin:0 0 14px;background:#ffffff08;border:1px dashed #ffffff26;border-radius:12px;padding:10px 14px;font-size:12.5px;color:#c9cfdc}
+.guide summary{cursor:pointer;font-weight:600;color:#f4ede0}
+.guide ol{margin:8px 0 0 18px;display:grid;gap:3px}
+.favbar{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#a8b0c0;margin-bottom:10px}
+
+/* ───────── Marco de simulación ───────── */
+.frame{position:relative;width:var(--fw,100%);max-width:100%;height:min(80vh,880px);min-height:540px;margin:0 auto;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px -30px #000c;container-type:inline-size;border:1px solid #ffffff22;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.screen{position:absolute;inset:0;overflow:auto;scrollbar-width:thin}
+.layer{position:absolute;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.layer>*{pointer-events:auto}
+
+/* ───────── Temas ───────── */
+.app,.layer{--bg:#f4ede0;--card:#fffaf3;--fg:#14213d;--muted:#5c6578;--line:rgba(20,33,61,.13);--accent:#ff6b5b;--accfg:#2a0f0c;--ok:#0f8f7f;--warn:#d97706;--bad:#e04545;--r:16px;--ff:system-ui,"Segoe UI",Roboto,sans-serif;--fd:var(--ff);--soft:rgba(20,33,61,.05)}
+.t1{--fd:Georgia,"Times New Roman",serif}
+.t2{--bg:#f6f7fb;--card:#fff;--fg:#111827;--muted:#6b7280;--line:#e6e8ef;--r:22px;--soft:#f1f3f9}
+.t3{--bg:#e9eef7;--card:#fff;--fg:#14213d;--muted:#5d6a85;--line:#d9e0ee;--accent:#14213d;--accfg:#f4ede0;--r:14px;--soft:#eef2fa}
+.t4{--bg:#e8f0ff;--card:#fff;--fg:#10284a;--muted:#5a6f94;--line:#d3def5;--accent:#5b6cff;--accfg:#fff;--r:20px;--soft:#eff3ff}
+.t5{--bg:#fff;--card:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#111827;--accfg:#fff;--r:8px;--soft:#f5f6f8}
+.t6{--bg:#0c1424;--card:#14213d;--fg:#f4ede0;--muted:#a8b0c0;--line:rgba(244,237,224,.12);--ok:#2dd4bf;--warn:#fbbf24;--bad:#ff8a7a;--r:18px;--soft:rgba(244,237,224,.06)}
+.t7{--bg:#fff3ec;--card:#fff;--fg:#2b1a17;--muted:#8a6f69;--line:#f0dcd3;--r:22px;--soft:#fff0e8}
+.t8{--bg:#eaf7f5;--card:#fff;--fg:#0f2f2b;--muted:#527872;--line:#cfe8e4;--accent:#0f8f7f;--accfg:#fff;--r:14px;--soft:#f0faf8}
+.t9{--bg:#faf7f1;--card:#faf7f1;--fg:#1c1c1c;--muted:#6f6a60;--line:#d9d3c6;--accent:#1c1c1c;--accfg:#faf7f1;--r:4px;--fd:Georgia,"Times New Roman",serif;--soft:#f1ece1}
+.t10{--bg:#0b1020;--card:rgba(255,255,255,.07);--fg:#f4ede0;--muted:#aab2c8;--line:rgba(255,255,255,.14);--ok:#2dd4bf;--warn:#fbbf24;--bad:#ff8a7a;--r:22px;--soft:rgba(255,255,255,.06);background-image:radial-gradient(900px 500px at 85% -10%,#4b2a7a55,transparent),radial-gradient(700px 500px at -10% 110%,#ff6b5b33,transparent)}
+
+.layer{background:none!important}
+.app{min-height:100%;padding:22px;background-color:var(--bg);color:var(--fg);font-family:var(--ff);position:relative}
+.app h1,.app h2,.app h3{font-family:var(--fd);letter-spacing:-.01em}
+.ic{flex:none}
+.muted{color:var(--muted)}
+
+/* Botones */
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px;line-height:1;cursor:pointer;transition:transform .15s,border-color .15s,background .15s,filter .15s;white-space:nowrap}
+.b:hover{border-color:var(--accent);transform:translateY(-1px)}
+.b:active{transform:translateY(0) scale(.98)}
+.b-p{background:var(--accent);color:var(--accfg);border-color:transparent}
+.b-p:hover{filter:brightness(1.07)}
+.b-d{color:var(--bad);border-color:color-mix(in oklab,var(--bad) 45%,transparent)}
+.b-s{padding:6px 11px;font-size:12px}
+.b-i{width:34px;height:34px;padding:0}
+.b-wa{background:#25d366;color:#fff;border-color:transparent}
+.b[disabled]{opacity:.5;pointer-events:none}
+.t5 .b,.t9 .b{border-radius:8px}
+.t9 .b{border-radius:2px}
+.t10 .b-p{background:linear-gradient(135deg,#ff6b5b,#ff9a5b);color:#2a0f0c}
+
+/* Badges de estado */
+.bd{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px}
+.bd::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.bd-ok{color:var(--ok);background:color-mix(in oklab,var(--ok) 15%,transparent)}
+.bd-pronto{color:var(--warn);background:color-mix(in oklab,var(--warn) 17%,transparent)}
+.bd-debe{color:var(--bad);background:color-mix(in oklab,var(--bad) 15%,transparent)}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--soft);border:2px solid var(--ring,var(--line));flex:none}
+.av.ok{--ring:var(--ok)}.av.pronto{--ring:var(--warn)}.av.debe{--ring:var(--bad)}
+
+/* Cabecera del módulo */
+.mh{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.mh h1{font-size:28px}
+.mh p{color:var(--muted);font-size:13.5px;margin-top:2px}
+
+/* Tarjeta de servicio */
+.accs{display:grid;gap:18px}
+.acc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;position:relative}
+.t10 .acc{backdrop-filter:blur(14px)}
+.acc-h{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start}
+.svc{display:flex;gap:12px;align-items:center;min-width:0}
+.logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;background:var(--c,#14213d);flex:none;font-family:var(--ff)}
+.svc h2{font-size:19px}
+.sub{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.sub .lnk{border:0;background:none;color:var(--accent);cursor:pointer;font-weight:700;font-size:12px;padding:0}
+.t5 .sub .lnk,.t9 .sub .lnk,.t3 .sub .lnk{color:var(--fg);text-decoration:underline}
+.acc-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cnt{font-size:12px;color:var(--muted);margin:12px 0 8px}
+.acc-f{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.hint{font-size:12px;color:var(--muted);flex:1 1 260px}
+.dotb{position:relative}
+.dotb i{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;border-radius:99px;background:var(--bad);color:#fff;font:700 11px/19px system-ui;text-align:center;font-style:normal;padding:0 4px;box-shadow:0 0 0 3px var(--card);animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.empty{border:1.5px dashed var(--line);border-radius:calc(var(--r) - 4px);padding:22px;text-align:center;color:var(--muted);font-size:13.5px}
+.empty .b{margin-top:10px}
+.addcard{border:1.5px dashed var(--line);border-radius:var(--r);padding:22px;display:grid;place-items:center;gap:8px;color:var(--muted);cursor:pointer;background:transparent;width:100%}
+.addcard:hover{border-color:var(--accent);color:var(--fg)}
+
+/* Lista (diseños 1,2,3,10) */
+.plist{list-style:none;padding:0;border:1px solid var(--line);border-radius:calc(var(--r) - 4px);overflow:visible}
+.plist>li{padding:12px 14px;border-top:1px solid var(--line);position:relative}
+.plist>li:first-child{border-top:0}
+.prow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pwho{display:flex;gap:12px;align-items:center;min-width:0;flex:1 1 220px}
+.pn{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pm{font-size:12.5px;color:var(--muted)}
+.pact{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.confirm{display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in oklab,var(--bad) 45%,transparent);border-radius:999px;padding:3px 4px 3px 12px;font-size:12px;color:var(--bad);animation:pop .2s}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.b-yes{background:var(--bad);color:#fff;border-color:transparent}
+.hold{position:relative;overflow:hidden;color:var(--bad);border-color:color-mix(in oklab,var(--bad) 45%,transparent);touch-action:none;user-select:none}
+.hold .fill{position:absolute;inset:0;background:color-mix(in oklab,var(--bad) 35%,transparent);transform:scaleX(0);transform-origin:left}
+.hold.holding .fill{animation:fillx .9s linear forwards}
+@keyframes fillx{to{transform:scaleX(1)}}
+.hold span{position:relative}
+
+/* Menú ⋯ (diseño 2) */
+.menu{position:absolute;right:10px;top:48px;z-index:6;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 20px 40px -18px #0006;animation:pop .16s}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:13.5px}
+.menu button:hover{background:var(--soft)}
+.menu .dng{color:var(--bad)}
+
+/* Tarjetas de persona (diseño 4) */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+.pc{border:1px solid var(--line);border-radius:calc(var(--r) - 4px);padding:14px;display:grid;gap:10px;background:var(--soft)}
+.pc-top{display:flex;gap:12px;align-items:center}
+.ring{--p:50;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rc,var(--ok)) calc(var(--p)*1%),var(--line) 0);flex:none}
+.ring b{width:42px;height:42px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:13px}
+.ring.pronto{--rc:var(--warn)}.ring.debe{--rc:var(--bad)}
+.pc-act{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pc-act .b{padding:8px 4px;font-size:12px}
+.pc-act.has-renew{grid-template-columns:repeat(2,1fr)}
+
+/* Tabla (diseño 5) */
+.tblw{border:1px solid var(--line);border-radius:calc(var(--r) - 2px);overflow:hidden}
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:9px 12px;background:var(--soft)}
+.tbl td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:middle}
+.tbl .cellb{border:1px dashed transparent;background:none;border-radius:6px;padding:3px 6px;margin:-3px -6px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.tbl .cellb:hover{border-color:var(--accent);background:var(--soft)}
+.tbl .cellb .ic{opacity:0;transition:.15s}
+.tbl .cellb:hover .ic{opacity:.7}
+.tbl tr.inl td{background:var(--soft)}
+.tbl .rt{text-align:right;white-space:nowrap}
+@container (max-width:640px){
+ .tbl thead{display:none}.tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+ .tbl tr{border-top:1px solid var(--line);padding:10px 12px}.tbl td{border:0;padding:3px 0}.tbl .rt{text-align:left;padding-top:6px}
+}
+
+.ringb{padding:3px!important;margin:-6px -3px!important;border-radius:50%!important}.ringb .ring{width:46px;height:46px;transition:transform .2s}.ringb:hover .ring{transform:scale(1.08)}.ringb .ring b{width:36px;height:36px;font-size:11px}
+/* Deslizar (diseño 6) */
+.swl{list-style:none;padding:0;display:grid;gap:8px}
+.sw{position:relative;border-radius:calc(var(--r) - 4px);overflow:hidden;background:var(--soft)}
+.sw-under{position:absolute;inset:0 0 0 auto;display:flex}
+.sw-under button{border:0;width:66px;display:grid;place-items:center;gap:2px;font-size:10.5px;font-weight:700;cursor:pointer;color:#fff}
+.sw-under .u1{background:#3b82f6}.sw-under .u2{background:#d97706}.sw-under .u3{background:var(--bad)}
+.sw-top{position:relative;background:var(--card);border:1px solid var(--line);border-radius:calc(var(--r) - 4px);padding:12px 12px;display:flex;gap:12px;align-items:center;justify-content:space-between;transition:transform .25s cubic-bezier(.2,.9,.3,1.1);touch-action:pan-y;cursor:grab}
+.sw-top.drag{transition:none}
+.sw-tog{border:0;background:var(--soft);width:30px;height:30px;border-radius:50%;cursor:pointer;display:grid;place-items:center;flex:none}
+.sw-hint{font-size:11.5px;color:var(--muted);margin:2px 2px 8px}
+
+/* Agrupado (diseño 8) */
+.grp{margin-top:6px}
+.grp h4{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 2px 8px}
+.grp h4 em{font-style:normal;background:var(--soft);border-radius:99px;padding:1px 8px;color:var(--fg)}
+.grp h4::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--gc)}
+.grp-debe{--gc:var(--bad)}.grp-pronto{--gc:var(--warn)}.grp-ok{--gc:var(--ok)}
+.gr{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--soft);border:1px solid transparent;border-radius:calc(var(--r) - 2px);padding:11px 12px;margin-bottom:6px;cursor:pointer;transition:.15s}
+.gr:hover{border-color:var(--accent);transform:translateX(3px)}
+.gr .grow{flex:1;min-width:0}
+.gr .go{color:var(--muted)}
+
+/* Acordeón (diseño 9) */
+.acd{border-top:1px solid var(--line)}
+.acd:first-child{border-top:0}
+.acd-h{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:13px 4px;cursor:pointer}
+.acd-h .chev{margin-left:auto;transition:transform .25s;color:var(--muted)}
+.acd.open .chev{transform:rotate(180deg)}
+.acd-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.acd.open .acd-b{grid-template-rows:1fr}
+.acd-b>div{overflow:hidden}
+.acd-in{padding:2px 4px 14px 50px;display:flex;flex-wrap:wrap;gap:8px}
+@container (max-width:560px){.acd-in{padding-left:4px}}
+
+/* Segmentado (diseño 10) */
+.segp{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--soft)}
+.segp button{border:0;background:none;padding:8px 12px;cursor:pointer;display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;border-right:1px solid var(--line)}
+.segp button:last-child{border-right:0}
+.segp button:hover{background:color-mix(in oklab,var(--accent) 18%,transparent)}
+.segp .dng{color:var(--bad)}
+
+/* Fecha como chip (diseños 3 y 5) */
+.dchip{display:inline-flex;gap:6px;align-items:center;border:1px dashed var(--line);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;background:var(--soft);font-weight:600}
+.dchip:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Banners / callouts */
+.bn{display:flex;gap:12px;align-items:flex-start;border:1px solid color-mix(in oklab,var(--accent) 45%,transparent);background:color-mix(in oklab,var(--accent) 11%,var(--card));border-radius:calc(var(--r) - 4px);padding:12px 14px;margin:12px 0 4px;animation:slidein .35s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes slidein{from{opacity:0;transform:translateY(-8px)}}
+.bn .bt{flex:1}
+.bn b{display:block;margin-bottom:2px}
+.bn p{font-size:13px;color:var(--muted)}
+.bn p b,.toast p b{display:inline;margin:0;color:inherit}
+.bn p b{color:var(--fg)}
+.bn .ba{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.bn .bx{border:0;background:none;cursor:pointer;color:var(--muted);padding:2px}
+.ic-circle{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accfg);display:grid;place-items:center;flex:none}
+
+/* Formularios */
+.fld{display:block;margin-bottom:11px}
+.fld span{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px}
+.fld input,.fld select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;outline:none}
+.t5 .fld input,.t5 .fld select,.t9 .fld input,.t9 .fld select{border-radius:6px}
+.fld input:focus,.fld select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 25%,transparent)}
+.err{color:var(--bad);font-size:12.5px;margin:2px 0 8px}
+.inl{border:1px solid var(--line);background:var(--soft);border-radius:calc(var(--r) - 4px);padding:14px;margin:12px 0 6px;animation:slidein .3s}
+.inl h4{font-size:14px;margin-bottom:10px}
+.inl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px}
+.inl-a{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+
+/* Calendario personalizado */
+.dp{margin-bottom:11px}
+.dp-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:12px;padding:11px 13px;font:inherit;font-size:14px;cursor:pointer;text-align:left;transition:border-color .15s,box-shadow .15s}
+.t5 .dp-btn,.t9 .dp-btn{border-radius:6px}
+.dp-btn em{font-style:normal;font-weight:600}
+.dp-btn.empty em{color:var(--muted);font-weight:400}
+.dp-btn:hover,.dp.open .dp-btn,.dp-btn:focus-visible{border-color:var(--accent);outline:none}
+.dp-btn:focus-visible{box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 25%,transparent)}
+.dp.open .dp-btn .ic{color:var(--accent)}
+.dp-pop{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1)}
+.dp.open .dp-pop{grid-template-rows:1fr}
+.dp-pop>div{overflow:hidden;min-height:0}
+.dp-in{margin-top:8px;border:1px solid var(--line);background:var(--soft);border-radius:calc(var(--r) - 4px);padding:12px;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s}
+.dp.open .dp-in{opacity:1;transform:none}
+.dp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dp-t{text-transform:capitalize;font-family:var(--fd);font-size:15.5px;letter-spacing:-.01em}
+.dp-nav{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:inherit;display:grid;place-items:center;cursor:pointer;transition:.15s}
+.dp-nav:hover{border-color:var(--accent);transform:scale(1.06)}
+.dp-wd,.dp-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.dp-wd i{font-style:normal;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);padding:4px 0}
+.dp-g{animation:dpfade .2s}
+@keyframes dpfade{from{opacity:.3;transform:translateY(3px)}}
+.dp-d{width:100%;max-width:42px;aspect-ratio:1;margin:0 auto;border:0;border-radius:50%;background:none;color:inherit;font:inherit;font-size:13.5px;cursor:pointer;transition:background .12s,transform .12s}
+.dp-d:hover:not(:disabled){background:color-mix(in oklab,var(--accent) 18%,transparent);transform:scale(1.08)}
+.dp-d.today{box-shadow:inset 0 0 0 1.5px var(--muted)}
+.dp-d.sel{background:var(--accent);color:var(--accfg);font-weight:700;box-shadow:none}
+.dp-d:disabled{opacity:.28;cursor:not-allowed}
+.dp-d:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dp-q{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.dp-chip{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:6px 11px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:.15s}
+.dp-chip:hover:not(:disabled){border-color:var(--accent)}
+.dp-chip.on{background:var(--accent);color:var(--accfg);border-color:transparent}
+.dp-chip:disabled{opacity:.35;cursor:not-allowed}
+/* Envío */
+.snd .modes{display:grid;gap:8px;margin-bottom:10px}
+.snd .mode{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:11px 13px;cursor:pointer;font-size:14px}
+.snd .mode.on{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 12%,transparent)}
+.snd .mode small{margin-left:auto;color:var(--muted)}
+.snd .chk{list-style:none;padding:0;border:1px solid var(--line);border-radius:14px;max-height:200px;overflow:auto;margin-bottom:10px}
+.snd .chk li{border-top:1px solid var(--line)}.snd .chk li:first-child{border-top:0}
+.snd .chk label{display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;font-size:14px}
+.snd .tg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:12px;background:var(--soft)}
+.snd .tg button{flex:1;border:0;background:none;padding:8px;border-radius:999px;cursor:pointer;font-weight:600;font-size:13px}
+.snd .tg button.on{background:var(--accent);color:var(--accfg)}
+.snd .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.snd .pchip{display:flex;gap:8px;align-items:center;border:1.5px solid var(--line);background:var(--soft);border-radius:999px;padding:4px 12px 4px 4px;cursor:pointer;font-size:13px;font-weight:600;transition:.15s}
+.snd .pchip.on{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 16%,transparent)}
+.snd .pchip .av{width:28px;height:28px;font-size:12px}
+.snd .pchip.ro{cursor:default;opacity:.9}
+.snd .note{font-size:12.5px;color:var(--muted);margin:2px 0 12px}
+.snd .bad{color:var(--bad);font-size:13px;margin-bottom:8px}
+.snd .qrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-top:1px solid var(--line)}
+.snd .qrow:first-child{border-top:0}
+.snd .qlist{border:1px solid var(--line);border-radius:14px;max-height:230px;overflow:auto;margin-bottom:12px}
+.snd .foot{display:flex;gap:8px}
+.snd .foot .b{flex:1;padding:11px}
+.snd-inline{border:1px solid var(--line);background:var(--soft);border-radius:calc(var(--r) - 4px);padding:16px;margin-top:14px;animation:slidein .3s}
+.snd-inline h4{font-size:15px;margin-bottom:10px}
+
+/* Detalle (panel diseño 8) */
+.pd-head{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.pd-act{display:grid;gap:8px}
+.pd-act button{display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:left;font-size:14px;font-weight:600}
+.pd-act button small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.pd-act button:hover{border-color:var(--accent)}
+.pd-act .main{background:var(--accent);color:var(--accfg);border-color:transparent}
+.pd-act .main small{color:inherit;opacity:.85}
+.pd-act .dng{color:var(--bad)}
+
+/* ───────── Overlays ───────── */
+.ov{position:absolute;inset:0;display:flex;z-index:10}
+.ov-bg{position:absolute;inset:0;background:rgba(8,12,24,.5);opacity:0;transition:opacity .28s}
+.ov.in .ov-bg{opacity:1}
+.ov.blur .ov-bg{backdrop-filter:blur(6px)}
+.ov-box{position:relative;background:var(--card);color:var(--fg);font-family:var(--ff);border:1px solid var(--line);padding:22px;max-height:100%;overflow:auto;box-shadow:0 30px 70px -30px #000a}
+.ov-box h3{font-size:21px;margin-bottom:6px;padding-right:34px}
+.ov-desc{font-size:14px;color:var(--muted);line-height:1.5;margin-bottom:16px}
+.ov-desc b{color:var(--fg)}
+.ov-x{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.ov-box{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.ov-acts{display:flex;gap:8px;margin-top:6px;position:sticky;bottom:-22px;padding:12px 0 2px;background:color-mix(in oklab,var(--card) 96%,transparent);backdrop-filter:blur(8px);z-index:2}
+.ov-sheet .ov-acts{bottom:-26px}
+.ov-acts .b{flex:1;padding:12px 10px}
+.ov-grab{display:none;width:44px;height:5px;border-radius:9px;background:var(--line);margin:-8px auto 14px}
+.ov-steps{display:none}
+
+.ov-modal{align-items:center;justify-content:center;padding:16px}
+.ov-modal .ov-box{width:min(440px,100%);border-radius:var(--r)}
+.ov-sheet{align-items:flex-end;justify-content:center}
+.ov-sheet .ov-box{width:min(540px,100%);border-radius:26px 26px 0 0;padding-bottom:26px}
+.ov-sheet .ov-grab{display:block}
+.ov-drawer{justify-content:flex-end}
+.ov-drawer .ov-box{width:min(430px,100%);height:100%;border-radius:var(--r) 0 0 var(--r);padding:26px 22px}
+.ov-full{justify-content:center}
+.ov-full .ov-box{width:100%;height:100%;border-radius:0;padding:26px max(22px,calc(50% - 250px))}
+.ov-stack{align-items:center;justify-content:center;padding:16px}
+.ov-stack .ov-box{width:min(450px,100%);border-radius:var(--r);backdrop-filter:blur(18px);background:color-mix(in oklab,var(--card) 90%,#0b1020)}
+.ov-stack .ov-box::before,.ov-stack .ov-box::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--card);border:1px solid var(--line);z-index:-1;transition:.4s cubic-bezier(.2,.9,.3,1.3)}
+.ov-stack .ov-box::before{transform:translateY(0) scale(1)}
+.ov-stack .ov-box::after{transform:translateY(0) scale(1)}
+.ov-stack.in .ov-box::before{transform:translateY(12px) scale(.95);opacity:.7}
+.ov-stack.in .ov-box::after{transform:translateY(24px) scale(.9);opacity:.45}
+.ov-stack .ov-box{overflow:visible}
+
+/* animaciones de entrada */
+.ov .ov-box{opacity:0;transition:transform .34s cubic-bezier(.2,.9,.3,1),opacity .24s}
+.ov-modal .ov-box{transform:scale(.92) translateY(8px)}
+.ov-sheet .ov-box{transform:translateY(105%)}
+.ov-drawer .ov-box{transform:translateX(105%)}
+.ov-full .ov-box{transform:translateX(60px)}
+.ov-stack .ov-box{transform:scale(.86) translateY(30px) rotate(-1.5deg)}
+.ov.in .ov-box{opacity:1;transform:none}
+.ov.a-spring .ov-box{transition:transform .55s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+.ov.a-flip.ov-modal .ov-box{transform:perspective(900px) rotateX(-18deg) translateY(20px)}
+.ov.a-flip.in .ov-box{transform:none}
+.ov.a-slow .ov-box{transition:transform .5s cubic-bezier(.16,1,.3,1),opacity .4s}
+
+/* Pasos (asistente) */
+.ov-steps.on{display:flex;gap:6px;margin:0 0 16px;padding-right:34px;list-style:none}
+.ov-steps li{flex:1;font-size:11px;font-weight:700;color:var(--muted);border-top:3px solid var(--line);padding-top:6px;transition:.3s}
+.ov-steps li.done{color:var(--ok);border-color:var(--ok)}
+.ov-steps li.cur{color:var(--accent);border-color:var(--accent)}
+
+/* Toasts */
+.toasts{position:absolute;left:0;right:0;bottom:14px;display:grid;gap:8px;justify-content:center;padding:0 12px;pointer-events:none;z-index:30}
+.toast{pointer-events:auto;width:min(520px,100%);position:relative;overflow:hidden;background:#14213d;color:#f4ede0;border:1px solid #ffffff22;border-radius:18px;padding:14px 16px 16px;box-shadow:0 18px 50px -14px #000c;animation:toastin .4s cubic-bezier(.2,1.2,.3,1)}
+.t6 ~ .toasts .toast,.dark-toast .toast{background:#fff;color:#14213d}
+@keyframes toastin{from{opacity:0;transform:translateY(24px) scale(.96)}}
+.toast.out{animation:toastout .25s forwards}
+@keyframes toastout{to{opacity:0;transform:translateY(16px)}}
+.toast b{display:block;font-size:14px;margin-bottom:2px}
+.toast p{font-size:13px;opacity:.82}
+.toast .ta{display:flex;gap:8px;margin-top:10px}
+.toast .ta .b{border-color:#ffffff33}
+.toast .ta .b-p{border-color:transparent}
+.toast i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent,#ff6b5b);transform-origin:left;animation:shrink 16s linear forwards}
+.toast:hover i{animation-play-state:paused}
+@keyframes shrink{to{transform:scaleX(0)}}
+.flash{pointer-events:none;position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#0f8f7f;color:#fff;font-size:13px;font-weight:600;padding:9px 16px;border-radius:99px;box-shadow:0 12px 30px -12px #000a;animation:toastin .35s,toastout .3s 2.4s forwards;z-index:40;max-width:92%;text-align:center}
+
+@container (max-width:560px){
+ .app{padding:14px}
+ .mh h1{font-size:23px}
+ .acc{padding:14px}
+ .acc-actions .b{flex:1}
+ .ov-drawer .ov-box{width:100%;border-radius:26px 26px 0 0;height:auto;max-height:92%;align-self:flex-end;padding:22px}
+ .ov-drawer{align-items:flex-end}
+ .ov-drawer .ov-box{transform:translateY(105%)}
+ .ov-drawer.in .ov-box{transform:none}
+ .ov-full .ov-box{padding:22px 18px}
+ .snd .foot .b,.ov-acts .b{padding:13px 8px}
+ .dp-d{max-width:38px;font-size:13px}.dp-in{padding:10px}
+}
+</style>
+</head>
+<body>
+<div class="lab">
+  <div class="lab-top">
+    <div>
+      <h1>Salda<span>.</span> Laboratorio de diseños · Servicios</h1>
+      <p>11 propuestas de UX para los mismos 7 flujos (la 11 es el híbrido 5 + 3). Todo es simulado: nada toca tu base de datos.</p>
+    </div>
+    <div class="ctrls">
+      <div class="seg" id="vp">
+        <button data-w="390px">Móvil</button>
+        <button data-w="768px">Tablet</button>
+        <button data-w="100%" class="on">Escritorio</button>
+      </div>
+      <button class="chip" id="dayminus">− 1 día</button>
+      <span class="meter" id="daylbl"></span>
+      <button class="chip" id="dayplus">+ 1 día</button>
+      <span class="meter" id="quota"></span>
+      <button class="chip" id="reset">Reiniciar datos</button>
+    </div>
+  </div>
+
+  <div class="pills" id="pills"></div>
+  <div class="info" id="info"></div>
+
+  <details class="guide">
+    <summary>¿Qué probar? (los 7 casos del PDF)</summary>
+    <ol>
+      <li><b>Caso 1:</b> “Agregar servicio” — se guarda sin ningún aviso (Spotify ya viene vacío).</li>
+      <li><b>Caso 2:</b> agrega una persona a Netflix → aparece el aviso de “recuerda enviar credenciales”.</li>
+      <li><b>Caso 3:</b> “Editar correo y clave”, cambia algo y guarda → aviso para enviar las nuevas credenciales.</li>
+      <li><b>Caso 4:</b> edita nombre/número de alguien → no pasa nada más (sin aviso).</li>
+      <li><b>Caso 5:</b> elimina a alguien → aviso “cambia la clave” → te lleva a editar correo y clave.</li>
+      <li><b>Caso 7:</b> Pedro está en rojo: “Renovar” → nueva fecha → aviso “Renovaste…”. Editar la fecha de alguien en verde no avisa.</li>
+      <li><b>Envío:</b> “Enviar notificaciones” → todos / específicos (solo verdes) → cada persona cuenta 1 envío.</li>
+      <li><b>Truco:</b> usa “+ 1 día” para ver cómo las personas pasan de verde a por vencer y a rojo.</li>
+    </ol>
+  </details>
+
+  <div class="favbar"><span>♥ Marca tus favoritos con el corazón de cada diseño:</span><b id="favs" style="color:#f4ede0">ninguno aún</b></div>
+
+  <div class="frame" id="frame">
+    <div class="screen" id="screen"></div>
+    <div class="layer" id="layer"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+/* ═════════ Utilidades ═════════ */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const PATHS = {
+  edit: '<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+  trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  dots: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
+  plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
+  key: '<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>',
+  chev: '<polyline points="6 9 12 15 18 9"/>',
+  right: '<polyline points="9 18 15 12 9 6"/>',
+  left: '<polyline points="15 18 9 12 15 6"/>',
+  user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  wa: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>'
+};
+const ico = (n, s = 16) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[n]}</svg>`;
+
+/* Fechas (hoy simulado = 1 dic 2026, se puede mover con ±1 día) */
+const DAY = 864e5, BASE = Date.UTC(2026, 11, 1);
+const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const parse = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+const todayMs = () => BASE + S.day * DAY;
+const isoOf = ms => new Date(ms).toISOString().slice(0, 10);
+const addIso = n => isoOf(todayMs() + n * DAY);
+const diff = due => Math.round((parse(due) - todayMs()) / DAY);
+const status = m => { const d = diff(m.due); return d <= 0 ? "debe" : d <= 3 ? "pronto" : "ok"; };
+const SLBL = { ok: "Al día", pronto: "Por vencer", debe: "Vencido" };
+const fmt = due => { const x = new Date(parse(due)); return `${x.getUTCDate()} ${MES[x.getUTCMonth()]}`; };
+const rel = due => { const d = diff(due); if (d === 0) return "vence hoy"; if (d === 1) return "vence mañana"; if (d > 1) return `vence en ${d} días`; if (d === -1) return "venció ayer"; return `venció hace ${-d} días`; };
+const initials = n => n.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+const LOGO = { netflix: "#e50914", spotify: "#1db954", "disney+": "#113ccf", "prime video": "#00a8e1", "hbo max": "#5822b4" };
+const logoColor = s => LOGO[s.toLowerCase()] || "#14213d";
+
+/* ═════════ Diseños ═════════ */
+const L0 = { editData: "Editar", editDate: "Vencimiento", del: "Eliminar", renew: "Renovar", notify: "Enviar notificaciones", editCreds: "Editar correo y clave", addPerson: "Agregar persona", addSvc: "Agregar servicio" };
+const DESIGNS = [
+  { id: 1, name: "Clásico pulido", tag: "Modales centrados", theme: "t1", rows: "list", act: "text", notice: "modal", form: "modal", send: "radio", del: "inline", anim: "", addSvc: "top",
+    labels: { ...L0 }, meta: { f: "Modal centrado", a: "Modal centrado (zoom suave)", d: "Sí / No en el mismo botón", dt: "Botón “Vencimiento”" } },
+  { id: 2, name: "Menú ⋯ y hojas", tag: "Bottom sheets", theme: "t2", rows: "list", act: "menu", notice: "sheet", form: "sheet", send: "tabs", del: "modal", anim: "a-slow", addSvc: "top", badge: true,
+    labels: { ...L0, editData: "Editar datos", editDate: "Cambiar fecha", notify: "Avisar a las personas", addPerson: "Persona" }, meta: { f: "Hoja inferior", a: "Hoja inferior con agarre", d: "Menú ⋯ → confirmación", dt: "“Cambiar fecha” en el menú" } },
+  { id: 3, name: "Íconos y snackbar", tag: "Avisos tipo toast", theme: "t3", rows: "list", act: "icons", notice: "toast", form: "modal", send: "chips", del: "inline", anim: "a-spring", addSvc: "top", badge: true,
+    labels: { ...L0, notify: "Enviar credenciales", editDate: "Cambiar fecha" }, meta: { f: "Modal con rebote", a: "Toast con acciones y cuenta atrás", d: "Sí / No inline", dt: "La fecha es un chip tocable" } },
+  { id: 4, name: "Tarjetas + panel lateral", tag: "Drawer derecho", theme: "t4", rows: "cards", act: "cardbtns", notice: "drawer", form: "drawer", send: "tabs", del: "twotap", anim: "", addSvc: "top",
+    labels: { ...L0, editData: "Datos", editDate: "Fecha", del: "Quitar", notify: "Enviar credenciales" }, meta: { f: "Panel lateral", a: "Panel lateral", d: "Doble toque “¿Seguro?”", dt: "Botón “Fecha” + anillo de días" } },
+  { id: 5, name: "Tabla en línea", tag: "Sin modales · banner", theme: "t5", rows: "table", act: "table", notice: "banner", form: "inline", send: "radio", del: "inline", anim: "", addSvc: "top",
+    labels: { ...L0, notify: "Enviar notificaciones" }, meta: { f: "Formulario dentro de la fila", a: "Banner pegado a la tarjeta", d: "Sí / No en la fila", dt: "Clic directo en la celda de fecha" } },
+  { id: 6, name: "Deslizar (móvil)", tag: "Swipe + hojas oscuras", theme: "t6", rows: "swipe", act: "swipe", notice: "sheet", form: "sheet", send: "chips", del: "twotap", anim: "a-spring", addSvc: "top", badge: true,
+    labels: { ...L0, editData: "Editar", editDate: "Fecha", del: "Borrar", notify: "Enviar credenciales" }, meta: { f: "Hoja inferior con resorte", a: "Hoja inferior con resorte", d: "Desliza y confirma con 2 toques", dt: "Acción “Fecha” al deslizar" } },
+  { id: 7, name: "Asistente por pasos", tag: "Wizard + mantener", theme: "t7", rows: "list", act: "text", notice: "wizard", form: "full", send: "chips", del: "hold", anim: "a-slow", addSvc: "top",
+    labels: { ...L0, editData: "Datos", editDate: "Reprogramar", del: "Quitar", notify: "Enviar credenciales" }, meta: { f: "Pantalla completa deslizante", a: "Asistente con pasos 1·2·3", d: "Mantén presionado 1 s", dt: "Botón “Reprogramar”" } },
+  { id: 8, name: "Agrupado por estado", tag: "Panel de persona", theme: "t8", rows: "groups", act: "panel", notice: "toast", form: "drawer", send: "radio", del: "modal", anim: "", addSvc: "top",
+    labels: { ...L0, editData: "Editar datos de contacto", editDate: "Cambiar fecha de vencimiento", del: "Quitar del servicio", notify: "Enviar credenciales" }, meta: { f: "Panel lateral", a: "Toast con acciones", d: "Confirmación en modal", dt: "Acción grande con descripción" } },
+  { id: 9, name: "Acordeón sin modales", tag: "Todo en la página", theme: "t9", rows: "accordion", act: "accordion", notice: "banner", form: "inline", send: "inline", del: "twotap", anim: "", addSvc: "card",
+    labels: { ...L0, editData: "Editar datos", editDate: "Cambiar fecha", del: "Eliminar", notify: "Enviar notificaciones" }, meta: { f: "Se expande en su lugar", a: "Callout dentro de la tarjeta", d: "Doble toque “¿Seguro?”", dt: "Botón “Cambiar fecha” al expandir" } },
+  { id: 10, name: "Cristal + tarjetas apiladas", tag: "Oscuro glass · FAB", theme: "t10", rows: "list", act: "segment", notice: "stack", form: "stack", send: "chips", del: "hold", anim: "a-spring", addSvc: "card", badge: true, blur: true,
+    labels: { ...L0, editData: "Datos", editDate: "Fecha", del: "Quitar", notify: "Enviar notificaciones" }, meta: { f: "Tarjeta apilada", a: "Tarjetas apiladas con blur", d: "Mantén presionado 1 s", dt: "Control segmentado: Datos · Fecha · Quitar" } },
+  { id: 11, name: "Híbrido 5 + 3", tag: "Tabla limpia + modal con rebote", theme: "t5", rows: "table", act: "table", notice: "banner", form: "modal", send: "radio", del: "inline", anim: "a-spring", addSvc: "top", badge: true, bannerBottom: true, ringDate: true, renewDirect: true,
+    labels: { ...L0, editData: "Editar datos", editDate: "Cambiar fecha", notify: "Enviar notificaciones" }, meta: { f: "Modal centrado con rebote (sin scroll)", a: "Renovar abre el modal directo; resto en banner", d: "Sí / No en la fila", dt: "Anillo de días (como el 4), clic para cambiarla" } }
+];
+
+/* ═════════ Estado ═════════ */
+let S, ui, D = DESIGNS[0];
+const mk = (id, name, phone, d, amount) => ({ id, name, phone, due: addIso(d), amount });
+function reset() {
+  S = { day: 0, used: 12, limit: 250, nid: 100, pending: {}, accounts: [] };
+  S.accounts = [
+    { id: "a1", service: "Netflix", email: "cuenta.netflix@correo.com", pass: "N3tflix#2026", members: [
+      mk("m1", "Ana Rivas", "584121112233", 12, 5), mk("m2", "Luis Pérez", "584141223344", 6, 5),
+      mk("m3", "Marta Díaz", "584161334455", 2, 5), mk("m4", "Pedro Gil", "584241445566", -3, 5)] },
+    { id: "a2", service: "Spotify", email: "familia.spotify@correo.com", pass: "Spoty#88", members: [] }
+  ];
+  ui = { inline: null, menu: null, open: null, confirm: null, swiped: null, banners: {}, send: null, show: {}, ovs: [] };
+  $("#layer").innerHTML = "";
+}
+const acc = id => S.accounts.find(a => a.id === id);
+const memOf = (a, id) => a.members.find(m => m.id === id);
+const uid = p => p + (++S.nid);
+const bump = id => { S.pending[id] = (S.pending[id] || 0) + 1; };
+
+/* ═════════ Formularios (spec) ═════════ */
+const fld = (name, label, o = {}) => ({ name, label, type: "text", ...o });
+function fService() {
+  return { kind: "service", title: "Agregar servicio", desc: "Solo el servicio, el correo y la clave.", submit: "Guardar",
+    fields: [fld("service", "Servicio", { list: ["Netflix", "Spotify", "Disney+", "Prime Video", "HBO Max"], placeholder: "Ej. Netflix", req: 1 }),
+      fld("email", "Correo", { type: "email", req: 1 }), fld("pass", "Clave", { req: 1 })],
+    run(v) { S.accounts.push({ id: uid("a"), service: v.service.trim(), email: v.email.trim(), pass: v.pass, members: [] }); } /* Caso 1: sin aviso */ };
+}
+function fPerson(a) {
+  return { kind: "person", acc: a.id, title: "Agregar persona", desc: `Se asignará a ${a.service}.`, submit: "Guardar",
+    fields: [fld("name", "Nombre", { req: 1 }), fld("phone", "Número telefónico", { type: "tel", placeholder: "58412…", req: 1 }),
+      fld("due", "Fecha de vencimiento", { type: "date", value: addIso(30), req: 1 }), fld("amount", "Monto (opcional)", { type: "number" })],
+    run(v) { const m = { id: uid("m"), name: v.name.trim(), phone: v.phone.replace(/\D/g, ""), due: v.due, amount: +v.amount || 0 }; a.members.push(m); notice("added", a, m); } };
+}
+function fCreds(a) {
+  return { kind: "creds", acc: a.id, title: "Editar correo y clave", desc: "Cambia el correo, la clave o ambos. No se envía nada automáticamente.", submit: "Guardar",
+    fields: [fld("email", "Correo", { type: "email", value: a.email, req: 1 }), fld("pass", "Clave", { placeholder: "Déjala vacía si no cambia" })],
+    run(v) { const changed = v.email.trim() !== a.email || !!v.pass; a.email = v.email.trim(); if (v.pass) a.pass = v.pass; if (changed) notice("creds", a); } };
+}
+function fMember(a, m) {
+  return { kind: "member", acc: a.id, mem: m.id, title: "Editar persona", desc: "La fecha de vencimiento se cambia con su propio botón.", submit: "Guardar",
+    fields: [fld("name", "Nombre", { value: m.name, req: 1 }), fld("phone", "Número telefónico", { type: "tel", value: m.phone, req: 1 }), fld("amount", "Monto (opcional)", { type: "number", value: m.amount || "" })],
+    run(v) { m.name = v.name.trim(); m.phone = v.phone.replace(/\D/g, ""); m.amount = +v.amount || 0; } /* Caso 4: sin aviso */ };
+}
+function fDate(a, m, renew) {
+  return { kind: "date", acc: a.id, mem: m.id, html: !!(renew && D.renewDirect), title: renew ? (D.renewDirect ? "Renovar persona" : `Renovar a ${m.name}`) : "Fecha de vencimiento", desc: renew ? (D.renewDirect ? `Vas a renovar a <b>${esc(m.name)}</b>. Elige su nueva fecha de vencimiento para que pase a vigente.` : "Elige la nueva fecha para que pase a vigente.") : `Persona: ${m.name}`, submit: renew && D.renewDirect ? "Renovar" : "Guardar",
+    fields: [fld("due", "Fecha de vencimiento", { type: "date", value: renew ? "" : m.due, req: 1, min: status(m) === "debe" ? addIso(1) : "" })],
+    validate(v) { const wasRed = status(m) === "debe"; if (wasRed && diff(v.due) <= 0) return "Esa fecha ya está vencida: la persona seguiría en rojo. Elige una fecha futura."; return null; },
+    run(v) { const was = status(m); m.due = v.due; if (was === "debe" && status(m) !== "debe") notice("renewed", a, m); } /* Caso 7: solo rojo→verde avisa */ };
+}
+
+/* ═════════ Avisos entre pasos ═════════ */
+function noticeSpec(kind, a, m, extra) {
+  const nm = m ? `<b>${esc(m.name)}</b>` : "";
+  switch (kind) {
+    case "added": return { title: "Persona agregada", text: `Agregaste a ${nm}. Recuerda enviarle las credenciales del servicio digital.`, steps: ["Persona agregada", "Enviar credenciales", "Listo"], cur: 1,
+      primary: { label: D.labels.notify, run: () => openSend(a.id, [m.id]) } };
+    case "creds": return { title: "Credenciales actualizadas", text: "Cambiaste el correo y/o la clave del servicio digital. Recuerda enviar las nuevas credenciales a las personas.", steps: ["Credenciales guardadas", "Enviar a las personas", "Listo"], cur: 1,
+      primary: { label: D.labels.notify, run: () => openSend(a.id) } };
+    case "removed": return { title: "Persona eliminada", text: `Eliminaste a <b>${esc(extra)}</b>. Esta persona aún conoce la clave. Recuerda cambiarla para que no pueda seguir usando el servicio digital.`, steps: ["Persona eliminada", "Cambiar la clave", "Avisar"], cur: 1,
+      primary: { label: D.labels.editCreds, run: () => openForm(fCreds(a)) } };
+    case "renewIntro": return { title: "Renovar persona", text: `Vas a renovar a ${nm}. Edita su fecha de vencimiento para que pase a vigente.`, steps: ["Renovar", "Nueva fecha", "Avisar"], cur: 0, noPending: true,
+      primary: { label: "Elegir nueva fecha", run: () => openForm(fDate(a, m, true)) } };
+    case "renewed": return { title: "Persona renovada", text: `Renovaste a ${nm}. Es posible que mientras estuvo vencido se haya cambiado el correo o la clave y no la recibió. Recuerda enviarle las credenciales vigentes.`, steps: ["Fecha guardada", "Enviar credenciales", "Listo"], cur: 1,
+      primary: { label: D.labels.notify, run: () => openSend(a.id, [m.id]) } };
+  }
+}
+function notice(kind, a, m, extra) {
+  const spec = noticeSpec(kind, a, m, extra);
+  spec.acc = a.id; spec.id = uid("n");
+  if (!spec.noPending) bump(a.id);
+  render();
+  const styleMap = { modal: "modal", sheet: "sheet", drawer: "drawer", stack: "stack", wizard: "modal" };
+  if (D.notice === "toast") return toast(spec);
+  if (D.notice === "banner") { (ui.banners[a.id] ||= []).push(spec); render(); const bs = document.querySelectorAll("#screen .bn"); if (bs.length) bs[bs.length - 1].scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+  openOverlay({
+    style: styleMap[D.notice], title: spec.title, desc: spec.text, steps: D.notice === "wizard" ? spec : null,
+    actions: [{ label: "Cancelar", kind: "ghost" }, { label: spec.primary.label, kind: "primary", run: spec.primary.run }]
+  });
+}
+
+/* ═════════ Overlays ═════════ */
+function openOverlay(o) {
+  const layer = $("#layer");
+  const ov = document.createElement("div");
+  const style = o.style;
+  ov.className = `ov ov-${style} ${D.anim}${D.blur || style === "sheet" ? " blur" : ""}`;
+  ov.innerHTML = `<div class="ov-bg"></div><div class="ov-box" role="dialog" aria-modal="true"><div class="ov-grab"></div><button class="ov-x" aria-label="Cerrar">${ico("x", 15)}</button><ol class="ov-steps"></ol><h3></h3><div class="ov-desc"></div><div class="ov-body"></div><div class="ov-acts"></div></div>`;
+  layer.appendChild(ov);
+  const api = { el: ov, o };
+  api.close = () => { if (!ov.isConnected) return; ov.classList.remove("in"); ui.ovs = ui.ovs.filter(x => x !== api); setTimeout(() => ov.remove(), 380); if (o.onClose) o.onClose(); };
+  api.refresh = () => {
+    const r = o.render ? o.render() : o;
+    ov.querySelector("h3").textContent = r.title || "";
+    const d = ov.querySelector(".ov-desc"); d.innerHTML = r.desc || ""; d.style.display = r.desc ? "" : "none";
+    ov.querySelector(".ov-body").innerHTML = r.body || "";
+    const st = ov.querySelector(".ov-steps");
+    if (o.steps) { st.className = "ov-steps on"; st.innerHTML = o.steps.steps.map((s, i) => `<li class="${i < o.steps.cur ? "done" : i === o.steps.cur ? "cur" : ""}">${i < o.steps.cur ? "✓ " : ""}${esc(s)}</li>`).join(""); }
+    const acts = ov.querySelector(".ov-acts"); acts.innerHTML = ""; acts.style.display = (r.actions || o.actions || []).length ? "" : "none";
+    for (const a of (r.actions || o.actions || [])) {
+      const b = document.createElement("button");
+      b.className = `b ${a.kind === "primary" ? "b-p" : ""}`; b.textContent = a.label;
+      if (a.submit) { b.type = "submit"; b.setAttribute("form", a.submit); }
+      else b.onclick = () => { api.close(); if (a.run) setTimeout(a.run, 120); };
+      acts.appendChild(b);
+    }
+    const f = ov.querySelector("input:not([type=hidden]),select"); if (f && !ov.dataset.focused) { ov.dataset.focused = 1; setTimeout(() => f.focus({ preventScroll: true }), 350); }
+  };
+  ov.querySelector(".ov-bg").onclick = ov.querySelector(".ov-x").onclick = api.close;
+  ui.ovs.push(api);
+  api.refresh();
+  requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add("in")));
+  return api;
+}
+
+/* ═════════ Calendario personalizado ═════════ */
+const MESL = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const longDate = iso => { const x = new Date(parse(iso)); return `${DIAS[x.getUTCDay()]} ${x.getUTCDate()} ${MES[x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
+const addMonths = (ms, k) => { const x = new Date(ms), y = x.getUTCFullYear(), m = x.getUTCMonth() + k, d = x.getUTCDate(); const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); return Date.UTC(y, m, Math.min(d, last)); };
+const reqErr = (spec, v) => spec.fields.some(f => f.type === "date" && f.req && !v[f.name]) ? "Elige una fecha en el calendario." : null;
+function dpField(f) {
+  const val = f.value || "";
+  return `<div class="fld dp" data-dp ${f.min ? `data-min="${f.min}"` : ""}><span>${esc(f.label)}</span><input type="hidden" name="${f.name}" value="${esc(val)}"><button type="button" class="dp-btn ${val ? "" : "empty"}" data-dp-toggle aria-expanded="false" aria-haspopup="dialog"><em class="dp-v">${val ? longDate(val) : "Elegir fecha"}</em>${ico("cal", 17)}</button><div class="dp-pop"><div><div class="dp-in"></div></div></div></div>`;
+}
+function dpRender(root) {
+  const y = +root.dataset.vy, m = +root.dataset.vm, sel = root.querySelector("input").value, min = root.dataset.min || "", today = isoOf(todayMs());
+  const off = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7, n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const pref = `${y}-${String(m + 1).padStart(2, "0")}`;
+  const focusIso = sel && sel.startsWith(pref) ? sel : today.startsWith(pref) ? today : pref + "-01";
+  let cells = ""; for (let i = 0; i < off; i++) cells += "<i></i>";
+  for (let d = 1; d <= n; d++) {
+    const iso = pref + "-" + String(d).padStart(2, "0"), dis = min && iso < min;
+    cells += `<button type="button" class="dp-d${iso === sel ? " sel" : ""}${iso === today ? " today" : ""}" data-dp-day="${iso}" ${dis ? "disabled" : ""} tabindex="${iso === focusIso ? 0 : -1}" aria-label="${longDate(iso)}"${iso === sel ? ' aria-pressed="true"' : ""}>${d}</button>`;
+  }
+  const quick = [["Hoy", isoOf(todayMs())], ["En 1 semana", addIso(7)], ["En 1 mes", isoOf(addMonths(todayMs(), 1))], ["En 3 meses", isoOf(addMonths(todayMs(), 3))]];
+  root.querySelector(".dp-in").innerHTML = `<div class="dp-h"><button type="button" class="dp-nav" data-dp-nav="-1" aria-label="Mes anterior">${ico("left", 16)}</button><b class="dp-t">${MESL[m]} ${y}</b><button type="button" class="dp-nav" data-dp-nav="1" aria-label="Mes siguiente">${ico("right", 16)}</button></div><div class="dp-wd">${["lu", "ma", "mi", "ju", "vi", "sá", "do"].map(w => `<i>${w}</i>`).join("")}</div><div class="dp-g">${cells}</div><div class="dp-q">${quick.map(([l, iso]) => `<button type="button" class="dp-chip${iso === sel ? " on" : ""}" data-dp-iso="${iso}" ${min && iso < min ? "disabled" : ""}>${l}</button>`).join("")}</div>`;
+}
+function dpClose(root) { root.classList.remove("open"); const b = root.querySelector(".dp-btn"); if (b) b.setAttribute("aria-expanded", "false"); }
+function dpToggle(root, open, scroll = true) {
+  const want = open === undefined ? !root.classList.contains("open") : open;
+  document.querySelectorAll(".dp.open").forEach(x => { if (x !== root) dpClose(x); });
+  if (!want) return dpClose(root);
+  const base = root.querySelector("input").value || root.dataset.min || isoOf(todayMs());
+  const [y, m] = base.split("-").map(Number); root.dataset.vy = y; root.dataset.vm = m - 1;
+  dpRender(root); root.classList.add("open"); root.querySelector(".dp-btn").setAttribute("aria-expanded", "true");
+  if (scroll) setTimeout(() => root.querySelector(".dp-pop").scrollIntoView({ block: "nearest", behavior: "smooth" }), 320);
+}
+function dpPick(root, iso) {
+  root.querySelector("input").value = iso;
+  const b = root.querySelector(".dp-btn"); b.classList.remove("empty"); b.querySelector(".dp-v").textContent = longDate(iso);
+  const er = root.closest("form") && root.closest("form").querySelector(".err"); if (er) er.hidden = true;
+  const [y, m] = iso.split("-").map(Number); root.dataset.vy = y; root.dataset.vm = m - 1; dpRender(root);
+  setTimeout(() => { dpClose(root); b.focus({ preventScroll: true }); }, 220);
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-dp-toggle]"); if (t) { e.preventDefault(); return dpToggle(t.closest(".dp")); }
+  const nav = e.target.closest("[data-dp-nav]"); if (nav) { const r = nav.closest(".dp"), d = new Date(Date.UTC(+r.dataset.vy, +r.dataset.vm + +nav.dataset.dpNav, 1)); r.dataset.vy = d.getUTCFullYear(); r.dataset.vm = d.getUTCMonth(); dpRender(r); return; }
+  const day = e.target.closest("[data-dp-day]"); if (day && !day.disabled) return dpPick(day.closest(".dp"), day.dataset.dpDay);
+  const q = e.target.closest("[data-dp-iso]"); if (q && !q.disabled) dpPick(q.closest(".dp"), q.dataset.dpIso);
+});
+document.addEventListener("keydown", e => {
+  const d = e.target.closest && e.target.closest("[data-dp-day]"); if (!d) return;
+  const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]; if (!k) return;
+  e.preventDefault(); e.stopPropagation();
+  const root = d.closest(".dp"), t = isoOf(parse(d.dataset.dpDay) + k * DAY), [y, m] = t.split("-").map(Number);
+  if (+root.dataset.vy !== y || +root.dataset.vm !== m - 1) { root.dataset.vy = y; root.dataset.vm = m - 1; dpRender(root); }
+  const nb = root.querySelector(`[data-dp-day="${t}"]`); if (nb && !nb.disabled) nb.focus();
+});
+/* Formularios: overlay o en línea según el diseño */
+const fieldsHTML = (spec, cls = "") => spec.fields.map(f => {
+  const id = `f_${spec.kind}_${f.name}`;
+  if (f.list) return `<label class="fld"><span>${esc(f.label)}</span><input name="${f.name}" list="${id}" placeholder="${esc(f.placeholder || "")}" value="${esc(f.value || "")}" ${f.req ? "required" : ""} autocomplete="off"><datalist id="${id}">${f.list.map(x => `<option value="${esc(x)}">`).join("")}</datalist></label>`;
+  if (f.type === "date") return dpField(f);
+  return `<label class="fld"><span>${esc(f.label)}</span><input name="${f.name}" type="${f.type}" ${f.type === "number" ? 'step="0.01" min="0"' : ""} placeholder="${esc(f.placeholder || "")}" value="${esc(f.value ?? "")}" ${f.req ? "required" : ""} autocomplete="off"></label>`;
+}).join("");
+const values = form => Object.fromEntries(new FormData(form).entries());
+
+function openForm(spec) {
+  closeMenu();
+  if (D.form === "inline") { ui.inline = spec; render(); const f = $(`#screen form.inl-f input`); if (f) f.focus({ preventScroll: false }); return; }
+  const styleMap = { modal: "modal", sheet: "sheet", drawer: "drawer", full: "full", stack: "stack" };
+  const fid = "frm" + Math.random().toString(36).slice(2, 7);
+  const api = openOverlay({
+    style: styleMap[D.form], title: spec.title, desc: spec.html ? spec.desc : esc(spec.desc),
+    steps: D.form === "full" ? { steps: ["Datos", "Confirmar", "Listo"], cur: 0 } : null,
+    body: `<form id="${fid}" autocomplete="off">${fieldsHTML(spec)}<p class="err" hidden></p></form>`,
+    actions: [{ label: "Cancelar", kind: "ghost" }, { label: spec.submit, kind: "primary", submit: fid }]
+  });
+  if (spec.fields.length === 1 && spec.fields[0].type === "date") setTimeout(() => { const r = api.el.querySelector(".dp"); if (r) dpToggle(r, true, false); }, 420);
+  api.el.querySelector("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const v = values(e.target);
+    const err = reqErr(spec, v) || (spec.validate && spec.validate(v));
+    if (err) { const p = e.target.querySelector(".err"); p.hidden = false; p.textContent = err; return; }
+    api.close();
+    setTimeout(() => { spec.run(v); render(); }, 150);
+  });
+}
+function inlineForm(spec) {
+  return `<form class="inl inl-f" data-inl="1" autocomplete="off"><h4>${esc(spec.title)}</h4><div class="inl-grid">${fieldsHTML(spec)}</div><p class="err" hidden></p><div class="inl-a"><button type="button" class="b b-s" data-act="inline-cancel">Cancelar</button><button type="submit" class="b b-p b-s">${esc(spec.submit)}</button></div></form>`;
+}
+const inlineAt = (kind, a, m) => ui.inline && ui.inline.kind === kind && ui.inline.acc === (a && a.id) && (!m || ui.inline.mem === m.id) ? inlineForm(ui.inline) : "";
+
+/* Toasts y avisos efímeros */
+function toast(spec) {
+  let box = $(".toasts"); if (!box) { box = document.createElement("div"); box.className = "toasts"; $("#layer").appendChild(box); }
+  const t = document.createElement("div"); t.className = "toast";
+  t.innerHTML = `<b>${esc(spec.title)}</b><p>${spec.text}</p><div class="ta"><button class="b b-s" data-k="no">Cancelar</button><button class="b b-p b-s" data-k="yes">${esc(spec.primary.label)}</button></div><i></i>`;
+  const kill = () => { t.classList.add("out"); setTimeout(() => t.remove(), 260); };
+  t.querySelector('[data-k="no"]').onclick = kill;
+  t.querySelector('[data-k="yes"]').onclick = () => { kill(); setTimeout(spec.primary.run, 120); };
+  t.querySelector("i").addEventListener("animationend", kill);
+  box.appendChild(t);
+}
+function flash(msg) { const f = document.createElement("div"); f.className = "flash"; f.textContent = msg; $("#layer").appendChild(f); setTimeout(() => f.remove(), 2900); }
+
+/* ═════════ Envío de credenciales ═════════ */
+const greens = a => a.members.filter(m => status(m) !== "debe");
+function openSend(accId, pre) {
+  const a = acc(accId); const g = greens(a).map(m => m.id);
+  const sel = new Set((pre || []).filter(id => g.includes(id)));
+  ui.send = { acc: accId, mode: sel.size ? "specific" : "all", sel, step: "choose", queue: [], sent: new Set(), err: null };
+  closeMenu();
+  if (D.send === "inline") { render(); const el = $("#screen .snd-inline"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  const styleMap = { modal: "modal", sheet: "sheet", drawer: "drawer", full: "modal", stack: "stack", toast: "sheet", banner: "modal" };
+  const base = D.notice === "wizard" ? "modal" : (styleMap[D.notice] === "drawer" ? "drawer" : styleMap[D.notice] || "modal");
+  ui.sendOv = openOverlay({ style: D.notice === "toast" || D.notice === "banner" ? (D.id === 8 ? "drawer" : "modal") : base, render: () => { const v = sendView(); return { title: v.title, desc: v.desc, body: v.body, actions: [] }; }, onClose: () => { ui.send = null; ui.sendOv = null; render(); } });
+}
+function sendTargets() { const s = ui.send, a = acc(s.acc); const g = greens(a); return s.mode === "all" ? g : g.filter(m => s.sel.has(m.id)); }
+function sendView() {
+  const s = ui.send, a = acc(s.acc), g = greens(a), tg = sendTargets();
+  const left = S.limit - S.used;
+  if (s.step === "queue") {
+    const all = s.queue.every(m => s.sent.has(m.id));
+    return { title: "Enviando credenciales", desc: "Abre WhatsApp para cada persona. Cada envío cuenta como 1 del cupo.",
+      body: `<div class="snd"><div class="qlist">${s.queue.map(m => `<div class="qrow"><div class="pwho"><span class="av ok">${initials(m.name)}</span><div><div class="pn">${esc(m.name)}</div><div class="pm">${esc(m.phone)}</div></div></div><button class="b b-s ${s.sent.has(m.id) ? "b-p" : "b-wa"}" data-act="send-one" data-id="${m.id}" ${s.sent.has(m.id) ? "disabled" : ""}>${s.sent.has(m.id) ? ico("check", 13) + " Enviado" : ico("wa", 13) + " Enviar"}</button></div>`).join("")}</div>${s.err ? `<p class="bad">${esc(s.err)}</p>` : ""}<div class="foot">${all ? "" : `<button class="b" data-act="send-back">Volver</button>`}<button class="b b-p" data-act="send-close">${all ? "Listo" : "Cerrar"}</button></div></div>` };
+  }
+  const v = D.send;
+  const modeRow = (m, label, extra) => `<label class="mode ${s.mode === m ? "on" : ""}"><input type="radio" name="sm" ${s.mode === m ? "checked" : ""} data-act="send-mode" data-v="${m}"><b>${label}</b>${extra || ""}</label>`;
+  let mid = "";
+  if (v === "radio") {
+    mid = `<div class="modes">${modeRow("all", "Enviar a todos", `<small>${g.length} en verde</small>`)}${modeRow("specific", "Enviar a una persona específica")}</div>` +
+      (s.mode === "specific" ? `<ul class="chk">${g.length ? g.map(m => `<li><label><input type="checkbox" ${s.sel.has(m.id) ? "checked" : ""} data-act="send-toggle" data-id="${m.id}"><b>${esc(m.name)}</b><span class="bd bd-${status(m)}" style="margin-left:auto">${SLBL[status(m)]}</span></label></li>`).join("") : `<li><label>No hay personas en verde.</label></li>`}</ul>` : "");
+  } else if (v === "tabs") {
+    mid = `<div class="tg"><button class="${s.mode === "all" ? "on" : ""}" data-act="send-mode" data-v="all">Todos (${g.length})</button><button class="${s.mode === "specific" ? "on" : ""}" data-act="send-mode" data-v="specific">Elegir personas</button></div>` +
+      (s.mode === "specific" ? `<ul class="chk">${g.length ? g.map(m => `<li><label><input type="checkbox" ${s.sel.has(m.id) ? "checked" : ""} data-act="send-toggle" data-id="${m.id}"><span class="av ${status(m)}">${initials(m.name)}</span><b>${esc(m.name)}</b><span class="pm" style="margin-left:auto">${rel(m.due)}</span></label></li>`).join("") : `<li><label>No hay personas en verde.</label></li>`}</ul>`
+        : `<div class="chips">${g.map(m => `<span class="pchip ro"><span class="av ${status(m)}">${initials(m.name)}</span>${esc(m.name.split(" ")[0])}</span>`).join("") || '<span class="note">No hay personas en verde.</span>'}</div>`);
+  } else { /* chips */
+    mid = `<div class="tg"><button class="${s.mode === "all" ? "on" : ""}" data-act="send-mode" data-v="all">Enviar a todos</button><button class="${s.mode === "specific" ? "on" : ""}" data-act="send-mode" data-v="specific">Personas específicas</button></div>` +
+      `<div class="chips">${g.map(m => s.mode === "all" ? `<span class="pchip ro on"><span class="av ${status(m)}">${initials(m.name)}</span>${esc(m.name.split(" ")[0])}</span>` : `<button class="pchip ${s.sel.has(m.id) ? "on" : ""}" data-act="send-toggle" data-id="${m.id}"><span class="av ${status(m)}">${s.sel.has(m.id) ? "✓" : initials(m.name)}</span>${esc(m.name.split(" ")[0])}</button>`).join("") || '<span class="note">No hay personas en verde.</span>'}</div>`;
+  }
+  const short = tg.length > left;
+  return { title: "Enviar notificaciones", desc: `Se enviará por WhatsApp el correo y la clave vigentes de ${esc(a.service)}.`,
+    body: `<div class="snd">${mid}<p class="note">Solo aparecen personas en verde · se usarán <b>${tg.length}</b> envío${tg.length === 1 ? "" : "s"} · te quedan ${left} este mes.</p>${short ? `<p class="bad">No te alcanza el cupo.</p>` : ""}<div class="foot"><button class="b" data-act="send-close">Cancelar</button><button class="b b-p" data-act="send-confirm" ${tg.length === 0 || short ? "disabled" : ""}>Confirmar</button></div></div>` };
+}
+function refreshSend() { render(); if (ui.sendOv) ui.sendOv.refresh(); }
+function closeSend() { if (ui.sendOv) { ui.sendOv.close(); } else { ui.send = null; render(); } }
+
+/* ═════════ Eliminar ═════════ */
+function doDelete(a, m) { a.members = a.members.filter(x => x.id !== m.id); ui.confirm = null; ui.open = ui.open === m.id ? null : ui.open; ui.swiped = null; bump(a.id); render(); notice("removed", a, null, m.name); }
+function askDelete(a, m) {
+  if (D.del === "modal") {
+    openOverlay({ style: "modal", title: "Eliminar persona", desc: `¿Eliminar a <b>${esc(m.name)}</b> de ${esc(a.service)}?`, actions: [{ label: "No", kind: "ghost" }, { label: "Sí, eliminar", kind: "primary", run: () => doDelete(a, m) }] });
+  } else if (D.del === "twotap" && ui.confirm === m.id) { doDelete(a, m); }
+  else { ui.confirm = m.id; render(); }
+}
+const delCtl = (a, m, cls = "b b-d b-s") => {
+  const dm = `data-acc="${a.id}" data-mem="${m.id}"`;
+  const lbl = D.labels.del;
+  if (D.del === "hold") return `<button class="${cls} hold" data-hold="1" ${dm}><i class="fill"></i><span>${ico("trash", 13)} ${D.id === 10 ? esc(lbl) + " (mantén)" : "Mantén para " + esc(lbl.toLowerCase())}</span></button>`;
+  if (D.del === "inline" && ui.confirm === m.id) return `<span class="confirm">¿Eliminar?<button class="b b-s b-yes" data-act="del-yes" ${dm}>Sí</button><button class="b b-s" data-act="del-no">No</button></span>`;
+  if (D.del === "twotap" && ui.confirm === m.id) return `<button class="${cls} b-yes" data-act="delete" ${dm}>¿Seguro? Toca otra vez</button>`;
+  return `<button class="${cls}" data-act="delete" ${dm}>${ico("trash", 13)} ${esc(lbl)}</button>`;
+};
+
+/* ═════════ Vistas ═════════ */
+const dmAttr = (a, m) => `data-acc="${a.id}" data-mem="${m.id}"`;
+const badge = m => `<span class="bd bd-${status(m)}">${SLBL[status(m)]}</span>`;
+const who = (a, m, sm) => `<div class="pwho"><span class="av ${status(m)}">${initials(m.name)}</span><div style="min-width:0"><div class="pn">${esc(m.name)} ${sm ? "" : badge(m)}</div><div class="pm">${esc(m.phone)} · ${rel(m.due)}${m.amount ? ` · $${m.amount}` : ""}</div></div></div>`;
+
+function actions(a, m) {
+  const L = D.labels, dm = dmAttr(a, m), red = status(m) === "debe";
+  const renew = red ? `<button class="b b-p b-s" data-act="renew" ${dm}>${ico("refresh", 13)} ${esc(L.renew)}</button>` : "";
+  switch (D.act) {
+    case "text": return `${renew}<button class="b b-s" data-act="edit-member" ${dm}>${esc(L.editData)}</button><button class="b b-s" data-act="edit-date" ${dm}>${ico("cal", 13)} ${esc(L.editDate)}</button>${delCtl(a, m)}`;
+    case "menu": return `${renew}<button class="b b-i" data-act="menu" ${dm} aria-label="Más acciones">${ico("dots", 18)}</button>` +
+      (ui.menu === m.id ? `<div class="menu"><button data-act="edit-member" ${dm}>${ico("edit", 15)} ${esc(L.editData)}</button><button data-act="edit-date" ${dm}>${ico("cal", 15)} ${esc(L.editDate)}</button><button class="dng" data-act="delete" ${dm}>${ico("trash", 15)} ${esc(L.del)}</button></div>` : "");
+    case "icons": return `<button class="dchip" data-act="edit-date" ${dm} title="${esc(L.editDate)}">${ico("cal", 13)} ${fmt(m.due)}</button>${renew}<button class="b b-i b-s" data-act="edit-member" ${dm} title="${esc(L.editData)}">${ico("edit", 15)}</button>${D.del === "inline" && ui.confirm === m.id ? delCtl(a, m) : `<button class="b b-i b-s b-d" data-act="delete" ${dm} title="${esc(L.del)}">${ico("trash", 15)}</button>`}`;
+    case "segment": return `${renew}<div class="segp"><button data-act="edit-member" ${dm}>${ico("edit", 13)} ${esc(L.editData)}</button><button data-act="edit-date" ${dm}>${ico("cal", 13)} ${esc(L.editDate)}</button></div>${delCtl(a, m, "b b-d b-s")}`;
+  }
+  return "";
+}
+
+function ringCell(a, m) {
+  const st = status(m), d = diff(m.due), red = st === "debe", p = red ? 100 : Math.max(6, Math.min(100, (d / 30) * 100));
+  return `<button class="cellb ringb" data-act="edit-date" ${dmAttr(a, m)} title="${fmt(m.due)} · ${rel(m.due)} (clic para cambiar la fecha)" aria-label="Vencimiento: ${fmt(m.due)}, ${rel(m.due)}. Cambiar fecha"><span class="ring ${st}" style="--p:${p}"><b>${red ? "−" + (-d) + "d" : d + "d"}</b></span></button>`;
+}
+function peopleList(a) {
+  if (!a.members.length) return `<div class="empty">Aún no hay personas en este servicio.<br><button class="b b-p" data-act="add-person" data-acc="${a.id}">${ico("plus", 14)} ${esc(D.labels.addPerson)}</button></div>`;
+  switch (D.rows) {
+    case "list": return `<ul class="plist">${a.members.map(m => `<li><div class="prow">${who(a, m)}<div class="pact">${actions(a, m)}</div></div>${inlineAt("member", a, m)}${inlineAt("date", a, m)}</li>`).join("")}</ul>`;
+    case "cards": return `<div class="cards">${a.members.map(m => { const st = status(m), d = diff(m.due), p = Math.max(6, Math.min(100, (d / 30) * 100)), red = st === "debe", dm = dmAttr(a, m);
+      return `<div class="pc"><div class="pc-top"><div class="ring ${st}" style="--p:${red ? 100 : p}"><b>${red ? "!" : d + "d"}</b></div><div style="min-width:0"><div class="pn">${esc(m.name)}</div><div class="pm">${esc(m.phone)}</div><div style="margin-top:4px">${badge(m)} <span class="pm">${fmt(m.due)}</span></div></div></div>${inlineAt("member", a, m)}${inlineAt("date", a, m)}
+        <div class="pc-act ${red ? "has-renew" : ""}">${red ? `<button class="b b-p b-s" data-act="renew" ${dm} style="grid-column:1/-1">${ico("refresh", 13)} ${esc(D.labels.renew)}</button>` : ""}<button class="b b-s" data-act="edit-member" ${dm}>${esc(D.labels.editData)}</button><button class="b b-s" data-act="edit-date" ${dm}>${esc(D.labels.editDate)}</button>${delCtl(a, m)}</div></div>`; }).join("")}</div>`;
+    case "table": return `<div class="tblw"><table class="tbl"><thead><tr><th>Persona</th><th>Número telefónico</th><th>Vencimiento</th><th>Estado</th><th></th></tr></thead><tbody>${a.members.map(m => { const dm = dmAttr(a, m), red = status(m) === "debe";
+      const inl = inlineAt("member", a, m) + inlineAt("date", a, m);
+      return `<tr><td><button class="cellb" data-act="edit-member" ${dm}><b>${esc(m.name)}</b>${ico("edit", 12)}</button></td><td class="muted">${esc(m.phone)}</td><td>${D.ringDate ? ringCell(a, m) : `<button class="cellb" data-act="edit-date" ${dm}>${fmt(m.due)} <span class="muted">· ${rel(m.due)}</span>${ico("cal", 12)}</button>`}</td><td>${badge(m)}</td><td class="rt">${red ? `<button class="b b-p b-s" data-act="renew" ${dm}>${esc(D.labels.renew)}</button> ` : ""}${D.del === "inline" && ui.confirm === m.id ? delCtl(a, m) : `<button class="b b-i b-s b-d" data-act="delete" ${dm} title="${esc(D.labels.del)}">${ico("trash", 14)}</button>`}</td></tr>${inl ? `<tr class="inl"><td colspan="5">${inl}</td></tr>` : ""}`; }).join("")}</tbody></table></div>`;
+    case "swipe": return `<p class="sw-hint">Desliza una persona hacia la izquierda ← o toca la flecha para ver sus acciones.</p><ul class="swl">${a.members.map(m => { const dm = dmAttr(a, m), red = status(m) === "debe", open = ui.swiped === m.id;
+      return `<li class="sw"><div class="sw-under"><button class="u1" data-act="edit-member" ${dm}>${ico("edit", 16)}${esc(D.labels.editData)}</button><button class="u2" data-act="edit-date" ${dm}>${ico("cal", 16)}${esc(D.labels.editDate)}</button><button class="u3" data-act="delete" ${dm}>${ico("trash", 16)}${ui.confirm === m.id ? "¿Seguro?" : esc(D.labels.del)}</button></div>
+        <div class="sw-top" data-sw="${m.id}" style="transform:translateX(${open ? -198 : 0}px)">${who(a, m)}${red ? `<button class="b b-p b-s" data-act="renew" ${dm}>${esc(D.labels.renew)}</button>` : ""}<button class="sw-tog" data-act="swipe-toggle" ${dm} aria-label="Acciones">${ico(open ? "right" : "left", 15)}</button></div></li>${inlineAt("member", a, m)}${inlineAt("date", a, m)}`; }).join("")}</ul>`;
+    case "groups": {
+      const gr = { debe: [], pronto: [], ok: [] }; a.members.forEach(m => gr[status(m)].push(m));
+      const names = { debe: "Vencidos", pronto: "Por vencer", ok: "Al día" };
+      return Object.keys(gr).filter(k => gr[k].length).map(k => `<div class="grp grp-${k}"><h4>${names[k]} <em>${gr[k].length}</em></h4>${gr[k].map(m => `<button class="gr" data-act="panel" ${dmAttr(a, m)}><span class="av ${k}">${initials(m.name)}</span><span class="grow"><span class="pn">${esc(m.name)}</span><span class="pm" style="display:block">${rel(m.due)} · ${esc(m.phone)}</span></span><span class="go">${ico("right", 18)}</span></button>`).join("")}</div>`).join("");
+    }
+    case "accordion": return `<div>${a.members.map(m => { const dm = dmAttr(a, m), open = ui.open === m.id, red = status(m) === "debe";
+      return `<div class="acd ${open ? "open" : ""}"><button class="acd-h" data-act="expand" ${dm}><span class="av ${status(m)}">${initials(m.name)}</span><span style="min-width:0"><span class="pn">${esc(m.name)} ${badge(m)}</span><span class="pm" style="display:block">${esc(m.phone)} · ${rel(m.due)}</span></span><span class="chev">${ico("chev", 18)}</span></button><div class="acd-b"><div><div class="acd-in">${red ? `<button class="b b-p b-s" data-act="renew" ${dm}>${ico("refresh", 13)} ${esc(D.labels.renew)}</button>` : ""}<button class="b b-s" data-act="edit-member" ${dm}>${esc(D.labels.editData)}</button><button class="b b-s" data-act="edit-date" ${dm}>${ico("cal", 13)} ${esc(D.labels.editDate)}</button>${delCtl(a, m)}</div>${open ? `<div style="padding:0 4px 12px">${inlineAt("member", a, m)}${inlineAt("date", a, m)}</div>` : ""}</div></div></div>`; }).join("")}</div>`;
+  }
+  return "";
+}
+
+function bannersFor(a) {
+  return (ui.banners[a.id] || []).map(b => `<div class="bn"><span class="ic-circle">${ico("bell", 15)}</span><div class="bt"><b>${esc(b.title)}</b><p>${b.text}</p><div class="ba"><button class="b b-p b-s" data-act="bn-yes" data-id="${b.id}">${esc(b.primary.label)}</button><button class="b b-s" data-act="bn-no" data-id="${b.id}">Cancelar</button></div></div><button class="bx" data-act="bn-no" data-id="${b.id}" aria-label="Cerrar">${ico("x", 16)}</button></div>`).join("");
+}
+
+function accountView(a) {
+  const L = D.labels, pend = S.pending[a.id] || 0, shown = ui.show[a.id];
+  const notifyBtn = `<button class="b b-p dotb" data-act="notify" data-acc="${a.id}">${ico("send", 14)} ${esc(L.notify)}${D.badge && pend ? `<i>${pend}</i>` : ""}</button>`;
+  const sendInline = D.send === "inline" && ui.send && ui.send.acc === a.id ? `<div class="snd-inline">${(() => { const v = sendView(); return `<h4>${esc(v.title)}</h4><p class="ov-desc">${v.desc}</p>${v.body}`; })()}</div>` : "";
+  const red = a.members.filter(m => status(m) === "debe").length;
+  return `<section class="acc"><header class="acc-h"><div class="svc"><span class="logo" style="--c:${logoColor(a.service)}">${esc(a.service[0])}</span><div style="min-width:0"><h2>${esc(a.service)}</h2><div class="sub"><span>${esc(a.email)}</span><span>· clave: ${shown ? `<b style="color:var(--fg)">${esc(a.pass)}</b>` : "••••••••"}</span><button class="lnk" data-act="toggle-pass" data-acc="${a.id}">${shown ? "ocultar" : "mostrar clave"}</button></div></div></div>
+    <div class="acc-actions"><button class="b b-s" data-act="edit-creds" data-acc="${a.id}">${ico("key", 13)} ${esc(L.editCreds)}</button><button class="b b-s b-p" data-act="add-person" data-acc="${a.id}">${ico("plus", 13)} ${esc(L.addPerson)}</button></div></header>
+    ${inlineAt("creds", a)}${inlineAt("person", a)}${D.bannerBottom ? "" : bannersFor(a)}
+    <p class="cnt">Personas · ${a.members.length} en total · ${a.members.length - red} en verde · ${red} en rojo</p>
+    ${D.bannerBottom ? "" : ""}${peopleList(a)}${D.bannerBottom ? bannersFor(a) : ""}${sendInline}
+    <footer class="acc-f"><p class="hint">Recuerda: si hiciste algún cambio, modificación o eliminación, envía las credenciales vigentes.</p>${notifyBtn}</footer></section>`;
+}
+
+function view() {
+  const L = D.labels;
+  return `<div class="app ${D.theme}"><div class="mh"><div><h1>Servicios</h1><p>Netflix, Spotify y más. Personas por servicio y envío de credenciales cuando tú decidas.</p></div>${D.addSvc === "top" ? `<button class="b b-p" data-act="add-service">${ico("plus", 14)} ${esc(L.addSvc)}</button>` : ""}</div>
+    ${ui.inline && ui.inline.kind === "service" ? inlineForm(ui.inline) : ""}
+    <div class="accs">${S.accounts.map(accountView).join("")}${D.addSvc === "card" ? `<button class="addcard" data-act="add-service">${ico("plus", 22)}<b>${esc(L.addSvc)}</b><span>Solo servicio, correo y clave</span></button>` : ""}</div></div>`;
+}
+
+function render() {
+  const sc = $("#screen"), top = sc.scrollTop;
+  sc.innerHTML = view();
+  sc.scrollTop = top;
+  $("#quota").textContent = `Cupo ${S.used}/${S.limit}`;
+  const d = new Date(todayMs());
+  $("#daylbl").textContent = `Hoy: ${d.getUTCDate()} ${MES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  sc.className = "screen";
+  $("#layer").className = "layer " + D.theme;
+  if (D.theme === "t6" || D.theme === "t10") $("#layer").classList.add("dark-toast"); else $("#layer").classList.remove("dark-toast");
+}
+const closeMenu = () => { if (ui.menu) { ui.menu = null; render(); } };
+
+/* Panel de persona (diseño 8) */
+function openPanel(a, m) {
+  const L = D.labels, dm = dmAttr(a, m);
+  const api = openOverlay({ style: "drawer", title: m.name, render() {
+    const mm = memOf(a, m.id); if (!mm) return { title: "", body: "", actions: [] };
+    const red = status(mm) === "debe";
+    return { title: mm.name, desc: "", body: `<div class="pd-head"><span class="av ${status(mm)}" style="width:52px;height:52px;font-size:18px">${initials(mm.name)}</span><div><div class="pn">${badge(mm)}</div><div class="pm">${esc(mm.phone)} · ${rel(mm.due)}${mm.amount ? " · $" + mm.amount : ""}</div></div></div>
+      <div class="pd-act">${red ? `<button class="main" data-p="renew">${ico("refresh", 18)}<span>Renovar<small>Elige una nueva fecha para que vuelva a verde</small></span></button>` : ""}<button data-p="data">${ico("edit", 18)}<span>${esc(L.editData)}<small>Nombre, número y monto</small></span></button><button data-p="date">${ico("cal", 18)}<span>${esc(L.editDate)}<small>Actual: ${fmt(mm.due)} · ${rel(mm.due)}</small></span></button><button class="dng" data-p="del">${ico("trash", 18)}<span>${esc(L.del)}<small>Aún conocerá la clave hasta que la cambies</small></span></button></div>`, actions: [] };
+  } });
+  api.el.addEventListener("click", e => {
+    const b = e.target.closest("[data-p]"); if (!b) return; const k = b.dataset.p; api.close();
+    setTimeout(() => { const mm = memOf(a, m.id); if (!mm) return;
+      if (k === "renew") notice("renewIntro", a, mm); else if (k === "data") openForm(fMember(a, mm)); else if (k === "date") openForm(fDate(a, mm, false)); else if (k === "del") askDelete(a, mm); }, 200);
+  });
+}
+
+/* ═════════ Eventos ═════════ */
+const A = {
+  "add-service": () => openForm(fService()),
+  "add-person": d => openForm(fPerson(acc(d.acc))),
+  "edit-creds": d => openForm(fCreds(acc(d.acc))),
+  "edit-member": d => { const a = acc(d.acc); ui.swiped = null; openForm(fMember(a, memOf(a, d.mem))); },
+  "edit-date": d => { const a = acc(d.acc); ui.swiped = null; openForm(fDate(a, memOf(a, d.mem), false)); },
+  renew: d => { const a = acc(d.acc), m = memOf(a, d.mem); if (D.renewDirect) return openForm(fDate(a, m, true)); notice("renewIntro", a, m); },
+  delete: d => { const a = acc(d.acc); closeMenu(); askDelete(a, memOf(a, d.mem)); },
+  "del-yes": d => { const a = acc(d.acc); doDelete(a, memOf(a, d.mem)); },
+  "del-no": () => { ui.confirm = null; render(); },
+  notify: d => openSend(d.acc),
+  menu: d => { ui.menu = ui.menu === d.mem ? null : d.mem; render(); },
+  expand: d => { ui.open = ui.open === d.mem ? null : d.mem; ui.inline = null; ui.confirm = null; render(); },
+  panel: d => { const a = acc(d.acc); openPanel(a, memOf(a, d.mem)); },
+  "toggle-pass": d => { ui.show[d.acc] = !ui.show[d.acc]; render(); },
+  "swipe-toggle": d => { ui.swiped = ui.swiped === d.mem ? null : d.mem; ui.confirm = null; render(); },
+  "inline-cancel": () => { ui.inline = null; render(); },
+  "bn-yes": d => { for (const k in ui.banners) { const b = ui.banners[k].find(x => x.id === d.id); if (b) { ui.banners[k] = ui.banners[k].filter(x => x !== b); render(); setTimeout(b.primary.run, 100); } } },
+  "bn-no": d => { for (const k in ui.banners) ui.banners[k] = ui.banners[k].filter(x => x.id !== d.id); render(); },
+  "send-mode": d => { ui.send.mode = d.v; refreshSend(); },
+  "send-toggle": d => { const s = ui.send; s.sel.has(d.id) ? s.sel.delete(d.id) : s.sel.add(d.id); refreshSend(); },
+  "send-confirm": () => { const s = ui.send; s.queue = sendTargets(); s.step = "queue"; refreshSend(); },
+  "send-back": () => { ui.send.step = "choose"; refreshSend(); },
+  "send-close": () => closeSend(),
+  "send-one": d => {
+    const s = ui.send; const m = memOf(acc(s.acc), d.id);
+    if (S.used >= S.limit) { s.err = "Sin cupo disponible."; return refreshSend(); }
+    S.used++; s.sent.add(d.id); S.pending[s.acc] = 0; s.err = null;
+    flash(`WhatsApp abierto para ${m.name} (simulado)`); refreshSend();
+  }
+};
+function onClick(e) {
+  if (ui.menu && !e.target.closest(".menu,[data-act=menu]")) { ui.menu = null; render(); }
+  const t = e.target.closest("[data-act]"); if (!t) return;
+  const fn = A[t.dataset.act]; if (!fn) return;
+  if (t.tagName !== "INPUT") e.preventDefault();
+  fn(t.dataset, t, e);
+}
+["screen", "layer"].forEach(id => $("#" + id).addEventListener("click", onClick));
+$("#screen").addEventListener("submit", e => {
+  const f = e.target.closest("form[data-inl]"); if (!f) return; e.preventDefault();
+  const spec = ui.inline, v = values(f), err = reqErr(spec, v) || (spec.validate && spec.validate(v));
+  if (err) { const p = f.querySelector(".err"); p.hidden = false; p.textContent = err; return; }
+  ui.inline = null; spec.run(v); render();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && ui.ovs.length) ui.ovs[ui.ovs.length - 1].close(); });
+
+/* Mantener presionado para eliminar */
+let holdT = null;
+$("#screen").addEventListener("pointerdown", e => {
+  const b = e.target.closest("[data-hold]"); if (!b) return;
+  b.classList.add("holding"); const a = acc(b.dataset.acc), m = memOf(a, b.dataset.mem);
+  holdT = setTimeout(() => { holdT = null; doDelete(a, m); }, 900);
+});
+["pointerup", "pointerleave", "pointercancel"].forEach(ev => $("#screen").addEventListener(ev, e => {
+  if (holdT && (ev !== "pointerleave" || e.target.closest("[data-hold]"))) { clearTimeout(holdT); holdT = null; document.querySelectorAll(".holding").forEach(x => x.classList.remove("holding")); }
+}, true));
+
+/* Deslizar (swipe) */
+let sw = null;
+$("#screen").addEventListener("pointerdown", e => {
+  const el = e.target.closest(".sw-top"); if (!el || e.target.closest("button")) return;
+  sw = { el, x: e.clientX, id: el.dataset.sw, base: ui.swiped === el.dataset.sw ? -198 : 0, dx: 0 };
+  el.classList.add("drag"); el.setPointerCapture(e.pointerId);
+});
+$("#screen").addEventListener("pointermove", e => {
+  if (!sw) return; sw.dx = e.clientX - sw.x;
+  sw.el.style.transform = `translateX(${Math.max(-198, Math.min(0, sw.base + sw.dx))}px)`;
+});
+const endSwipe = () => {
+  if (!sw) return; const pos = sw.base + sw.dx; sw.el.classList.remove("drag");
+  ui.swiped = pos < -80 ? sw.id : null; ui.confirm = null; sw = null; render();
+};
+$("#screen").addEventListener("pointerup", endSwipe);
+$("#screen").addEventListener("pointercancel", endSwipe);
+
+/* ═════════ Controles del laboratorio ═════════ */
+const favs = new Set(JSON.parse(localStorage.getItem("salda-favs") || "[]"));
+function drawChrome() {
+  $("#pills").innerHTML = DESIGNS.map(d => `<button class="pill ${d.id === D.id ? "on" : ""}" data-d="${d.id}"><span class="heart" data-h="${d.id}" title="Marcar favorito">${favs.has(d.id) ? "♥" : "♡"}</span><b>${d.id}. ${esc(d.name)}</b><small>${esc(d.tag)}</small></button>`).join("");
+  $("#info").innerHTML = `<div><b>Formularios</b>${esc(D.meta.f)}</div><div><b>Avisos entre pasos</b>${esc(D.meta.a)}</div><div><b>Eliminar</b>${esc(D.meta.d)}</div><div><b>Fecha de vencimiento</b>${esc(D.meta.dt)}</div><div><b>Botones</b>“${esc(D.labels.editData)}” · “${esc(D.labels.editDate)}” · “${esc(D.labels.del)}” · “${esc(D.labels.notify)}”</div>`;
+  $("#favs").textContent = favs.size ? [...favs].sort((a, b) => a - b).map(i => `#${i} ${DESIGNS[i - 1].name}`).join(" · ") : "ninguno aún";
+}
+function pick(id) { D = DESIGNS[id - 1]; location.hash = "d" + id; reset(); drawChrome(); render(); }
+$("#pills").addEventListener("click", e => {
+  const h = e.target.closest("[data-h]");
+  if (h) { e.stopPropagation(); const id = +h.dataset.h; favs.has(id) ? favs.delete(id) : favs.add(id); localStorage.setItem("salda-favs", JSON.stringify([...favs])); drawChrome(); return; }
+  const p = e.target.closest("[data-d]"); if (p) pick(+p.dataset.d);
+});
+$("#vp").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; document.querySelectorAll("#vp button").forEach(x => x.classList.toggle("on", x === b)); $("#frame").style.setProperty("--fw", b.dataset.w); });
+$("#reset").onclick = () => { reset(); render(); };
+$("#dayplus").onclick = () => { S.day++; render(); };
+$("#dayminus").onclick = () => { S.day--; render(); };
+const start = +(location.hash.match(/d(\d+)/) || [])[1];
+pick(start >= 1 && start <= DESIGNS.length ? start : 1);
+})();
+</script>
+</body>
+</html>

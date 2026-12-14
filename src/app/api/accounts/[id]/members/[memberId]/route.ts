@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { computeMemberStatus } from "@/lib/payment-status";
+import { validatePhone } from "@/lib/phone";
 
 type Ctx = { params: Promise<{ id: string; memberId: string }> };
 
@@ -73,12 +74,20 @@ export async function PATCH(request: Request, ctx: Ctx) {
 
   // Datos básicos (sin fecha)
   const name = body.name?.trim() || member.name;
-  const phone = body.phone !== undefined ? body.phone.replace(/\D/g, "") : member.phone;
-  if (!name || !phone) {
+  if (!name) {
     return NextResponse.json(
       { ok: false, error: "Nombre y número telefónico son obligatorios." },
       { status: 400 },
     );
+  }
+
+  let phone = member.phone;
+  if (body.phone !== undefined) {
+    const phoneCheck = validatePhone(body.phone);
+    if (!phoneCheck.ok) {
+      return NextResponse.json({ ok: false, error: phoneCheck.error }, { status: 400 });
+    }
+    phone = phoneCheck.phone;
   }
 
   const updated = await prisma.member.update({

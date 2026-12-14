@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { computePaymentStatus } from "@/lib/payment-status";
+import { validatePhone } from "@/lib/phone";
 
 export async function GET() {
   const auth = await requireBusiness();
@@ -40,23 +41,26 @@ export async function POST(request: Request) {
   };
 
   const name = body.name?.trim();
-  const phone = body.phone?.replace(/\D/g, "");
+  const phoneCheck = validatePhone(body.phone);
   const service = body.service?.trim() || "Servicio";
   const amount = Number(body.amount);
   const dueDate = body.dueDate ? new Date(`${body.dueDate}T00:00:00.000Z`) : null;
 
-  if (!name || !phone || !dueDate || Number.isNaN(amount)) {
+  if (!name || !dueDate || Number.isNaN(amount)) {
     return NextResponse.json(
       { ok: false, error: "Nombre, teléfono, monto y vencimiento son obligatorios." },
       { status: 400 },
     );
+  }
+  if (!phoneCheck.ok) {
+    return NextResponse.json({ ok: false, error: phoneCheck.error }, { status: 400 });
   }
 
   const debtor = await prisma.debtor.create({
     data: {
       businessId: auth.business.id,
       name,
-      phone,
+      phone: phoneCheck.phone,
       service,
       amount,
       dueDate,

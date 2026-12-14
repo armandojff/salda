@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Salda · Filtro de cupos libres</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4ede0; --fg: #14213d; --muted: #5c6578; --card: #fffaf3;
+      --border: rgba(20,33,61,.12); --surface: #ebe3d4; --navy: #14213d;
+      --cream: #f4ede0; --coral: #ff6b5b; --coral-fg: #2a0f0c;
+      --coral-soft: rgba(255,107,91,.16); --ok: #0f8f7f;
+      --danger: #e04545; --shadow: 0 18px 50px -34px rgba(20,33,61,.55);
+      --font: "Source Sans 3", system-ui, sans-serif;
+      --display: "Fraunces", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: var(--font); color: var(--fg);
+      background:
+        radial-gradient(900px 420px at 8% -10%, rgba(255,107,91,.12), transparent 55%),
+        radial-gradient(700px 380px at 100% 0%, rgba(20,33,61,.08), transparent 50%),
+        var(--bg);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 90px; }
+    h1 { font-family: var(--display); font-size: clamp(1.7rem, 3vw, 2.4rem); margin: 0 0 8px; letter-spacing: -.02em; }
+    .lead { color: var(--muted); max-width: 72ch; margin: 0 0 10px; }
+    .note {
+      display: inline-block; margin-bottom: 22px; padding: 8px 12px; border-radius: 12px;
+      background: var(--coral-soft); color: var(--coral-fg); font-size: 13px; font-weight: 600;
+    }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+    .toc a {
+      text-decoration: none; color: var(--fg); border: 1px solid var(--border);
+      background: var(--card); padding: 8px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 600;
+    }
+    .toc a.rec { border-color: var(--coral); background: #fff; }
+    .design { margin-bottom: 56px; scroll-margin-top: 16px; }
+    .num { color: var(--coral); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .design h2 { font-family: var(--display); font-size: 1.4rem; margin: 4px 0 6px; }
+    .why { color: var(--muted); margin: 0 0 8px; max-width: 72ch; font-size: 14.5px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tags span {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--surface); color: var(--muted);
+    }
+    .tags .good { background: rgba(15,143,127,.14); color: #0a5f54; }
+    .tags .bad { background: rgba(224,69,69,.12); color: #9b1c1c; }
+    .tags .pick { background: var(--coral-soft); color: var(--coral-fg); }
+    .frame {
+      border: 1px solid var(--border); border-radius: 22px; background: var(--card);
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .chrome {
+      display: flex; gap: 7px; align-items: center; padding: 10px 14px;
+      border-bottom: 1px solid var(--border); background: #f7f0e4;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #d9cfc0; }
+    .chrome .label { margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .screen { padding: 16px; background: var(--bg); }
+    .filters {
+      display: grid; gap: 12px;
+      grid-template-columns: 1fr 1fr;
+      padding: 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--card);
+    }
+    @media (min-width: 720px) {
+      .filters.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    .field { display: grid; gap: 5px; min-width: 0; }
+    .field.span2 { grid-column: 1 / -1; }
+    .field label { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .input {
+      display: flex; align-items: center; gap: 8px;
+      border: 1px solid var(--border); border-radius: 12px; background: #fff;
+      padding: 10px 12px; font-size: 14px; color: var(--fg); min-height: 42px;
+    }
+    .input .ph { color: #9aa3b2; font-weight: 500; }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid var(--border); border-radius: 999px; padding: 8px 12px;
+      font-size: 12px; font-weight: 700; background: var(--bg); color: var(--fg);
+    }
+    .pill.on { background: var(--coral); color: var(--coral-fg); border-color: transparent; }
+    .pill .sd { width: 8px; height: 8px; border-radius: 50%; }
+    .sd.r { background: var(--danger); }
+    .sd.o { background: #d97706; }
+    .sd.g { background: var(--ok); }
+    .hint { font-size: 12px; color: var(--muted); margin: 0; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 700;
+      background: var(--coral-soft); color: var(--coral-fg);
+    }
+    .chip x { opacity: .7; font-weight: 800; }
+    .clear { font-size: 12px; color: var(--muted); font-weight: 600; border: 1px solid var(--border); border-radius: 999px; padding: 5px 10px; background: #fff; }
+    .all { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--coral); border: 1px solid rgba(255,107,91,.45); border-radius: 999px; padding: 5px 12px; background: #fff; }
+    .list { margin-top: 12px; display: grid; gap: 8px; }
+    .card {
+      border: 1px solid var(--border); border-radius: 14px; background: var(--card);
+      padding: 12px 14px; display: grid; gap: 6px;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3px 9px;
+      background: rgba(20,33,61,.08); color: var(--navy);
+    }
+    .badge.free { background: var(--coral-soft); color: var(--coral-fg); }
+    .badge.full { background: rgba(224,69,69,.12); color: #9b1c1c; }
+    .email { font-family: var(--display); font-weight: 700; font-size: 15px; }
+    .meta { font-size: 12px; color: var(--muted); }
+    .empty {
+      margin-top: 12px; text-align: center; padding: 28px 16px;
+      border: 1px dashed var(--border); border-radius: 16px; background: var(--card);
+    }
+    .empty h3 { font-family: var(--display); margin: 0 0 6px; font-size: 1.05rem; }
+    .empty p { margin: 0; color: var(--muted); font-size: 13px; max-width: 42ch; margin-inline: auto; }
+    .check {
+      display: flex; align-items: flex-start; gap: 10px;
+      border: 1px solid var(--border); border-radius: 12px; background: #fff;
+      padding: 10px 12px; cursor: default;
+    }
+    .check.on { border-color: rgba(255,107,91,.55); background: #fff8f6; }
+    .box {
+      width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--border);
+      flex-shrink: 0; margin-top: 1px; display: grid; place-items: center;
+      background: #fff; font-size: 11px; font-weight: 800; color: transparent;
+    }
+    .check.on .box { background: var(--coral); border-color: var(--coral); color: var(--coral-fg); }
+    .check b { display: block; font-size: 13px; }
+    .check span { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      border: 1px solid var(--border); border-radius: 12px; background: #fff; padding: 10px 12px;
+    }
+    .switch-row.on { border-color: rgba(255,107,91,.55); background: #fff8f6; }
+    .sw {
+      width: 40px; height: 24px; border-radius: 999px; background: var(--surface);
+      position: relative; flex-shrink: 0;
+    }
+    .sw::after {
+      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+      border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+      transition: left .15s;
+    }
+    .switch-row.on .sw { background: var(--coral); }
+    .switch-row.on .sw::after { left: 19px; }
+    .select-like {
+      border: 1px solid var(--border); border-radius: 12px; background: #fff;
+      padding: 10px 12px; font-size: 14px; font-weight: 600; color: var(--fg);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .select-like .caret { color: var(--muted); font-size: 12px; }
+    .footer-toggle {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px;
+      font-size: 12px; font-weight: 700; background: #fff;
+    }
+    .footer-toggle.on { background: var(--coral); color: var(--coral-fg); border-color: transparent; }
+    .now {
+      margin-bottom: 40px; padding: 14px; border-radius: 16px;
+      border: 1px dashed rgba(224,69,69,.35); background: rgba(224,69,69,.06);
+    }
+    .now h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 6px; }
+    .now p { margin: 0; color: var(--muted); font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Filtro de cupos libres</h1>
+    <p class="lead">
+      El dueño necesita encontrar en segundos una cuenta con espacio para meter a alguien.
+      Si no hay cupo, debe quedar claro de inmediato que hay que crear otra cuenta.
+    </p>
+    <span class="note">Elige un diseño. Luego lo aplicamos en Cuentas.</span>
+
+    <nav class="toc">
+      <a href="#ahora">Ahora (problema)</a>
+      <a href="#d1">1 · Checkbox</a>
+      <a href="#d2" class="rec">2 · Pill con Estado ★</a>
+      <a href="#d3">3 · Interruptor</a>
+      <a href="#d4">4 · Desplegable</a>
+      <a href="#d5">5 · Chip abajo</a>
+    </nav>
+
+    <section class="now" id="ahora">
+      <h2>Ahora · bloque aparte “CUPOS”</h2>
+      <p>
+        Un botón coral solo, con párrafo de ayuda debajo, se siente como acción primaria y ocupa
+        una fila entera. Además, con el bug del API el filtro devolvía vacío aunque hubiera cupos.
+        Eso ya está corregido; aquí solo se decide cómo se ve el control.
+      </p>
+    </section>
+
+    <!-- 1 -->
+    <section class="design" id="d1">
+      <div class="num">Diseño 1</div>
+      <h2>Checkbox con texto corto</h2>
+      <p class="why">Clásico y claro. Ocupa poco y no compite con “Agregar cuenta”.</p>
+      <div class="tags">
+        <span class="good">Familiar</span>
+        <span class="good">Compacto</span>
+        <span>Menos “Salda”</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuentas · checkbox</span></div>
+        <div class="screen">
+          <div class="filters">
+            <div class="field"><label>Servicio</label><div class="input"><span class="ph">Todos los servicios</span></div></div>
+            <div class="field"><label>Estado</label>
+              <div class="pills">
+                <span class="pill"><i class="sd r"></i> Vencido</span>
+                <span class="pill"><i class="sd o"></i> Por vencer</span>
+                <span class="pill"><i class="sd g"></i> Activo</span>
+              </div>
+            </div>
+            <div class="field span2">
+              <label>Cupos</label>
+              <div class="check on">
+                <span class="box">✓</span>
+                <div>
+                  <b>Solo con cupo libre</b>
+                  <span>Oculta las cuentas llenas</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="chips">
+            <span class="chip">Cupo libre <x>×</x></span>
+            <span class="clear">Limpiar filtros</span>
+            <span class="all">Ver todos los registros</span>
+          </div>
+          <div class="list">
+            <div class="card">
+              <div class="badges"><span class="badge">Netflix · $5</span><span class="badge free">6/25 · 19 libres</span></div>
+              <div class="email">cuenta1.netflix@prueba.test</div>
+              <div class="meta">Aparece porque aún cabe gente</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="design" id="d2">
+      <div class="num">Diseño 2 · recomendado</div>
+      <h2>Pill junto a Estado</h2>
+      <p class="why">
+        Mismo lenguaje que Vencido / Por vencer / Activo. Sin bloque “CUPOS” ni texto largo.
+        Se activa/desactiva con un toque; el chip abajo confirma el filtro.
+      </p>
+      <div class="tags">
+        <span class="pick">Recomendado</span>
+        <span class="good">Consistente</span>
+        <span class="good">Sin sección extra</span>
+        <span class="good">Rápido de leer</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuentas · pill con Estado</span></div>
+        <div class="screen">
+          <div class="filters cols-3">
+            <div class="field"><label>Servicio</label><div class="input"><span class="ph">Todos los servicios</span></div></div>
+            <div class="field"><label>Correo</label><div class="input"><span class="ph">Correo de la cuenta</span></div></div>
+            <div class="field"><label>Vence entre</label><div class="input"><span class="ph">Cualquier fecha</span></div></div>
+            <div class="field span2">
+              <label>Estado y cupos</label>
+              <div class="pills">
+                <span class="pill"><i class="sd r"></i> Vencido</span>
+                <span class="pill"><i class="sd o"></i> Por vencer</span>
+                <span class="pill"><i class="sd g"></i> Activo</span>
+                <span class="pill on">Cupo libre</span>
+              </div>
+            </div>
+          </div>
+          <div class="chips">
+            <span class="chip">Cupo libre <x>×</x></span>
+            <span class="clear">Limpiar filtros</span>
+            <span class="all">Ver todos los registros</span>
+          </div>
+          <div class="list">
+            <div class="card">
+              <div class="badges"><span class="badge">Netflix · $5</span><span class="badge free">6/25 · 19 libres</span></div>
+              <div class="email">cuenta1.netflix@prueba.test</div>
+            </div>
+            <div class="card">
+              <div class="badges"><span class="badge">Netflix · $5</span><span class="badge free">2/25 · 23 libres</span></div>
+              <div class="email">cuenta2.netflix@prueba.test</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="design" id="d3">
+      <div class="num">Diseño 3</div>
+      <h2>Interruptor en una fila</h2>
+      <p class="why">Muy claro “on/off”. Bueno si quieres enfatizar el filtro sin un botón coral gigante.</p>
+      <div class="tags">
+        <span class="good">On/off obvio</span>
+        <span>Ocupa una fila</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuentas · interruptor</span></div>
+        <div class="screen">
+          <div class="filters">
+            <div class="field"><label>Servicio</label><div class="input"><span class="ph">Todos los servicios</span></div></div>
+            <div class="field"><label>Estado</label>
+              <div class="pills">
+                <span class="pill"><i class="sd r"></i> Vencido</span>
+                <span class="pill"><i class="sd g"></i> Activo</span>
+              </div>
+            </div>
+            <div class="field span2">
+              <label>Cupos</label>
+              <div class="switch-row on">
+                <div>
+                  <b style="font-size:13px">Solo cuentas con cupo libre</b>
+                  <div class="hint">Si no hay resultados, crea otra cuenta</div>
+                </div>
+                <span class="sw" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+          <div class="chips">
+            <span class="chip">Cupo libre <x>×</x></span>
+            <span class="all">Ver todos los registros</span>
+          </div>
+          <div class="list">
+            <div class="card">
+              <div class="badges"><span class="badge">Netflix · $5</span><span class="badge free">6/25 · 19 libres</span></div>
+              <div class="email">cuenta1.netflix@prueba.test</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="design" id="d4">
+      <div class="num">Diseño 4</div>
+      <h2>Desplegable de cupos</h2>
+      <p class="why">
+        Permite tres vistas: Todas · Con cupo libre · Llenas. Útil si también quieren revisar
+        cuentas que ya no aceptan más gente.
+      </p>
+      <div class="tags">
+        <span class="good">Más opciones</span>
+        <span>Un clic extra</span>
+        <span class="db">Incluye “Llenas”</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuentas · desplegable</span></div>
+        <div class="screen">
+          <div class="filters cols-3">
+            <div class="field"><label>Servicio</label><div class="input"><span class="ph">Todos los servicios</span></div></div>
+            <div class="field"><label>Correo</label><div class="input"><span class="ph">Correo de la cuenta</span></div></div>
+            <div class="field">
+              <label>Cupos</label>
+              <div class="select-like">Con cupo libre <span class="caret">▾</span></div>
+            </div>
+          </div>
+          <div class="chips">
+            <span class="chip">Cupos: libres <x>×</x></span>
+            <span class="all">Ver todos los registros</span>
+          </div>
+          <div class="list">
+            <div class="card">
+              <div class="badges"><span class="badge">Netflix · $5</span><span class="badge free">6/25 · 19 libres</span></div>
+              <div class="email">cuenta1.netflix@prueba.test</div>
+            </div>
+          </div>
+          <p class="hint" style="margin-top:10px">Opciones del menú: Todas las cuentas · Con cupo libre · Solo llenas</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="design" id="d5">
+      <div class="num">Diseño 5</div>
+      <h2>Chip en la barra inferior</h2>
+      <p class="why">
+        Cero bloque nuevo arriba. El filtro vive junto a “Limpiar” / “Ver todos”, como un atajo.
+        Ideal si el dueño lo usa a menudo después de filtrar por servicio.
+      </p>
+      <div class="tags">
+        <span class="good">Muy limpio</span>
+        <span class="good">Sin fila extra</span>
+        <span>Menos visible al llegar</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuentas · chip abajo</span></div>
+        <div class="screen">
+          <div class="filters">
+            <div class="field"><label>Servicio</label><div class="input">Netflix</div></div>
+            <div class="field"><label>Estado</label>
+              <div class="pills">
+                <span class="pill"><i class="sd r"></i> Vencido</span>
+                <span class="pill"><i class="sd o"></i> Por vencer</span>
+                <span class="pill"><i class="sd g"></i> Activo</span>
+              </div>
+            </div>
+          </div>
+          <div class="chips">
+            <span class="chip">Servicio: Netflix <x>×</x></span>
+            <span class="footer-toggle on">Cupo libre</span>
+            <span class="clear">Limpiar filtros</span>
+            <span class="all">Ver todos los registros</span>
+          </div>
+          <div class="list">
+            <div class="card">
+              <div class="badges"><span class="badge">Netflix · $5</span><span class="badge free">6/25 · 19 libres</span></div>
+              <div class="email">cuenta1.netflix@prueba.test</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="design">
+      <div class="num">Vacío</div>
+      <h2>Cuando no hay cupo libre</h2>
+      <p class="why">Cualquier diseño debe mostrar esto al instante, con CTA a crear cuenta.</p>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Estado vacío</span></div>
+        <div class="screen">
+          <div class="chips">
+            <span class="chip">Cupo libre <x>×</x></span>
+          </div>
+          <div class="empty">
+            <h3>Ninguna cuenta con cupo libre</h3>
+            <p>Todas están llenas. Crea una cuenta nueva del servicio para seguir agregando personas.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

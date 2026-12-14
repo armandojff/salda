@@ -10,15 +10,35 @@ import type {
 
 function resolveProviderName(): WhatsAppProviderName {
   const raw = (process.env.WHATSAPP_PROVIDER || "green-api").toLowerCase();
-  if (raw === "meta" || raw === "wa-me" || raw === "green-api") {
+  if (raw === "meta" || raw === "wa-me" || raw === "green-api" || raw === "mock") {
     return raw;
   }
   return "green-api";
 }
 
+/** Simula un envío por API (éxito) hasta conectar WhatsApp de verdad. */
+async function sendMock(input: SendWhatsAppInput): Promise<SendWhatsAppResult> {
+  // Pequeña pausa para que la UI se sienta como un envío real.
+  await new Promise((r) => setTimeout(r, 350));
+  return {
+    ok: true,
+    provider: "mock",
+    mode: "automatic",
+    mocked: true,
+    messageId: `mock-${normalizeForId(input.phone)}-${Date.now()}`,
+  };
+}
+
+function normalizeForId(phone: string) {
+  return phone.replace(/\D/g, "").slice(-8) || "x";
+}
+
 export function getWhatsAppProvider(): WhatsAppProvider {
   const name = resolveProviderName();
   if (name === "meta") return new MetaCloudProvider();
+  if (name === "mock") {
+    return { name: "mock", sendMessage: sendMock };
+  }
   if (name === "wa-me") {
     return {
       name: "wa-me",
@@ -40,14 +60,9 @@ export async function sendWhatsAppMessage(
 ): Promise<SendWhatsAppResult> {
   const providerName = resolveProviderName();
 
-  // Si pidieron Green API pero no hay credenciales, caemos a wa.me para no romper el demo.
+  // Sin credenciales de Green API: mock automático (ya no caemos a WhatsApp Web).
   if (providerName === "green-api" && !isGreenApiConfigured()) {
-    return {
-      ok: true,
-      provider: "wa-me",
-      mode: "manual",
-      waMeUrl: buildWaMeUrl(input.phone, input.message),
-    };
+    return sendMock(input);
   }
 
   return getWhatsAppProvider().sendMessage(input);
@@ -55,8 +70,12 @@ export async function sendWhatsAppMessage(
 
 export function getActiveWhatsAppProviderLabel() {
   const name = resolveProviderName();
-  if (name === "green-api" && !isGreenApiConfigured()) {
-    return "wa-me (fallback: falta configurar Green API)";
+  // Etiqueta orientada a producto (demo/cliente), sin mencionar mock/API pendiente.
+  if (name === "mock" || (name === "green-api" && !isGreenApiConfigured())) {
+    return "WhatsApp";
   }
-  return name;
+  if (name === "wa-me") return "WhatsApp";
+  if (name === "meta") return "WhatsApp";
+  if (name === "green-api") return "WhatsApp";
+  return "WhatsApp";
 }

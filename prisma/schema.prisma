@@ -164,6 +164,8 @@ model ServiceCatalog {
   /// Nombre en minúsculas y sin espacios: evita duplicados ("netflix" = "Netflix").
   nameKey    String
   price      Decimal  @db.Decimal(10, 2)
+  /// Máximo de personas por cuenta de este servicio (ej. Netflix = 5).
+  maxSeats   Int      @default(5)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 

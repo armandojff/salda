@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Salda · Filtro teléfono vs nombre</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4ede0; --fg: #14213d; --muted: #5c6578; --card: #fffaf3;
+      --border: rgba(20,33,61,.12); --surface: #ebe3d4; --navy: #14213d;
+      --cream: #f4ede0; --coral: #ff6b5b; --coral-fg: #2a0f0c;
+      --coral-soft: rgba(255,107,91,.16); --ok: #0f8f7f;
+      --danger: #e04545; --shadow: 0 18px 50px -34px rgba(20,33,61,.55);
+      --font: "Source Sans 3", system-ui, sans-serif;
+      --display: "Fraunces", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: var(--font); color: var(--fg);
+      background:
+        radial-gradient(900px 420px at 8% -10%, rgba(255,107,91,.12), transparent 55%),
+        radial-gradient(700px 380px at 100% 0%, rgba(20,33,61,.08), transparent 50%),
+        var(--bg);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 90px; }
+    h1 { font-family: var(--display); font-size: clamp(1.7rem, 3vw, 2.4rem); margin: 0 0 8px; letter-spacing: -.02em; }
+    .lead { color: var(--muted); max-width: 70ch; margin: 0 0 10px; }
+    .note {
+      display: inline-block; margin-bottom: 22px; padding: 8px 12px; border-radius: 12px;
+      background: var(--coral-soft); color: var(--coral-fg); font-size: 13px; font-weight: 600;
+    }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+    .toc a {
+      text-decoration: none; color: var(--fg); border: 1px solid var(--border);
+      background: var(--card); padding: 8px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 600;
+    }
+    .toc a.rec { border-color: var(--coral); background: #fff; }
+    .design { margin-bottom: 56px; scroll-margin-top: 16px; }
+    .num { color: var(--coral); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .design h2 { font-family: var(--display); font-size: 1.4rem; margin: 4px 0 6px; }
+    .why { color: var(--muted); margin: 0 0 8px; max-width: 72ch; font-size: 14.5px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tags span {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--surface); color: var(--muted);
+    }
+    .tags .good { background: rgba(15,143,127,.14); color: #0a5f54; }
+    .tags .bad { background: rgba(224,69,69,.12); color: #9b1c1c; }
+    .tags .pick { background: var(--coral-soft); color: var(--coral-fg); }
+    .tags .db { background: rgba(20,33,61,.08); color: var(--navy); }
+    .frame {
+      border: 1px solid var(--border); border-radius: 22px; background: var(--card);
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .chrome {
+      display: flex; gap: 7px; align-items: center; padding: 10px 14px;
+      border-bottom: 1px solid var(--border); background: #f7f0e4;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #d9cfc0; }
+    .chrome .label { margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .screen { padding: 16px; background: var(--bg); }
+    .filters {
+      display: grid; gap: 10px;
+      grid-template-columns: 1fr;
+      padding: 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--card);
+    }
+    @media (min-width: 720px) {
+      .filters.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+      .filters.cols-4 { grid-template-columns: 1.1fr 1fr 1fr 1fr; }
+      .filters.cols-2 { grid-template-columns: 1fr 1fr; }
+    }
+    .field { display: grid; gap: 5px; min-width: 0; }
+    .field label { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .input {
+      display: flex; align-items: center; gap: 8px;
+      border: 1px solid var(--border); border-radius: 12px; background: #fff;
+      padding: 10px 12px; font-size: 14px; color: var(--fg);
+    }
+    .input.active { border-color: rgba(255,107,91,.55); box-shadow: 0 0 0 3px var(--coral-soft); }
+    .input .ico { color: var(--muted); flex-shrink: 0; width: 16px; height: 16px; }
+    .input .val { flex: 1; min-width: 0; color: var(--fg); font-weight: 600; }
+    .input .ph { flex: 1; color: #9aa3b2; font-weight: 500; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 700;
+      background: var(--coral-soft); color: var(--coral-fg);
+    }
+    .chip x { opacity: .7; font-weight: 800; }
+    .list { margin-top: 14px; display: grid; gap: 8px; }
+    .row {
+      display: grid; gap: 6px 16px; align-items: center;
+      grid-template-columns: 1fr;
+      padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card);
+    }
+    @media (min-width: 640px) {
+      .row { grid-template-columns: 1.2fr 1fr auto auto; }
+    }
+    .phone { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 14px; }
+    .name { font-size: 13px; color: var(--muted); }
+    .name.strong { font-weight: 700; color: var(--fg); font-size: 14px; }
+    .phone.soft { font-weight: 500; color: var(--muted); font-size: 13px; }
+    .st {
+      font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3px 8px; justify-self: start;
+    }
+    .st.ok { background: rgba(15,143,127,.14); color: #0a5f54; }
+    .st.bad { background: rgba(224,69,69,.12); color: #9b1c1c; }
+    .svc {
+      font-size: 11px; font-weight: 700; color: var(--navy);
+      background: rgba(20,33,61,.08); border-radius: 999px; padding: 3px 9px; justify-self: start;
+    }
+    .query {
+      margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+      background: #132039; color: #d7e0f2; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; line-height: 1.55; overflow-x: auto;
+    }
+    .query .k { color: #ff9b8f; }
+    .query .c { color: #8fd0c4; }
+    .query .t { color: #9db0d0; }
+    .split {
+      display: grid; gap: 12px; margin-top: 10px;
+    }
+    @media (min-width: 860px) {
+      .split { grid-template-columns: 1fr 1fr; }
+    }
+    .mini-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .toggle {
+      display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden;
+      background: #fff; width: fit-content;
+    }
+    .toggle span {
+      padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--muted);
+    }
+    .toggle span.on { background: var(--navy); color: var(--cream); }
+    .footer-vote {
+      margin-top: 8px; padding: 16px 18px; border-radius: 16px;
+      border: 1px solid var(--border); background: var(--card);
+      max-width: 70ch;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Filtro: teléfono vs nombre</h1>
+    <p class="lead">
+      El vendedor ubica clientes por el número del chat de WhatsApp. Compara cómo se ve el filtro
+      y qué query haría cada opción en base de datos.
+    </p>
+    <p class="note">Escenario: busca el 0412… con el que está hablando ahora.</p>
+
+    <nav class="toc">
+      <a href="#d1">1 · Campo mezclado</a>
+      <a href="#d2">2 · Solo teléfono</a>
+      <a href="#d3" class="rec">3 · Teléfono + nombre aparte ★</a>
+      <a href="#d4">4 · Un campo, query inteligente</a>
+      <a href="#d5">5 · Cómo se ve la fila</a>
+    </nav>
+
+    <!-- 1 -->
+    <section class="design" id="d1">
+      <div class="num">Diseño 1 · actual</div>
+      <h2>Un solo campo “Teléfono o nombre”</h2>
+      <p class="why">
+        Flexible, pero el placeholder empuja al teléfono y el nombre queda escondido.
+        En DB se hace OR a ciegas: dígitos también buscan en el nombre (ruido).
+      </p>
+      <div class="tags">
+        <span class="bad">Intención ambigua</span>
+        <span class="bad">OR ruidoso en DB</span>
+        <span>Menos campos</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Filtros · Cuentas</span></div>
+        <div class="screen">
+          <div class="filters cols-3">
+            <div class="field">
+              <label>Servicio</label>
+              <div class="input"><span class="ph">Todos los servicios</span></div>
+            </div>
+            <div class="field">
+              <label>Correo</label>
+              <div class="input"><span class="ph">Correo de la cuenta</span></div>
+            </div>
+            <div class="field">
+              <label>Teléfono o nombre</label>
+              <div class="input active">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.81.36 1.6.7 2.35a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.75.34 1.54.57 2.35.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span class="val">0412-5557788</span>
+              </div>
+            </div>
+          </div>
+          <div class="chips"><span class="chip">Tel./nombre: 0412-5557788 <x>×</x></span></div>
+          <div class="list">
+            <div class="row">
+              <div class="phone">584125557788</div>
+              <div class="name">Cliente</div>
+              <span class="svc">Netflix</span>
+              <span class="st ok">Al día</span>
+            </div>
+          </div>
+          <div class="query">
+            <span class="t">-- Query ambigua</span><br/>
+            WHERE (<br/>
+            &nbsp;&nbsp;<span class="k">name</span> ILIKE <span class="c">'%0412-5557788%'</span> &nbsp;<span class="t">← casi nunca sirve</span><br/>
+            &nbsp;&nbsp;OR <span class="k">phone</span> LIKE <span class="c">'%04125557788%'</span><br/>
+            )
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="design" id="d2">
+      <div class="num">Diseño 2</div>
+      <h2>Solo teléfono (sin buscar por nombre)</h2>
+      <p class="why">
+        Encaja con el flujo real: el chat es un número. El campo es claro, teclado numérico en móvil,
+        y la query solo toca <code>phone</code>. El nombre queda solo como dato opcional en la ficha.
+      </p>
+      <div class="tags">
+        <span class="good">UX alineada al chat</span>
+        <span class="good">Query limpia</span>
+        <span class="pick">Simple</span>
+        <span class="bad">No busca por nombre</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Filtros · Cuentas</span></div>
+        <div class="screen">
+          <div class="filters cols-3">
+            <div class="field">
+              <label>Servicio</label>
+              <div class="input"><span class="ph">Todos los servicios</span></div>
+            </div>
+            <div class="field">
+              <label>Correo</label>
+              <div class="input"><span class="ph">Correo de la cuenta</span></div>
+            </div>
+            <div class="field">
+              <label>Teléfono</label>
+              <div class="input active">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.81.36 1.6.7 2.35a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.75.34 1.54.57 2.35.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span class="val">04125557788</span>
+              </div>
+            </div>
+          </div>
+          <div class="chips"><span class="chip">Teléfono: 04125557788 <x>×</x></span></div>
+          <div class="list">
+            <div class="row">
+              <div class="phone">584125557788</div>
+              <div class="name">—</div>
+              <span class="svc">Netflix</span>
+              <span class="st ok">Al día</span>
+            </div>
+          </div>
+          <div class="query">
+            <span class="t">-- Solo dígitos normalizados</span><br/>
+            WHERE <span class="k">phone</span> LIKE <span class="c">'%04125557788%'</span><br/>
+            <span class="t">-- (también matchea 584125557788 si pegan el número completo)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="design" id="d3">
+      <div class="num">Diseño 3 · recomendado</div>
+      <h2>Teléfono principal + nombre en campo aparte</h2>
+      <p class="why">
+        Dos intenciones = dos campos. El teléfono manda en el día a día; el nombre queda por si
+        alguna vez lo usan. Cada uno genera su propia condición en DB, sin OR forzado.
+      </p>
+      <div class="tags">
+        <span class="pick">Recomendado</span>
+        <span class="good">Claro para el vendedor</span>
+        <span class="good">Query por campo</span>
+        <span>Un filtro más en la barra</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Filtros · Cuentas</span></div>
+        <div class="screen">
+          <div class="filters cols-4">
+            <div class="field">
+              <label>Servicio</label>
+              <div class="input"><span class="ph">Todos</span></div>
+            </div>
+            <div class="field">
+              <label>Correo</label>
+              <div class="input"><span class="ph">Correo…</span></div>
+            </div>
+            <div class="field">
+              <label>Teléfono</label>
+              <div class="input active">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.81.36 1.6.7 2.35a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.75.34 1.54.57 2.35.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span class="val">412555</span>
+              </div>
+            </div>
+            <div class="field">
+              <label>Nombre <span style="opacity:.7;font-weight:600;text-transform:none;letter-spacing:0">(opcional)</span></label>
+              <div class="input"><span class="ph">Si lo conoces…</span></div>
+            </div>
+          </div>
+          <div class="chips"><span class="chip">Teléfono: 412555 <x>×</x></span></div>
+          <div class="list">
+            <div class="row">
+              <div class="phone">584125557788</div>
+              <div class="name">Ana (opcional)</div>
+              <span class="svc">Netflix</span>
+              <span class="st ok">Al día</span>
+            </div>
+            <div class="row">
+              <div class="phone">584124125551</div>
+              <div class="name">—</div>
+              <span class="svc">Spotify</span>
+              <span class="st bad">Debe</span>
+            </div>
+          </div>
+          <div class="query">
+            <span class="t">-- Si solo hay teléfono:</span><br/>
+            WHERE <span class="k">phone</span> LIKE <span class="c">'%412555%'</span><br/><br/>
+            <span class="t">-- Si también hay nombre:</span><br/>
+            WHERE <span class="k">phone</span> LIKE <span class="c">'%412555%'</span><br/>
+            &nbsp;&nbsp;AND <span class="k">name</span> ILIKE <span class="c">'%Ana%'</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="design" id="d4">
+      <div class="num">Diseño 4</div>
+      <h2>Un campo visual, query inteligente por tipo de input</h2>
+      <p class="why">
+        Se ve como una sola caja, pero por detrás: si hay ≥3 dígitos → solo teléfono;
+        si es texto → solo nombre. Mejor que el OR ciego, aunque la UX sigue un poco ambigua.
+      </p>
+      <div class="tags">
+        <span class="good">Query más limpia que el OR</span>
+        <span class="db">Detecta dígitos vs letras</span>
+        <span class="bad">Sigue sin ser obvio qué busca</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Misma UI, distinta query</span></div>
+        <div class="screen">
+          <div class="split">
+            <div>
+              <div class="mini-label">Escribe dígitos → busca teléfono</div>
+              <div class="filters">
+                <div class="field">
+                  <label>Buscar persona</label>
+                  <div class="input active"><span class="val">0412555</span></div>
+                </div>
+              </div>
+              <div class="query">
+                WHERE <span class="k">phone</span> LIKE <span class="c">'%0412555%'</span><br/>
+                <span class="t">-- no toca name</span>
+              </div>
+            </div>
+            <div>
+              <div class="mini-label">Escribe letras → busca nombre</div>
+              <div class="filters">
+                <div class="field">
+                  <label>Buscar persona</label>
+                  <div class="input active"><span class="val">Ana</span></div>
+                </div>
+              </div>
+              <div class="query">
+                WHERE <span class="k">name</span> ILIKE <span class="c">'%Ana%'</span><br/>
+                <span class="t">-- no toca phone</span>
+              </div>
+            </div>
+          </div>
+          <p class="why" style="margin-top:14px;margin-bottom:0">
+            Problema: “Ana 0412” o pegar basura mezcla ambos mundos. Y el chip sigue sin decir qué criterio usó.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="design" id="d5">
+      <div class="num">Diseño 5</div>
+      <h2>Cómo se ve la fila (teléfono vs nombre)</h2>
+      <p class="why">
+        Independiente del filtro: ¿qué va primero en la lista? Para WhatsApp, el número debe ser el ancla.
+      </p>
+      <div class="tags">
+        <span class="good">Teléfono primero = menos fricción</span>
+        <span>Nombre opcional / secundario</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Fila de persona</span></div>
+        <div class="screen">
+          <div class="split">
+            <div>
+              <div class="mini-label">A · Nombre primero (viejo)</div>
+              <div class="list">
+                <div class="row">
+                  <div class="name strong">Ana Torres</div>
+                  <div class="phone soft">584125557788</div>
+                  <span class="svc">Netflix</span>
+                  <span class="st ok">Al día</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="mini-label">B · Teléfono primero (mejor para el chat)</div>
+              <div class="list">
+                <div class="row">
+                  <div class="phone">584125557788</div>
+                  <div class="name">Ana Torres <span style="opacity:.7">(opcional)</span></div>
+                  <span class="svc">Netflix</span>
+                  <span class="st ok">Al día</span>
+                </div>
+                <div class="row">
+                  <div class="phone">584141223344</div>
+                  <div class="name">—</div>
+                  <span class="svc">Spotify</span>
+                  <span class="st bad">Debe</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:16px">
+            <div class="mini-label">Al agregar: ¿nombre obligatorio?</div>
+            <div class="toggle" style="margin-bottom:10px">
+              <span>Nombre requerido</span>
+              <span class="on">Teléfono requerido · nombre opcional</span>
+            </div>
+            <div class="filters cols-2">
+              <div class="field">
+                <label>Teléfono *</label>
+                <div class="input active"><span class="val">584125557788</span></div>
+              </div>
+              <div class="field">
+                <label>Nombre (opcional)</label>
+                <div class="input"><span class="ph">Si lo sabes…</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-vote">
+      <strong>Mi voto:</strong> Diseño <strong>2</strong> si quieres máxima simpleza (solo teléfono),
+      o <strong>3</strong> si quieres dejar nombre buscable sin ensuciar el filtro diario.
+      La fila como en <strong>5B</strong> (teléfono primero) encaja con cualquiera.
+      <br/><br/>
+      Dime cuál implementamos.
+    </div>
+  </div>
+</body>
+</html>

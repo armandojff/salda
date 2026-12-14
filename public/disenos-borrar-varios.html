@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Salda · Eliminar varias personas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4ede0; --fg: #14213d; --muted: #5c6578; --card: #fffaf3;
+      --border: rgba(20,33,61,.12); --surface: #ebe3d4; --navy: #14213d;
+      --cream: #f4ede0; --coral: #ff6b5b; --coral-fg: #2a0f0c;
+      --coral-soft: rgba(255,107,91,.16); --ok: #0f8f7f;
+      --danger: #e04545; --shadow: 0 18px 50px -34px rgba(20,33,61,.55);
+      --font: "Source Sans 3", system-ui, sans-serif;
+      --display: "Fraunces", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: var(--font); color: var(--fg);
+      background:
+        radial-gradient(900px 420px at 8% -10%, rgba(255,107,91,.12), transparent 55%),
+        radial-gradient(700px 380px at 100% 0%, rgba(20,33,61,.08), transparent 50%),
+        var(--bg);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 90px; }
+    h1 { font-family: var(--display); font-size: clamp(1.7rem, 3vw, 2.4rem); margin: 0 0 8px; letter-spacing: -.02em; }
+    .lead { color: var(--muted); max-width: 72ch; margin: 0 0 10px; }
+    .note {
+      display: inline-block; margin-bottom: 22px; padding: 8px 12px; border-radius: 12px;
+      background: var(--coral-soft); color: var(--coral-fg); font-size: 13px; font-weight: 600;
+    }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+    .toc a {
+      text-decoration: none; color: var(--fg); border: 1px solid var(--border);
+      background: var(--card); padding: 8px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 600;
+    }
+    .toc a.rec { border-color: var(--coral); background: #fff; }
+    .design { margin-bottom: 56px; scroll-margin-top: 16px; }
+    .num { color: var(--coral); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .design h2 { font-family: var(--display); font-size: 1.4rem; margin: 4px 0 6px; }
+    .why { color: var(--muted); margin: 0 0 8px; max-width: 72ch; font-size: 14.5px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tags span {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--surface); color: var(--muted);
+    }
+    .tags .good { background: rgba(15,143,127,.14); color: #0a5f54; }
+    .tags .bad { background: rgba(224,69,69,.12); color: #9b1c1c; }
+    .tags .pick { background: var(--coral-soft); color: var(--coral-fg); }
+    .frame {
+      border: 1px solid var(--border); border-radius: 22px; background: var(--card);
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .chrome {
+      display: flex; gap: 7px; align-items: center; padding: 10px 14px;
+      border-bottom: 1px solid var(--border); background: #f7f0e4;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #d9cfc0; }
+    .chrome .label { margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .screen { padding: 16px; background: var(--bg); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+    }
+    .svc-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700;
+      background: rgba(20,33,61,.08); color: var(--navy); margin-bottom: 6px;
+    }
+    .email { font-family: var(--display); font-size: 1rem; font-weight: 600; margin: 0; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .people {
+      margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff;
+    }
+    .person {
+      display: grid; grid-template-columns: 28px 1.2fr 1fr auto auto;
+      gap: 8px; align-items: center; padding: 10px 12px;
+      border-top: 1px solid var(--border); font-size: 13px;
+    }
+    .person:first-child { border-top: 0; }
+    .person.selected { background: rgba(255,107,91,.08); }
+    .person .name { font-weight: 600; }
+    .person .phone { font-variant-numeric: tabular-nums; color: var(--muted); }
+    .st {
+      font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3px 8px; justify-self: start;
+    }
+    .st.ok { background: rgba(15,143,127,.14); color: #0a5f54; }
+    .st.bad { background: rgba(224,69,69,.12); color: #9b1c1c; }
+    .ico {
+      width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+      display: grid; place-items: center; background: #fff; color: var(--muted); font-size: 14px;
+    }
+    .ico.danger { border-color: rgba(224,69,69,.3); color: var(--danger); }
+    .check {
+      width: 18px; height: 18px; border-radius: 5px; border: 2px solid rgba(20,33,61,.25);
+      display: grid; place-items: center; cursor: pointer; background: #fff; flex-shrink: 0;
+    }
+    .check.on {
+      background: var(--coral); border-color: var(--coral); color: #fff;
+      font-size: 11px; font-weight: 800;
+    }
+    .check.sm { width: 16px; height: 16px; }
+    .btn {
+      border: 0; border-radius: 999px; padding: 8px 14px; font: inherit;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); }
+    .btn-primary { background: var(--coral); color: var(--coral-fg); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-navy { background: var(--navy); color: var(--cream); }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .bar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-top: 12px; padding: 10px 12px; border-radius: 14px;
+      border: 1px solid rgba(224,69,69,.25); background: rgba(224,69,69,.06);
+    }
+    .bar.idle {
+      border-color: var(--border); background: var(--card);
+    }
+    .bar .count { font-size: 13px; font-weight: 700; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      justify-content: space-between; margin-bottom: 10px;
+    }
+    .modal-bg {
+      margin-top: 12px; border-radius: 16px; border: 1px solid var(--border);
+      background: rgba(20,33,61,.04); padding: 14px; max-width: 420px;
+    }
+    .modal-bg h4 { font-family: var(--display); margin: 0 0 6px; font-size: 1.1rem; }
+    .modal-bg ul { margin: 10px 0; padding-left: 18px; font-size: 13px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .split { display: grid; gap: 12px; }
+    @media (min-width: 860px) { .split { grid-template-columns: 1fr 1fr; } }
+    .mini-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .fade-note { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .footer-vote {
+      margin-top: 8px; padding: 16px 18px; border-radius: 16px;
+      border: 1px solid var(--border); background: var(--card); max-width: 72ch;
+    }
+    .head-row {
+      display: grid; grid-template-columns: 28px 1.2fr 1fr auto auto;
+      gap: 8px; align-items: center; padding: 8px 12px;
+      font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--muted); background: var(--surface);
+    }
+    @media (max-width: 640px) {
+      .person, .head-row { grid-template-columns: 28px 1fr auto; }
+      .person .phone, .head-row .h-phone { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Eliminar varias personas</h1>
+    <p class="lead">
+      Escenario: en una cuenta de Netflix hay 4 personas en rojo que dejaron de pagar.
+      Hoy toca confirmar y ver el aviso de “cambiar clave” <strong>una por una</strong>.
+      Compara cómo seleccionar varias y borrarlas con un solo flujo.
+    </p>
+    <p class="note">Interactivo: marca checks y mira la barra / el modal de confirmación.</p>
+
+    <nav class="toc">
+      <a href="#d1">1 · Actual (1 a 1)</a>
+      <a href="#d2" class="rec">2 · Checks + barra ★</a>
+      <a href="#d3">3 · Modo “Seleccionar”</a>
+      <a href="#d4">4 · Solo vencidos</a>
+      <a href="#d5">5 · Confirmación y aviso</a>
+    </nav>
+
+    <!-- 1 -->
+    <section class="design" id="d1">
+      <div class="num">Diseño 1 · problema</div>
+      <h2>Actual · basura por persona + modal cada vez</h2>
+      <p class="why">
+        Cada eliminación abre confirmación y luego el recordatorio de cambiar la clave.
+        Con 4 morosos son 4 ciclos. Correcto, pero lento.
+      </p>
+      <div class="tags">
+        <span class="bad">Tedioso en lote</span>
+        <span>Seguro uno a uno</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuenta · sin selección múltiple</span></div>
+        <div class="screen">
+          <div class="card">
+            <div class="svc-badge">Netflix · $6,00</div>
+            <p class="email">familia.norte@gmail.com</p>
+            <p class="muted">4 personas · 0 en verde · 4 en rojo</p>
+            <div class="people">
+              <div class="person">
+                <span></span>
+                <span class="phone">584241111111</span>
+                <span class="name">Luis</span>
+                <span class="st bad">Vencido</span>
+                <span class="ico danger">🗑</span>
+              </div>
+              <div class="person">
+                <span></span>
+                <span class="phone">584242222222</span>
+                <span class="name">Ana</span>
+                <span class="st bad">Vencido</span>
+                <span class="ico danger">🗑</span>
+              </div>
+              <div class="person">
+                <span></span>
+                <span class="phone">584243333333</span>
+                <span class="name">Pedro</span>
+                <span class="st bad">Vencido</span>
+                <span class="ico danger">🗑</span>
+              </div>
+            </div>
+            <div class="modal-bg" style="margin-top:14px">
+              <h4>Eliminar persona</h4>
+              <p class="muted">¿Seguro que quieres eliminar a Luis? …</p>
+              <div class="modal-actions">
+                <button class="btn btn-ghost" type="button">Cancelar</button>
+                <button class="btn btn-danger" type="button">Eliminar</button>
+              </div>
+              <p class="fade-note">× 4 veces + 4 avisos de “cambia la clave”.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 RECOMENDADO -->
+    <section class="design" id="d2">
+      <div class="num">Diseño 2 · recomendado</div>
+      <h2>Check en cada fila + barra “Eliminar N”</h2>
+      <p class="why">
+        Checks siempre visibles (o al menos fáciles). Al marcar uno o más, aparece una barra
+        con “Eliminar seleccionadas”. Un solo modal de confirmación lista a todas.
+      </p>
+      <div class="tags">
+        <span class="pick">Recomendado</span>
+        <span class="good">Rápido en lote</span>
+        <span class="good">Un solo confirm</span>
+        <span>Más chrome en la fila</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuenta · selección múltiple</span></div>
+        <div class="screen">
+          <div class="card" data-demo="always">
+            <div class="svc-badge">Netflix · $6,00</div>
+            <p class="email">familia.norte@gmail.com</p>
+            <div class="toolbar">
+              <p class="muted" style="margin:0">Personas · 5 en total</p>
+              <button type="button" class="btn btn-ghost" data-select-all>Seleccionar todos los vencidos</button>
+            </div>
+            <div class="people">
+              <div class="head-row">
+                <span class="check sm" data-master title="Todos"></span>
+                <span>Teléfono</span>
+                <span class="h-phone">Nombre</span>
+                <span>Estado</span>
+                <span></span>
+              </div>
+              <div class="person" data-row data-status="bad">
+                <span class="check" data-check></span>
+                <span class="phone">584241111111</span>
+                <span class="name">Luis</span>
+                <span class="st bad">Vencido</span>
+                <span class="ico danger">🗑</span>
+              </div>
+              <div class="person" data-row data-status="bad">
+                <span class="check" data-check></span>
+                <span class="phone">584242222222</span>
+                <span class="name">Ana</span>
+                <span class="st bad">Vencido</span>
+                <span class="ico danger">🗑</span>
+              </div>
+              <div class="person" data-row data-status="bad">
+                <span class="check" data-check></span>
+                <span class="phone">584243333333</span>
+                <span class="name">Pedro</span>
+                <span class="st bad">Vencido</span>
+                <span class="ico danger">🗑</span>
+              </div>
+              <div class="person" data-row data-status="ok">
+                <span class="check" data-check></span>
+                <span class="phone">584244444444</span>
+                <span class="name">María</span>
+                <span class="st ok">Activo</span>
+                <span class="ico danger">🗑</span>
+              </div>
+              <div class="person" data-row data-status="ok">
+                <span class="check" data-check></span>
+                <span class="phone">584245555555</span>
+                <span class="name">José</span>
+                <span class="st ok">Activo</span>
+                <span class="ico danger">🗑</span>
+              </div>
+            </div>
+            <div class="bar idle" data-bar>
+              <span class="count" data-count>Ninguna seleccionada</span>
+              <button type="button" class="btn btn-ghost" data-clear disabled>Quitar selección</button>
+              <button type="button" class="btn btn-danger" data-bulk disabled style="margin-left:auto">Eliminar seleccionadas</button>
+            </div>
+            <div class="modal-bg" data-confirm hidden>
+              <h4>Eliminar 3 personas</h4>
+              <p class="muted">Se quitarán de esta cuenta. Recuerda cambiar la clave después.</p>
+              <ul>
+                <li>584241111111 · Luis</li>
+                <li>584242222222 · Ana</li>
+                <li>584243333333 · Pedro</li>
+              </ul>
+              <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" data-cancel-confirm>Cancelar</button>
+                <button type="button" class="btn btn-danger" data-ok-confirm>Eliminar 3</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="design" id="d3">
+      <div class="num">Diseño 3</div>
+      <h2>Modo “Seleccionar” · checks solo al activarlo</h2>
+      <p class="why">
+        La fila diaria se ve limpia. Pulsas “Seleccionar”, aparecen los checks y la barra.
+        Ideal si el borrado en lote es ocasional.
+      </p>
+      <div class="tags">
+        <span class="good">UI limpia el resto del tiempo</span>
+        <span>Un toque extra para entrar al modo</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuenta · modo selección</span></div>
+        <div class="screen">
+          <div class="card" data-demo="mode">
+            <div class="toolbar">
+              <div>
+                <div class="svc-badge">Spotify · $5,00</div>
+                <p class="email">musica.vzla@gmail.com</p>
+              </div>
+              <button type="button" class="btn btn-navy" data-toggle-mode>Seleccionar</button>
+            </div>
+            <div class="people">
+              <div class="person" data-row data-status="bad">
+                <span class="check" data-check hidden></span>
+                <span class="phone">584261111111</span>
+                <span class="name">Elena</span>
+                <span class="st bad">Vencido</span>
+                <span class="ico danger" data-row-trash>🗑</span>
+              </div>
+              <div class="person" data-row data-status="bad">
+                <span class="check" data-check hidden></span>
+                <span class="phone">584262222222</span>
+                <span class="name">Carlos</span>
+                <span class="st bad">Vencido</span>
+                <span class="ico danger" data-row-trash>🗑</span>
+              </div>
+              <div class="person" data-row data-status="ok">
+                <span class="check" data-check hidden></span>
+                <span class="phone">584263333333</span>
+                <span class="name">Sofía</span>
+                <span class="st ok">Activo</span>
+                <span class="ico danger" data-row-trash>🗑</span>
+              </div>
+            </div>
+            <div class="bar idle" data-bar hidden>
+              <span class="count" data-count>Ninguna seleccionada</span>
+              <button type="button" class="btn btn-danger" data-bulk disabled style="margin-left:auto">Eliminar seleccionadas</button>
+            </div>
+            <p class="fade-note" data-mode-hint>Pulsa “Seleccionar” para marcar varias y borrarlas juntas.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="design" id="d4">
+      <div class="num">Diseño 4</div>
+      <h2>Atajo “Eliminar todos los vencidos”</h2>
+      <p class="why">
+        Sin marcar checks: un botón que selecciona o elimina directo a quienes están en rojo
+        de esa cuenta. Muy rápido para el caso más común (dejaron de pagar).
+      </p>
+      <div class="tags">
+        <span class="good">Encaja con el dolor real</span>
+        <span class="bad">Menos flexible si mezclas activos</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuenta · atajo vencidos</span></div>
+        <div class="screen">
+          <div class="card">
+            <div class="toolbar">
+              <div>
+                <div class="svc-badge">Disney+ · $7,00</div>
+                <p class="email">disney.familia@gmail.com</p>
+                <p class="muted" style="margin:4px 0 0">3 vencidos · 1 activo</p>
+              </div>
+              <button type="button" class="btn btn-danger">Eliminar 3 vencidos…</button>
+            </div>
+            <div class="people">
+              <div class="person">
+                <span></span>
+                <span class="phone">584121111111</span>
+                <span class="name">—</span>
+                <span class="st bad">Vencido</span>
+                <span class="ico danger">🗑</span>
+              </div>
+              <div class="person">
+                <span></span>
+                <span class="phone">584122222222</span>
+                <span class="name">—</span>
+                <span class="st bad">Vencido</span>
+                <span class="ico danger">🗑</span>
+              </div>
+              <div class="person">
+                <span></span>
+                <span class="phone">584123333333</span>
+                <span class="name">—</span>
+                <span class="st ok">Activo</span>
+                <span class="ico danger">🗑</span>
+              </div>
+            </div>
+            <p class="fade-note">Se puede combinar con el Diseño 2: el botón solo pre-marca los rojos.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="design" id="d5">
+      <div class="num">Diseño 5</div>
+      <h2>Después de borrar · un solo aviso de clave</h2>
+      <p class="why">
+        Hoy cada baja dispara el recordatorio de cambiar la clave. En lote, un solo modal/campana:
+        “Eliminaste a 3 personas. Cambia la clave de esta cuenta.”
+      </p>
+      <div class="tags">
+        <span class="good">Menos ruido</span>
+        <span class="pick">Complementa 2 o 3</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Paso 2 unificado</span></div>
+        <div class="screen">
+          <div class="split">
+            <div>
+              <div class="mini-label">Mal · N avisos</div>
+              <div class="modal-bg">
+                <h4>Persona eliminada</h4>
+                <p class="muted">Eliminaste a Luis. Cambia la clave…</p>
+              </div>
+              <div class="modal-bg">
+                <h4>Persona eliminada</h4>
+                <p class="muted">Eliminaste a Ana. Cambia la clave…</p>
+              </div>
+            </div>
+            <div>
+              <div class="mini-label">Bien · un aviso</div>
+              <div class="modal-bg">
+                <h4>3 personas eliminadas</h4>
+                <p class="muted">
+                  Luis, Ana y Pedro ya no están en esta cuenta. Cambia la clave para que no puedan entrar.
+                </p>
+                <div class="modal-actions">
+                  <button type="button" class="btn btn-ghost">Omitir</button>
+                  <button type="button" class="btn btn-primary">Editar cuenta</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-vote">
+      <strong>Mi voto:</strong> Diseño <strong>2</strong> (checks + barra) + Diseño <strong>5</strong> (un solo aviso de clave).
+      El atajo “vencidos” del <strong>4</strong> puede ir como botón extra en la barra.
+      El modo del <strong>3</strong> si prefieres no ver checks siempre.
+      <br/><br/>
+      Dime cuál implementamos.
+    </div>
+  </div>
+
+  <script>
+    function wireDemo(root) {
+      const rows = [...root.querySelectorAll("[data-row]")];
+      const bar = root.querySelector("[data-bar]");
+      const countEl = root.querySelector("[data-count]");
+      const bulkBtn = root.querySelector("[data-bulk]");
+      const clearBtn = root.querySelector("[data-clear]");
+      const confirm = root.querySelector("[data-confirm]");
+      const master = root.querySelector("[data-master]");
+      const mode = root.dataset.demo === "mode";
+
+      function selected() {
+        return rows.filter((r) => r.querySelector("[data-check]")?.classList.contains("on"));
+      }
+
+      function sync() {
+        const sel = selected();
+        const n = sel.length;
+        rows.forEach((r) => {
+          const on = r.querySelector("[data-check]")?.classList.contains("on");
+          r.classList.toggle("selected", Boolean(on));
+        });
+        if (countEl) countEl.textContent = n === 0 ? "Ninguna seleccionada" : n === 1 ? "1 seleccionada" : n + " seleccionadas";
+        if (bulkBtn) {
+          bulkBtn.disabled = n === 0;
+          bulkBtn.textContent = n === 0 ? "Eliminar seleccionadas" : "Eliminar " + n;
+        }
+        if (clearBtn) clearBtn.disabled = n === 0;
+        if (bar) {
+          bar.classList.toggle("idle", n === 0);
+          if (mode) bar.hidden = n === 0 && !root.dataset.selecting;
+        }
+        if (master) {
+          master.classList.toggle("on", n > 0 && n === rows.length);
+          master.textContent = master.classList.contains("on") ? "✓" : "";
+        }
+      }
+
+      rows.forEach((r) => {
+        const c = r.querySelector("[data-check]");
+        if (!c) return;
+        c.addEventListener("click", () => {
+          if (c.hidden) return;
+          c.classList.toggle("on");
+          c.textContent = c.classList.contains("on") ? "✓" : "";
+          sync();
+        });
+      });
+
+      master?.addEventListener("click", () => {
+        const allOn = selected().length === rows.length;
+        rows.forEach((r) => {
+          const c = r.querySelector("[data-check]");
+          if (!c || c.hidden) return;
+          c.classList.toggle("on", !allOn);
+          c.textContent = c.classList.contains("on") ? "✓" : "";
+        });
+        sync();
+      });
+
+      root.querySelector("[data-select-all]")?.addEventListener("click", () => {
+        rows.forEach((r) => {
+          const c = r.querySelector("[data-check]");
+          if (!c) return;
+          const on = r.dataset.status === "bad";
+          c.classList.toggle("on", on);
+          c.textContent = on ? "✓" : "";
+        });
+        sync();
+      });
+
+      clearBtn?.addEventListener("click", () => {
+        rows.forEach((r) => {
+          const c = r.querySelector("[data-check]");
+          if (!c) return;
+          c.classList.remove("on");
+          c.textContent = "";
+        });
+        if (confirm) confirm.hidden = true;
+        sync();
+      });
+
+      bulkBtn?.addEventListener("click", () => {
+        if (confirm) {
+          const n = selected().length;
+          const title = confirm.querySelector("h4");
+          if (title) title.textContent = n === 1 ? "Eliminar 1 persona" : "Eliminar " + n + " personas";
+          const ok = confirm.querySelector("[data-ok-confirm]");
+          if (ok) ok.textContent = n === 1 ? "Eliminar 1" : "Eliminar " + n;
+          const ul = confirm.querySelector("ul");
+          if (ul) {
+            ul.innerHTML = selected()
+              .map((r) => {
+                const phone = r.querySelector(".phone")?.textContent || "";
+                const name = r.querySelector(".name")?.textContent || "";
+                return "<li>" + phone + " · " + name + "</li>";
+              })
+              .join("");
+          }
+          confirm.hidden = false;
+        }
+      });
+
+      root.querySelector("[data-cancel-confirm]")?.addEventListener("click", () => {
+        if (confirm) confirm.hidden = true;
+      });
+      root.querySelector("[data-ok-confirm]")?.addEventListener("click", () => {
+        selected().forEach((r) => r.remove());
+        if (confirm) confirm.hidden = true;
+        sync();
+      });
+
+      const toggle = root.querySelector("[data-toggle-mode]");
+      toggle?.addEventListener("click", () => {
+        const on = root.dataset.selecting !== "1";
+        root.dataset.selecting = on ? "1" : "";
+        toggle.textContent = on ? "Listo" : "Seleccionar";
+        root.querySelectorAll("[data-check]").forEach((c) => {
+          c.hidden = !on;
+          if (!on) {
+            c.classList.remove("on");
+            c.textContent = "";
+          }
+        });
+        root.querySelectorAll("[data-row-trash]").forEach((t) => {
+          t.style.visibility = on ? "hidden" : "visible";
+        });
+        if (bar) bar.hidden = !on;
+        const hint = root.querySelector("[data-mode-hint]");
+        if (hint) hint.hidden = on;
+        sync();
+      });
+
+      sync();
+    }
+
+    document.querySelectorAll("[data-demo]").forEach(wireDemo);
+  </script>
+</body>
+</html>

@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Salda · 5 layouts para Servicios</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4ede0;
+      --fg: #14213d;
+      --muted: #5c6578;
+      --card: #fffaf3;
+      --border: rgba(20, 33, 61, 0.12);
+      --surface: #ebe3d4;
+      --navy: #14213d;
+      --cream: #f4ede0;
+      --coral: #ff6b5b;
+      --coral-fg: #2a0f0c;
+      --coral-soft: rgba(255, 107, 91, 0.16);
+      --ok: #0f8f7f;
+      --warn: #d97706;
+      --danger: #e04545;
+      --shadow: 0 18px 50px -34px rgba(20, 33, 61, 0.55);
+      --radius: 18px;
+      --font: "Source Sans 3", system-ui, sans-serif;
+      --display: "Fraunces", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      color: var(--fg);
+      background:
+        radial-gradient(900px 420px at 8% -10%, rgba(255, 107, 91, 0.12), transparent 55%),
+        radial-gradient(700px 380px at 100% 0%, rgba(20, 33, 61, 0.08), transparent 50%),
+        var(--bg);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 18px 80px; }
+    .hero h1 {
+      font-family: var(--display);
+      font-size: clamp(1.8rem, 3vw, 2.5rem);
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .hero p { margin: 0; color: var(--muted); max-width: 62ch; }
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 36px;
+    }
+    .toc a {
+      text-decoration: none; color: var(--fg);
+      border: 1px solid var(--border); background: var(--card);
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      transition: border-color .2s, transform .2s;
+    }
+    .toc a:hover { border-color: var(--coral); transform: translateY(-1px); }
+    .design {
+      margin-bottom: 56px;
+      scroll-margin-top: 18px;
+    }
+    .meta {
+      display: grid; gap: 8px; margin-bottom: 14px;
+    }
+    .meta .num {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--coral);
+    }
+    .meta h2 {
+      font-family: var(--display); font-size: 1.45rem; margin: 0;
+    }
+    .meta .why { color: var(--muted); margin: 0; max-width: 70ch; font-size: 14.5px; }
+    .pros {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+    }
+    .pros span {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--coral-soft); color: var(--coral-fg);
+    }
+    .frame {
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .chrome {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #fffdf8, #f7f0e4);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #d9cfc0; }
+    .chrome .url {
+      margin-left: 8px; flex: 1; font-size: 12px; color: var(--muted);
+      background: rgba(20,33,61,.04); border-radius: 999px; padding: 5px 12px;
+    }
+    .screen { padding: 18px; background: var(--bg); min-height: 420px; }
+    .appbar {
+      display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .appbar h3 {
+      font-family: var(--display); font-size: 1.35rem; margin: 0;
+    }
+    .appbar p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      border: 0; border-radius: 999px; padding: 9px 14px; font: inherit;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { background: var(--coral); color: var(--coral-fg); }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--fg); }
+    .btn-navy { background: var(--navy); color: var(--cream); }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
+    }
+    .label {
+      display: block; font-size: 10px; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
+    }
+    .field, .select {
+      width: 100%; border: 1px solid var(--border); background: #fff;
+      border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 13px; color: var(--fg);
+    }
+    .grid2 { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+    .grid3 { display: grid; gap: 10px; grid-template-columns: 1fr 1fr 1fr; }
+    @media (max-width: 720px) {
+      .grid2, .grid3, .split, .hub { grid-template-columns: 1fr !important; }
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 700;
+      background: var(--coral-soft); color: var(--coral-fg);
+    }
+    .chip-muted { background: var(--surface); color: var(--muted); }
+    .svc-row, .acc-card {
+      border: 1px solid var(--border); border-radius: 14px; padding: 12px;
+      background: #fff;
+    }
+    .svc-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--navy); color: var(--cream);
+      display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 14px;
+      flex-shrink: 0;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .tiny { font-size: 11px; color: var(--muted); }
+    .status {
+      border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 700;
+      background: rgba(15,143,127,.14); color: var(--ok);
+    }
+    .tabs {
+      display: flex; gap: 4px; padding: 4px; background: var(--surface);
+      border-radius: 999px; width: fit-content; margin-bottom: 14px;
+    }
+    .tab {
+      border: 0; background: transparent; border-radius: 999px;
+      padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 700;
+      color: var(--muted); cursor: pointer;
+    }
+    .tab.on { background: var(--card); color: var(--fg); box-shadow: 0 1px 0 rgba(20,33,61,.06); }
+    .split {
+      display: grid; grid-template-columns: 280px 1fr; gap: 12px; align-items: start;
+    }
+    .rail {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 10px; position: sticky; top: 12px;
+    }
+    .rail-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px; border-radius: 12px; cursor: pointer; border: 1px solid transparent;
+    }
+    .rail-item:hover { background: var(--surface); }
+    .rail-item.on { background: var(--coral-soft); border-color: rgba(255,107,91,.28); }
+    .hub {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .hub-card {
+      border: 1px solid var(--border); border-radius: 20px; padding: 18px;
+      background: linear-gradient(165deg, #fffaf3, #f7efe3);
+      min-height: 180px; display: flex; flex-direction: column; justify-content: space-between;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .hub-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .hub-card h4 { font-family: var(--display); margin: 0 0 6px; font-size: 1.2rem; }
+    .pillbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 12px;
+    }
+    .pill {
+      border: 1px solid var(--border); background: var(--card); border-radius: 999px;
+      padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .pill.on { background: var(--navy); color: var(--cream); border-color: var(--navy); }
+    .drawer {
+      border: 1px dashed rgba(20,33,61,.22); border-radius: 16px; padding: 12px;
+      background: rgba(255,255,255,.45); margin-top: 10px;
+    }
+    .acc-mini {
+      display: grid; gap: 8px;
+    }
+    .person {
+      display: flex; justify-content: space-between; gap: 8px; align-items: center;
+      padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px;
+    }
+    .note {
+      margin-top: 10px; font-size: 12px; color: var(--muted);
+      border-left: 3px solid var(--coral); padding-left: 10px;
+    }
+    .legend {
+      margin-top: 40px; padding: 16px; border-radius: 18px;
+      background: var(--navy); color: var(--cream);
+    }
+    .legend h3 { font-family: var(--display); margin: 0 0 8px; }
+    .legend ol { margin: 0; padding-left: 18px; }
+    .legend li { margin: 6px 0; font-size: 14px; }
+    .fade { animation: fade .35s ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>5 formas de organizar Servicios</h1>
+      <p>
+        El problema: el catálogo (nombre + precio), el buscador y las cuentas pelean por el mismo espacio.
+        Aquí hay cinco layouts distintos. Elige el que se sienta más claro; luego lo implementamos.
+      </p>
+    </header>
+
+    <nav class="toc">
+      <a href="#d1">1 · Pestañas</a>
+      <a href="#d2">2 · Panel lateral</a>
+      <a href="#d3">3 · Hub de entrada</a>
+      <a href="#d4">4 · Catálogo compacto</a>
+      <a href="#d5">5 · Flujo por pasos</a>
+    </nav>
+
+    <!-- ===================== 1 ===================== -->
+    <section class="design" id="d1">
+      <div class="meta">
+        <span class="num">Diseño 01</span>
+        <h2>Dos pestañas: Catálogo | Cuentas</h2>
+        <p class="why">
+          Separa las tareas en dos modos. En <b>Catálogo</b> solo creas/editas nombre y precio.
+          En <b>Cuentas</b> buscas, filtras y gestionas correos, claves y personas. Nada se mezcla.
+        </p>
+        <div class="pros">
+          <span>Más limpio</span>
+          <span>Fácil de entender</span>
+          <span>Ideal en móvil</span>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><div class="url">/app/servicios · pestañas</div></div>
+        <div class="screen">
+          <div class="appbar">
+            <div>
+              <h3>Servicios</h3>
+              <p>Elige qué quieres hacer ahora</p>
+            </div>
+          </div>
+          <div class="tabs" data-tabs="d1">
+            <button class="tab on" data-tab="cat">Catálogo</button>
+            <button class="tab" data-tab="acc">Cuentas</button>
+          </div>
+          <div data-pane="cat" class="fade">
+            <div class="appbar" style="margin-bottom:12px">
+              <p class="muted" style="margin:0">14 servicios · precio por persona</p>
+              <button class="btn btn-primary">+ Crear servicio</button>
+            </div>
+            <div class="panel" style="display:grid;gap:8px">
+              <div class="svc-row"><div style="display:flex;gap:10px;align-items:center"><span class="avatar">N</span><div><b>Netflix</b><div class="muted">$5 / persona</div></div></div><button class="btn btn-ghost">Editar</button></div>
+              <div class="svc-row"><div style="display:flex;gap:10px;align-items:center"><span class="avatar">S</span><div><b>Spotify</b><div class="muted">$3 / persona</div></div></div><button class="btn btn-ghost">Editar</button></div>
+              <div class="svc-row"><div style="display:flex;gap:10px;align-items:center"><span class="avatar">D</span><div><b>Disney+</b><div class="muted">$4 / persona</div></div></div><button class="btn btn-ghost">Editar</button></div>
+            </div>
+            <p class="note">Cuando necesites agregar un correo/clave, cambias a la pestaña Cuentas.</p>
+          </div>
+          <div data-pane="acc" class="fade" hidden>
+            <div class="appbar" style="margin-bottom:12px">
+              <p class="muted" style="margin:0">Busca cuentas y personas</p>
+              <button class="btn btn-primary">+ Agregar cuenta</button>
+            </div>
+            <div class="panel" style="margin-bottom:12px">
+              <div class="grid2">
+                <div><span class="label">Servicio</span><select class="select"><option>Todos</option><option>Netflix</option></select></div>
+                <div><span class="label">Correo</span><input class="field" placeholder="correo de la cuenta" /></div>
+                <div><span class="label">Persona</span><input class="field" placeholder="nombre" /></div>
+                <div><span class="label">Estado</span><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">Vencido</span><span class="chip chip-muted">Por vencer</span><span class="chip chip-muted">Activo</span></div></div>
+              </div>
+            </div>
+            <div class="acc-card">
+              <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
+                <div><b>Netflix</b> <span class="chip">$5</span><div class="muted">netflix@mail.com · clave visible</div></div>
+                <button class="btn btn-ghost">Editar cuenta</button>
+              </div>
+              <div class="person"><span>Ana Pérez</span><span class="status">Activo</span></div>
+              <div class="person"><span>Luis Rivas</span><span class="status" style="background:rgba(217,119,6,.15);color:var(--warn)">Por vencer</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 2 ===================== -->
+    <section class="design" id="d2">
+      <div class="meta">
+        <span class="num">Diseño 02</span>
+        <h2>Panel lateral + detalle</h2>
+        <p class="why">
+          El catálogo vive siempre a la izquierda (lista corta). A la derecha, al elegir un servicio,
+          ves solo sus cuentas, filtros y personas. Es el patrón “maestro–detalle” clásico.
+        </p>
+        <div class="pros">
+          <span>Contexto siempre visible</span>
+          <span>Muy bueno en desktop</span>
+          <span>Menos scroll</span>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><div class="url">/app/servicios · panel lateral</div></div>
+        <div class="screen">
+          <div class="appbar">
+            <div>
+              <h3>Servicios</h3>
+              <p>Elige un servicio a la izquierda para ver sus cuentas</p>
+            </div>
+            <div class="btns">
+              <button class="btn btn-ghost">+ Crear servicio</button>
+              <button class="btn btn-primary">+ Agregar cuenta</button>
+            </div>
+          </div>
+          <div class="split">
+            <aside class="rail">
+              <span class="label">Mis servicios</span>
+              <div class="rail-item on"><div><b>Netflix</b><div class="tiny">$5 · 3 cuentas</div></div></div>
+              <div class="rail-item"><div><b>Spotify</b><div class="tiny">$3 · 2 cuentas</div></div></div>
+              <div class="rail-item"><div><b>Disney+</b><div class="tiny">$4 · 2 cuentas</div></div></div>
+              <div class="rail-item"><div><b>Canva Pro</b><div class="tiny">$5 · 1 cuenta</div></div></div>
+              <button class="btn btn-ghost" style="width:100%;margin-top:8px">Editar seleccionado</button>
+            </aside>
+            <div>
+              <div class="panel" style="margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+                  <div><b style="font-family:var(--display);font-size:1.15rem">Netflix</b> <span class="chip">$5</span></div>
+                  <span class="tiny">3 cuentas · 28 personas</span>
+                </div>
+                <div class="grid2">
+                  <div><span class="label">Correo</span><input class="field" placeholder="buscar correo" /></div>
+                  <div><span class="label">Persona</span><input class="field" placeholder="buscar persona" /></div>
+                </div>
+              </div>
+              <div class="acc-mini">
+                <div class="acc-card">
+                  <div style="display:flex;justify-content:space-between"><div><b>cuenta1@netflix.test</b><div class="muted">clave ·••••</div></div><button class="btn btn-ghost">Editar</button></div>
+                  <div class="person"><span>Ana · 58412…</span><span class="status">Activo</span></div>
+                </div>
+                <div class="acc-card">
+                  <div style="display:flex;justify-content:space-between"><div><b>cuenta2@netflix.test</b><div class="muted">clave ·••••</div></div><button class="btn btn-ghost">Editar</button></div>
+                  <div class="person"><span>Pedro · 58414…</span><span class="status" style="background:rgba(224,69,69,.12);color:var(--danger)">Vencido</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 3 ===================== -->
+    <section class="design" id="d3">
+      <div class="meta">
+        <span class="num">Diseño 03</span>
+        <h2>Hub de entrada (dos submódulos)</h2>
+        <p class="why">
+          Al entrar ves dos puertas grandes: <b>Definir servicios</b> (catálogo) y <b>Gestionar cuentas</b>
+          (operación diaria). Cada una es una pantalla completa. Más separación mental, menos ruido.
+        </p>
+        <div class="pros">
+          <span>Claridad máxima</span>
+          <span>Escala bien</span>
+          <span>Buen onboarding</span>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><div class="url">/app/servicios · hub</div></div>
+        <div class="screen">
+          <div class="appbar">
+            <div>
+              <h3>Servicios</h3>
+              <p>¿Qué necesitas hacer hoy?</p>
+            </div>
+          </div>
+          <div class="hub">
+            <article class="hub-card">
+              <div>
+                <span class="chip">Configuración</span>
+                <h4 style="margin-top:12px">Definir servicios</h4>
+                <p class="muted">Nombre y precio. Se usa para todas las cuentas de ese servicio.</p>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span class="tiny">14 servicios</span>
+                <button class="btn btn-navy">Abrir catálogo →</button>
+              </div>
+            </article>
+            <article class="hub-card">
+              <div>
+                <span class="chip">Operación</span>
+                <h4 style="margin-top:12px">Gestionar cuentas</h4>
+                <p class="muted">Correos, claves, personas, vencimientos y avisos WhatsApp.</p>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span class="tiny">35 cuentas · 303 personas</span>
+                <button class="btn btn-primary">Ir a cuentas →</button>
+              </div>
+            </article>
+          </div>
+          <p class="note">Rutas sugeridas: <code>/app/servicios</code> (hub), <code>/app/servicios/catalogo</code>, <code>/app/servicios/cuentas</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 4 ===================== -->
+    <section class="design" id="d4">
+      <div class="meta">
+        <span class="num">Diseño 04</span>
+        <h2>Cuentas primero + catálogo compacto</h2>
+        <p class="why">
+          La pantalla principal es solo cuentas (lo que usas a diario). El catálogo queda como
+          una fila de chips / botón “Administrar servicios” que abre un panel o modal.
+          Menos peso visual, sin perder el acceso a precios.
+        </p>
+        <div class="pros">
+          <span>Enfoque en lo diario</span>
+          <span>Catálogo sin estorbar</span>
+          <span>Rápido de adoptar</span>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><div class="url">/app/servicios · compacto</div></div>
+        <div class="screen">
+          <div class="appbar">
+            <div>
+              <h3>Cuentas</h3>
+              <p>Operación diaria · precios se editan en el catálogo</p>
+            </div>
+            <div class="btns">
+              <button class="btn btn-ghost" id="toggle-drawer">Administrar servicios</button>
+              <button class="btn btn-primary">+ Agregar cuenta</button>
+            </div>
+          </div>
+          <div class="pillbar">
+            <span class="tiny">Atajos:</span>
+            <button class="pill on">Todos</button>
+            <button class="pill">Netflix $5</button>
+            <button class="pill">Spotify $3</button>
+            <button class="pill">Disney+ $4</button>
+            <button class="pill">+ más</button>
+          </div>
+          <div class="drawer" id="catalog-drawer" hidden>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <b>Mis servicios</b>
+              <button class="btn btn-primary">+ Crear servicio</button>
+            </div>
+            <div style="display:grid;gap:6px">
+              <div class="svc-row"><span><b>Netflix</b> · $5</span><button class="btn btn-ghost">Editar</button></div>
+              <div class="svc-row"><span><b>Spotify</b> · $3</span><button class="btn btn-ghost">Editar</button></div>
+            </div>
+          </div>
+          <div class="panel" style="margin:12px 0">
+            <div class="grid3">
+              <div><span class="label">Correo</span><input class="field" placeholder="buscar correo" /></div>
+              <div><span class="label">Persona</span><input class="field" placeholder="buscar persona" /></div>
+              <div><span class="label">Estado</span><select class="select"><option>Cualquiera</option><option>Vencido</option></select></div>
+            </div>
+          </div>
+          <div class="acc-card">
+            <div style="display:flex;justify-content:space-between;gap:8px">
+              <div>
+                <span class="chip chip-muted">Netflix</span>
+                <div style="margin-top:6px"><b>reunion@gmail.com</b></div>
+                <div class="muted">clave visible · $5 / persona</div>
+              </div>
+              <button class="btn btn-ghost">Editar cuenta</button>
+            </div>
+          </div>
+          <p class="note">Los chips de arriba filtran por servicio; “Administrar servicios” abre/cierra el catálogo sin cambiar de página.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 5 ===================== -->
+    <section class="design" id="d5">
+      <div class="meta">
+        <span class="num">Diseño 05</span>
+        <h2>Flujo guiado por pasos</h2>
+        <p class="why">
+          Una barra de pasos fija: <b>1. Servicios</b> → <b>2. Cuentas</b> → <b>3. Personas / avisos</b>.
+          Cada paso muestra solo lo necesario. Ideal si hay usuarios nuevos o quieres evitar errores
+          (no puedes agregar cuenta sin haber creado el servicio).
+        </p>
+        <div class="pros">
+          <span>Guía al usuario</span>
+          <span>Reduce errores</span>
+          <span>Muy didáctico</span>
+        </div>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><div class="url">/app/servicios · pasos</div></div>
+        <div class="screen">
+          <div class="appbar">
+            <div>
+              <h3>Servicios</h3>
+              <p>Avanza solo cuando el paso anterior esté listo</p>
+            </div>
+          </div>
+          <div class="tabs" data-steps="d5" style="width:100%;max-width:520px">
+            <button class="tab on" data-step="1">1 · Servicios</button>
+            <button class="tab" data-step="2">2 · Cuentas</button>
+            <button class="tab" data-step="3">3 · Personas</button>
+          </div>
+          <div data-step-pane="1" class="fade">
+            <div class="panel">
+              <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+                <b>Paso 1 · Define tus servicios</b>
+                <button class="btn btn-primary">+ Crear</button>
+              </div>
+              <div class="svc-row" style="margin-bottom:6px"><span><b>Netflix</b> · $5</span><span class="status">Listo</span></div>
+              <div class="svc-row"><span><b>Spotify</b> · $3</span><span class="status">Listo</span></div>
+              <div style="margin-top:12px;text-align:right"><button class="btn btn-navy" data-go="2">Continuar a cuentas →</button></div>
+            </div>
+          </div>
+          <div data-step-pane="2" class="fade" hidden>
+            <div class="panel">
+              <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+                <b>Paso 2 · Agrega cuentas (correo + clave)</b>
+                <button class="btn btn-primary">+ Cuenta</button>
+              </div>
+              <div class="acc-card" style="margin-bottom:8px"><b>Netflix</b> · reunion@gmail.com</div>
+              <div class="acc-card"><b>Spotify</b> · spoti@mail.com</div>
+              <div style="margin-top:12px;display:flex;justify-content:space-between">
+                <button class="btn btn-ghost" data-go="1">← Volver</button>
+                <button class="btn btn-navy" data-go="3">Continuar a personas →</button>
+              </div>
+            </div>
+          </div>
+          <div data-step-pane="3" class="fade" hidden>
+            <div class="panel">
+              <b>Paso 3 · Personas y vencimientos</b>
+              <p class="muted">Aquí viven filtros, renovaciones y “Enviar notificaciones”.</p>
+              <div class="person"><span>Ana en Netflix</span><span class="status">Activo</span></div>
+              <div class="person"><span>Luis en Spotify</span><span class="status" style="background:rgba(224,69,69,.12);color:var(--danger)">Vencido</span></div>
+              <div style="margin-top:12px"><button class="btn btn-ghost" data-go="2">← Volver a cuentas</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="legend">
+      <h3>Recomendación rápida</h3>
+      <ol>
+        <li><b>Diseño 1 (Pestañas)</b> — el mejor equilibrio claridad / esfuerzo. Encaja con lo que ya tienes.</li>
+        <li><b>Diseño 4 (Compacto)</b> — si el catálogo se edita poco y lo diario son las cuentas.</li>
+        <li><b>Diseño 2 (Lateral)</b> — excelente en PC; en móvil se convierte en selector arriba.</li>
+        <li><b>Diseño 3 (Hub)</b> — si quieres submódulos reales con rutas separadas.</li>
+        <li><b>Diseño 5 (Pasos)</b> — útil para onboarding; puede sentirse lento para usuarios avanzados.</li>
+      </ol>
+    </aside>
+  </div>
+
+  <script>
+    // Tabs diseño 1
+    document.querySelectorAll('[data-tabs]').forEach((tabs) => {
+      const root = tabs.parentElement;
+      tabs.querySelectorAll('.tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tabs.querySelectorAll('.tab').forEach((t) => t.classList.remove('on'));
+          btn.classList.add('on');
+          const id = btn.dataset.tab;
+          root.querySelectorAll('[data-pane]').forEach((p) => {
+            p.hidden = p.getAttribute('data-pane') !== id;
+          });
+        });
+      });
+    });
+
+    // Drawer diseño 4
+    const drawer = document.getElementById('catalog-drawer');
+    document.getElementById('toggle-drawer')?.addEventListener('click', () => {
+      drawer.hidden = !drawer.hidden;
+    });
+
+    // Pasos diseño 5
+    function goStep(n) {
+      const root = document.querySelector('[data-steps="d5"]').parentElement;
+      root.querySelectorAll('[data-step]').forEach((t) => t.classList.toggle('on', t.dataset.step === String(n)));
+      root.querySelectorAll('[data-step-pane]').forEach((p) => {
+        p.hidden = p.getAttribute('data-step-pane') !== String(n);
+      });
+    }
+    document.querySelectorAll('[data-step]').forEach((btn) => {
+      btn.addEventListener('click', () => goStep(btn.dataset.step));
+    });
+    document.querySelectorAll('[data-go]').forEach((btn) => {
+      btn.addEventListener('click', () => goStep(btn.dataset.go));
+    });
+  </script>
+</body>
+</html>

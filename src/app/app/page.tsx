@@ -15,12 +15,17 @@ export default function DashboardPage() {
     async function load() {
       if (planId === "streaming") {
         const res = await fetch("/api/accounts?all=1");
-        const data = (await res.json()) as {
+        let data: {
           accounts?: {
             status: string;
             members: { id: string; name: string; amount: number; status: string }[];
           }[];
-        };
+        } = {};
+        try {
+          data = (await res.json()) as typeof data;
+        } catch {
+          return;
+        }
         const members = (data.accounts || []).flatMap((a) => a.members);
         setStats({
           debe: members.filter((m) => m.status === "debe").length,
@@ -36,9 +41,14 @@ export default function DashboardPage() {
         );
       } else {
         const res = await fetch("/api/debtors");
-        const data = (await res.json()) as {
+        let data: {
           debtors?: { id: string; name: string; amount: number; status: string }[];
-        };
+        } = {};
+        try {
+          data = (await res.json()) as typeof data;
+        } catch {
+          return;
+        }
         const debtors = data.debtors || [];
         setStats({
           debe: debtors.filter((m) => m.status === "debe").length,

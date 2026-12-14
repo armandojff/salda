@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Salda · Pendientes en un solo icono</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4ede0; --fg: #14213d; --muted: #5c6578; --card: #fffaf3;
+      --border: rgba(20,33,61,.12); --surface: #ebe3d4; --navy: #14213d;
+      --cream: #f4ede0; --coral: #ff6b5b; --coral-fg: #2a0f0c;
+      --coral-soft: rgba(255,107,91,.16); --ok: #0f8f7f; --warn: #d97706;
+      --danger: #e04545; --shadow: 0 18px 50px -34px rgba(20,33,61,.55);
+      --font: "Source Sans 3", system-ui, sans-serif;
+      --display: "Fraunces", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; font-family: var(--font); color: var(--fg);
+      background:
+        radial-gradient(800px 400px at 0% 0%, rgba(255,107,91,.12), transparent 55%),
+        var(--bg);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 18px 90px; }
+    h1 { font-family: var(--display); font-size: clamp(1.7rem, 3vw, 2.4rem); margin: 0 0 8px; }
+    .lead { color: var(--muted); max-width: 65ch; margin: 0 0 22px; }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+    .toc a {
+      text-decoration: none; color: var(--fg); border: 1px solid var(--border);
+      background: var(--card); padding: 8px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 600;
+    }
+    .design { margin-bottom: 52px; scroll-margin-top: 16px; }
+    .num { color: var(--coral); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .design h2 { font-family: var(--display); font-size: 1.4rem; margin: 4px 0 6px; }
+    .why { color: var(--muted); margin: 0 0 8px; max-width: 70ch; font-size: 14.5px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tags span { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--coral-soft); color: var(--coral-fg); }
+    .frame { border: 1px solid var(--border); border-radius: 22px; background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
+    .chrome { display: flex; gap: 7px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); background: #f7f0e4; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #d9cfc0; }
+    .screen { padding: 16px; background: var(--bg); }
+    .group-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .group-h h3 { font-family: var(--display); margin: 0; font-size: 1.15rem; }
+    .chip { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; background: var(--coral-soft); color: var(--coral-fg); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px;
+      position: relative;
+    }
+    .row { display: flex; justify-content: space-between; gap: 10px; align-items: start; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .btn {
+      border: 0; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { background: var(--coral); color: var(--coral-fg); }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); }
+    .btn-navy { background: var(--navy); color: var(--cream); }
+    .footer {
+      margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .icon-btn {
+      position: relative; width: 40px; height: 40px; border-radius: 12px;
+      border: 1px solid var(--border); background: #fff; display: grid; place-items: center;
+      cursor: pointer; color: var(--fg);
+    }
+    .badge {
+      position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px;
+      padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff;
+      font-size: 10px; font-weight: 800; display: grid; place-items: center;
+      box-shadow: 0 0 0 2px var(--card);
+    }
+    .pop {
+      position: absolute; z-index: 5; width: min(340px, calc(100vw - 48px));
+      background: #fff; border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: var(--shadow); padding: 10px; animation: pop .18s ease;
+    }
+    @keyframes pop { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
+    .pop h4 { margin: 0 0 8px; font-size: 13px; }
+    .item {
+      display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: start;
+      padding: 8px; border-radius: 12px; border: 1px solid transparent;
+    }
+    .item:hover { background: var(--surface); }
+    .item .t { font-size: 13px; font-weight: 600; }
+    .item .s { font-size: 11px; color: var(--muted); }
+    .item .ico {
+      width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+      background: var(--coral-soft); color: var(--coral-fg); font-size: 12px;
+    }
+    .drawer {
+      margin-top: 10px; border: 1px solid var(--border); border-radius: 14px;
+      background: #fff; overflow: hidden;
+    }
+    .drawer summary {
+      list-style: none; cursor: pointer; padding: 10px 12px; font-weight: 700; font-size: 13px;
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--coral-soft);
+    }
+    .drawer summary::-webkit-details-marker { display: none; }
+    .drawer .body { padding: 8px; }
+    .fab-wrap { position: relative; display: inline-flex; }
+    .rules {
+      margin-top: 40px; padding: 18px; border-radius: 18px; background: var(--navy); color: var(--cream);
+    }
+    .rules h3 { font-family: var(--display); margin: 0 0 10px; }
+    .rules h4 { margin: 16px 0 6px; color: #ffb3a9; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+    .rules ul, .rules ol { margin: 0; padding-left: 18px; }
+    .rules li { margin: 6px 0; font-size: 14px; }
+    .compare {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;
+    }
+    @media (max-width: 720px) { .compare { grid-template-columns: 1fr; } }
+    .before, .after { border-radius: 14px; padding: 12px; border: 1px solid var(--border); background: #fff; }
+    .before { opacity: .85; }
+    .label { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255,107,91,.4);
+      background: var(--coral-soft); border-radius: 999px; padding: 5px 8px 5px 10px;
+      font-size: 11px; font-weight: 600; margin: 0 6px 6px 0;
+    }
+    .x { width: 14px; height: 14px; border-radius: 50%; background: rgba(20,33,61,.15); display: grid; place-items: center; font-size: 9px; }
+    .mini-table { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .person { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--border); }
+    .ok { color: var(--ok); font-weight: 700; }
+    .bad { color: var(--danger); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Pendientes: un solo icono</h1>
+    <p class="lead">
+      Hoy cada aviso se apila abajo de la tarjeta y la ensucia. Aquí hay 5 formas de concentrarlos
+      en un icono/contador. Al final, reglas propuestas de cuándo se borran solos.
+    </p>
+    <nav class="toc">
+      <a href="#d1">1 · Campana + popover</a>
+      <a href="#d2">2 · En el botón Enviar</a>
+      <a href="#d3">3 · Acordeón</a>
+      <a href="#d4">4 · Inbox global</a>
+      <a href="#d5">5 · Menú ⋮</a>
+    </nav>
+
+    <div class="compare" style="margin-bottom:36px">
+      <div class="before">
+        <div class="label">Ahora (problema)</div>
+        <div class="pill">🔔 Pendiente: enviar clave a Andrés <span class="x">×</span></div>
+        <div class="pill">🔔 Pendiente: enviar clave a Carolina <span class="x">×</span></div>
+        <div class="pill">🔔 Pendiente: cambiar la clave <span class="x">×</span></div>
+        <p class="muted" style="margin:8px 0 0">La tarjeta crece con cada cambio.</p>
+      </div>
+      <div class="after">
+        <div class="label">Meta</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="icon-btn" style="pointer-events:none">🔔<span class="badge">3</span></button>
+          <span class="muted">Un icono. Al abrirlo: la lista completa.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1 -->
+    <section class="design" id="d1">
+      <div class="num">Diseño 01 · Recomendado</div>
+      <h2>Campana en la tarjeta + popover</h2>
+      <p class="why">Cada cuenta tiene una campana con badge. Al tocarla se abre un panel con todos los pendientes de <b>esa cuenta</b>. El botón “Enviar notificaciones” sigue aparte para el envío masivo.</p>
+      <div class="tags"><span>Poco invasivo</span><span>Por cuenta</span><span>Fácil de implementar</span></div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="screen">
+          <div class="group-h"><h3>Amazon Prime Video <span class="chip">$5</span></h3><span class="muted">5 cuentas · 18 personas</span></div>
+          <div class="card" id="card1">
+            <div class="row">
+              <div>
+                <b>cuenta2.amazonprimevideo@prueba.test</b>
+                <div class="muted">clave: Clave2x9</div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-ghost">Editar cuenta</button>
+                <button class="btn btn-primary">+ Agregar persona</button>
+              </div>
+            </div>
+            <div class="mini-table">
+              <div class="person"><span>Andrés Linares</span><span class="ok">Activo</span></div>
+              <div class="person"><span>Gabriela Díaz</span><span class="bad">Vencido</span></div>
+            </div>
+            <div class="footer">
+              <div class="fab-wrap">
+                <button class="icon-btn" data-pop="p1" aria-label="Pendientes">🔔<span class="badge">2</span></button>
+                <div class="pop" id="p1" hidden style="left:0;bottom:48px">
+                  <h4>Pendientes de esta cuenta</h4>
+                  <div class="item">
+                    <div class="ico">🔑</div>
+                    <div><div class="t">Enviar clave a Andrés</div><div class="s">Tras renovar / agregar</div></div>
+                    <button class="btn btn-primary">Enviar</button>
+                  </div>
+                  <div class="item">
+                    <div class="ico">🔑</div>
+                    <div><div class="t">Enviar clave a Carolina</div><div class="s">Tras renovar</div></div>
+                    <button class="btn btn-primary">Enviar</button>
+                  </div>
+                  <button class="btn btn-ghost" style="width:100%;margin-top:6px" data-close="p1">Cerrar</button>
+                </div>
+              </div>
+              <button class="btn btn-primary">✈ Enviar notificaciones</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="design" id="d2">
+      <div class="num">Diseño 02</div>
+      <h2>Todo dentro del botón “Enviar notificaciones”</h2>
+      <p class="why">El badge del botón ya existe. Al abrirlo, el primer paso del modal muestra la cola de pendientes (no solo a quién enviar). Un solo punto de entrada.</p>
+      <div class="tags"><span>Menos UI</span><span>Un solo CTA</span><span>Menos visible el “por qué”</span></div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="screen">
+          <div class="card">
+            <div class="row">
+              <div><b>cuenta2@prueba.test</b><div class="muted">clave visible</div></div>
+              <button class="btn btn-ghost">Editar cuenta</button>
+            </div>
+            <div class="footer">
+              <span class="muted">Sin chips abajo</span>
+              <div class="fab-wrap">
+                <button class="btn btn-primary" data-pop="p2">✈ Enviar notificaciones <span class="badge" style="position:static;margin-left:6px;box-shadow:none">2</span></button>
+                <div class="pop" id="p2" hidden style="right:0;bottom:48px">
+                  <h4>¿Qué tienes pendiente?</h4>
+                  <div class="item"><div class="ico">1</div><div><div class="t">Credenciales cambiadas</div><div class="s">Avisar a vigentes</div></div><button class="btn btn-navy">Ir</button></div>
+                  <div class="item"><div class="ico">2</div><div><div class="t">Andrés renovado</div><div class="s">Enviar clave</div></div><button class="btn btn-navy">Ir</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="design" id="d3">
+      <div class="num">Diseño 03</div>
+      <h2>Acordeón “Pendientes (2)” bajo la tarjeta</h2>
+      <p class="why">Una sola franja colapsada. No ocupa espacio hasta que la abres. Buena si quieres ver el listado sin popover flotante.</p>
+      <div class="tags"><span>Explícito</span><span>Sin flotantes</span><span>Un poco más de altura al abrir</span></div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="screen">
+          <div class="card">
+            <div class="row"><div><b>cuenta2@prueba.test</b></div><button class="btn btn-primary">+ Persona</button></div>
+            <details class="drawer">
+              <summary>
+                <span>🔔 Pendientes (2)</span>
+                <span class="muted">tocar para ver</span>
+              </summary>
+              <div class="body">
+                <div class="item"><div class="ico">🔑</div><div><div class="t">Enviar a Andrés</div><div class="s">Renovado hoy</div></div><button class="btn btn-primary">Enviar</button></div>
+                <div class="item"><div class="ico">🔑</div><div><div class="t">Enviar a Carolina</div><div class="s">Renovado hoy</div></div><button class="btn btn-primary">Enviar</button></div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="design" id="d4">
+      <div class="num">Diseño 04</div>
+      <h2>Inbox global en el header de Servicios</h2>
+      <p class="why">Una sola campana arriba a la derecha de la página, con todos los pendientes de todos los servicios. Las tarjetas quedan limpias al 100%.</p>
+      <div class="tags"><span>Tarjetas limpias</span><span>Vista global</span><span>Hay que saltar al servicio</span></div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="screen">
+          <div class="row" style="margin-bottom:14px">
+            <div>
+              <h3 style="font-family:var(--display);margin:0">Cuentas</h3>
+              <div class="muted">Pestaña activa</div>
+            </div>
+            <div class="fab-wrap">
+              <button class="icon-btn" data-pop="p4" style="width:44px;height:44px">🔔<span class="badge">5</span></button>
+              <div class="pop" id="p4" hidden style="right:0;top:52px">
+                <h4>Inbox de pendientes</h4>
+                <div class="item"><div class="ico">N</div><div><div class="t">Netflix · enviar a Ana</div><div class="s">cuenta@netflix</div></div><button class="btn btn-ghost">Ver</button></div>
+                <div class="item"><div class="ico">P</div><div><div class="t">Prime · 2 envíos</div><div class="s">cuenta2@prime</div></div><button class="btn btn-ghost">Ver</button></div>
+                <div class="item"><div class="ico">S</div><div><div class="t">Spotify · cambiar clave</div><div class="s">tras eliminar a Luis</div></div><button class="btn btn-ghost">Ver</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row"><div><b>cuenta limpia, sin chips</b><div class="muted">El pendiente vive arriba</div></div><button class="btn btn-ghost">Editar cuenta</button></div>
+            <div class="footer"><span class="muted">Sin avisos aquí</span><button class="btn btn-primary">Enviar notificaciones</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="design" id="d5">
+      <div class="num">Diseño 05</div>
+      <h2>Menú ⋮ en la tarjeta (acciones + pendientes)</h2>
+      <p class="why">Un menú de tres puntos agrupa: editar cuenta, agregar persona, ver pendientes, enviar notificaciones. La tarjeta se ve mínima.</p>
+      <div class="tags"><span>Muy limpio</span><span>Más clics</span><span>Menos descubrible</span></div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="screen">
+          <div class="card">
+            <div class="row">
+              <div><b>cuenta2@prueba.test</b><div class="muted">clave visible</div></div>
+              <div class="fab-wrap">
+                <button class="icon-btn" data-pop="p5">⋮<span class="badge">2</span></button>
+                <div class="pop" id="p5" hidden style="right:0;top:48px">
+                  <div class="item"><div class="ico">✏️</div><div><div class="t">Editar cuenta</div></div></div>
+                  <div class="item"><div class="ico">+</div><div><div class="t">Agregar persona</div></div></div>
+                  <div class="item"><div class="ico">🔔</div><div><div class="t">Pendientes (2)</div><div class="s">Andrés, Carolina</div></div><button class="btn btn-primary">Ver</button></div>
+                  <div class="item"><div class="ico">✈</div><div><div class="t">Enviar notificaciones</div></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="mini-table">
+              <div class="person"><span>Andrés</span><span class="ok">Activo</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="rules">
+      <h3>Cómo deberían funcionar los pendientes</h3>
+      <p style="margin:0 0 8px;opacity:.85;font-size:14px">Propuesta para responder el “si se hace una tarea, ¿se borra sola?”:</p>
+
+      <h4>Regla general</h4>
+      <ul>
+        <li><b>Sí se borran solos</b> cuando la acción pendiente ya se cumplió.</li>
+        <li>También se pueden <b>descartar a mano</b> (× / “Omitir”) si el usuario decide no avisar.</li>
+        <li>El contador del icono = cantidad de pendientes no resueltos de esa cuenta (o del inbox global).</li>
+      </ul>
+
+      <h4>Cuándo se crea un pendiente</h4>
+      <ul>
+        <li><b>Agregar persona</b> → “Enviar credenciales a [nombre]”.</li>
+        <li><b>Cambiar correo/clave</b> → “Enviar nuevas credenciales a vigentes”.</li>
+        <li><b>Renovar persona</b> → “Enviar clave a [nombre]”.</li>
+        <li><b>Eliminar persona</b> → “Cambiar la clave de la cuenta” (no es envío; es recordatorio de seguridad).</li>
+      </ul>
+
+      <h4>Cuándo se borra solo</h4>
+      <ol>
+        <li>Si el pendiente era <b>enviar a una persona</b> y esa persona recibe el envío → se elimina ese ítem.</li>
+        <li>Si el pendiente era <b>enviar a varios / credenciales cambiadas</b> y usas “Enviar notificaciones” y completas la cola (o marcas “ya avisé”) → se limpia el grupo.</li>
+        <li>Si el pendiente era <b>cambiar la clave</b> (tras eliminar) y guardas una clave nueva en “Editar cuenta” → se elimina solo.</li>
+        <li>Si descartas manualmente → se elimina sin enviar (queda registro mental: “lo omití”).</li>
+      </ol>
+
+      <h4>Qué no hacer</h4>
+      <ul>
+        <li>No dejar chips eternos abajo de la tarjeta.</li>
+        <li>No borrar un pendiente de “enviar a Ana” solo porque enviaste a otra persona.</li>
+        <li>No mezclar “avisos de pago del día” (pestaña Avisos) con estos pendientes de credenciales.</li>
+      </ul>
+
+      <h4>Recomendación de diseño</h4>
+      <ol>
+        <li><b>Diseño 1 (campana + popover por cuenta)</b> — el mejor equilibrio.</li>
+        <li><b>Diseño 4 (inbox global)</b> — si quieres tarjetas 100% limpias y muchos servicios.</li>
+        <li><b>Diseño 2</b> — si prefieres un único botón y menos iconos.</li>
+      </ol>
+    </aside>
+  </div>
+
+  <script>
+    document.querySelectorAll('[data-pop]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-pop');
+        document.querySelectorAll('.pop').forEach((p) => {
+          if (p.id !== id) p.hidden = true;
+        });
+        const panel = document.getElementById(id);
+        if (panel) panel.hidden = !panel.hidden;
+      });
+    });
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = document.getElementById(btn.getAttribute('data-close'));
+        if (p) p.hidden = true;
+      });
+    });
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.pop').forEach((p) => { p.hidden = true; });
+    });
+    document.querySelectorAll('.pop').forEach((p) => {
+      p.addEventListener('click', (e) => e.stopPropagation());
+    });
+  </script>
+</body>
+</html>

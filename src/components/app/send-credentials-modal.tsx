@@ -17,16 +17,14 @@ export type SendMember = {
 
 type SendResponse = {
   ok: boolean;
-  mode?: "automatic" | "manual";
-  waMeUrl?: string;
   error?: string;
 };
 
+type RowStatus = "pending" | "sending" | "sent" | "error";
+
 /**
- * Ventana de envío de credenciales vigentes.
- * - "Enviar a todos" o "Enviar a una persona específica" (una o varias).
- * - Solo aparecen personas en verde (vigentes / por vencer).
- * - Cada persona cuenta como 1 envío del cupo mensual.
+ * Ventana de envío de credenciales vigentes (flujo API).
+ * Sin WhatsApp Web: el servidor envía (o mockea) y aquí solo se ve el resultado.
  */
 export function SendCredentialsModal({
   open,
@@ -43,7 +41,7 @@ export function SendCredentialsModal({
   service: string;
   members: SendMember[];
   preselectIds?: string[];
-  /** Se llama cada vez que se envía (o se abre WhatsApp) a una persona. */
+  /** Se llama cada vez que un envío a una persona termina bien. */
   onSent?: () => void;
 }) {
   const { refresh, waRemaining } = useWorkspace();
@@ -51,10 +49,11 @@ export function SendCredentialsModal({
 
   const [mode, setMode] = useState<"all" | "specific">("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [step, setStep] = useState<"choose" | "queue">("choose");
+  const [step, setStep] = useState<"choose" | "sending">("choose");
   const [queue, setQueue] = useState<SendMember[]>([]);
-  const [sent, setSent] = useState<Set<string>>(new Set());
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [rowStatus, setRowStatus] = useState<Record<string, RowStatus>>({});
+  const [rowError, setRowError] = useState<Record<string, string>>({});
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -64,10 +63,11 @@ export function SendCredentialsModal({
     setSelected(new Set(initial));
     setStep("choose");
     setQueue([]);
-    setSent(new Set());
-    setBusyId(null);
+    setRowStatus({});
+    setRowError({});
+    setSending(false);
     setError(null);
-    // Solo al abrir: no reiniciar si la lista se recarga mientras se envía.
+    // Solo al abrir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -83,48 +83,64 @@ export function SendCredentialsModal({
     });
   }
 
-  function confirm() {
+  async function sendAll(list: SendMember[]) {
+    setSending(true);
     setError(null);
-    setQueue(targets);
-    setStep("queue");
-  }
+    const status: Record<string, RowStatus> = {};
+    const errors: Record<string, string> = {};
+    for (const m of list) status[m.id] = "pending";
+    setRowStatus({ ...status });
 
-  async function sendTo(member: SendMember) {
-    setBusyId(member.id);
-    setError(null);
-    // Se abre la pestaña de inmediato (con el clic) para que el navegador no la bloquee.
-    const tab = window.open("about:blank", "_blank");
-    try {
-      const res = await fetch(`/api/accounts/${accountId}/send-credentials`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ memberId: member.id }),
-      });
-      const data = (await res.json()) as SendResponse;
-      await refresh();
-
-      if (!data.ok) {
-        tab?.close();
-        setError(data.error || "No se pudo enviar.");
-        return;
+    for (const member of list) {
+      status[member.id] = "sending";
+      setRowStatus({ ...status });
+      try {
+        const res = await fetch(`/api/accounts/${accountId}/send-credentials`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ memberId: member.id }),
+        });
+        const data = (await res.json()) as SendResponse;
+        if (!data.ok) {
+          status[member.id] = "error";
+          errors[member.id] = data.error || "No se pudo enviar.";
+          setRowStatus({ ...status });
+          setRowError({ ...errors });
+          continue;
+        }
+        status[member.id] = "sent";
+        setRowStatus({ ...status });
+        onSent?.();
+      } catch {
+        status[member.id] = "error";
+        errors[member.id] = "Error de red al enviar.";
+        setRowStatus({ ...status });
+        setRowError({ ...errors });
       }
+    }
 
-      if (data.mode === "manual" && data.waMeUrl && tab) {
-        tab.location.href = data.waMeUrl;
-      } else {
-        tab?.close();
-      }
-      setSent((prev) => new Set(prev).add(member.id));
-      onSent?.();
-    } catch {
-      tab?.close();
-      setError("Error de red al enviar.");
-    } finally {
-      setBusyId(null);
+    await refresh();
+    setSending(false);
+    const failed = list.filter((m) => status[m.id] === "error");
+    if (failed.length === list.length) {
+      setError("No se pudo enviar a nadie. Revisa el cupo o inténtalo de nuevo.");
+    } else if (failed.length > 0) {
+      setError(`Enviado a ${list.length - failed.length} · falló en ${failed.length}.`);
     }
   }
 
-  const allSent = queue.length > 0 && queue.every((m) => sent.has(m.id));
+  async function confirm() {
+    setError(null);
+    setQueue(targets);
+    setStep("sending");
+    await sendAll(targets);
+  }
+
+  const allDone =
+    queue.length > 0 &&
+    !sending &&
+    queue.every((m) => rowStatus[m.id] === "sent" || rowStatus[m.id] === "error");
+  const allSent = queue.length > 0 && queue.every((m) => rowStatus[m.id] === "sent");
 
   return (
     <Modal
@@ -134,7 +150,7 @@ export function SendCredentialsModal({
       description={
         step === "choose"
           ? `Se enviará por WhatsApp el correo y la clave vigentes de ${service}.`
-          : "Abre WhatsApp para cada persona. Cada envío cuenta como 1 del cupo."
+          : "Cada persona cuenta como 1 envío del cupo mensual."
       }
     >
       {step === "choose" ? (
@@ -169,7 +185,7 @@ export function SendCredentialsModal({
                 onChange={() => setMode("specific")}
                 className="accent-[var(--accent)]"
               />
-              <span className="font-medium">Enviar a una persona específica</span>
+              <span className="font-medium">Enviar a personas específicas</span>
             </label>
           </div>
 
@@ -187,7 +203,8 @@ export function SendCredentialsModal({
                         onChange={() => toggle(m.id)}
                         className="accent-[var(--accent)]"
                       />
-                      <span className="font-medium">{m.name}</span>
+                      <span className="min-w-0 truncate font-medium tabular-nums">{m.phone}</span>
+                      <span className="truncate text-muted">{m.name}</span>
                       <span
                         className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium ${statusClass[m.status]}`}
                       >
@@ -219,10 +236,10 @@ export function SendCredentialsModal({
             <button
               type="button"
               disabled={targets.length === 0 || notEnoughQuota}
-              onClick={confirm}
+              onClick={() => void confirm()}
               className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-60"
             >
-              Confirmar
+              Enviar
             </button>
           </div>
         </div>
@@ -230,42 +247,50 @@ export function SendCredentialsModal({
         <div className="space-y-4">
           <ul className="max-h-64 divide-y divide-card-border overflow-y-auto rounded-xl border border-card-border">
             {queue.map((m) => {
-              const done = sent.has(m.id);
+              const st = rowStatus[m.id] ?? "pending";
               return (
                 <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                  <div>
-                    <p className="text-sm font-medium">{m.name}</p>
-                    <p className="text-xs text-muted">{m.phone}</p>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium tabular-nums">{m.phone}</p>
+                    <p className="truncate text-xs text-muted">{m.name}</p>
+                    {st === "error" && rowError[m.id] ? (
+                      <p className="mt-0.5 text-xs text-danger">{rowError[m.id]}</p>
+                    ) : null}
                   </div>
-                  <button
-                    type="button"
-                    disabled={done || busyId !== null}
-                    onClick={() => void sendTo(m)}
+                  <span
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-70",
-                      done ? "bg-success" : "bg-[#25D366]",
+                      "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold",
+                      st === "sent" && "bg-success text-white",
+                      st === "sending" && "bg-accent-soft text-accent-fg",
+                      st === "pending" && "bg-surface text-muted",
+                      st === "error" && "bg-danger/10 text-danger",
                     )}
                   >
-                    {done ? (
+                    {st === "sent" ? (
                       <>
                         <Check className="h-3.5 w-3.5" /> Enviado
                       </>
-                    ) : busyId === m.id ? (
-                      "Abriendo…"
+                    ) : st === "sending" ? (
+                      "Enviando…"
+                    ) : st === "error" ? (
+                      "Falló"
                     ) : (
-                      "Enviar"
+                      "En cola"
                     )}
-                  </button>
+                  </span>
                 </li>
               );
             })}
           </ul>
           {error ? <p className="text-sm text-danger">{error}</p> : null}
           <div className="flex gap-2">
-            {!allSent ? (
+            {!sending && !allSent ? (
               <button
                 type="button"
-                onClick={() => setStep("choose")}
+                onClick={() => {
+                  setStep("choose");
+                  setError(null);
+                }}
                 className="flex-1 rounded-full border border-card-border bg-background py-2.5 text-sm transition hover:border-accent/40"
               >
                 Volver
@@ -273,10 +298,11 @@ export function SendCredentialsModal({
             ) : null}
             <button
               type="button"
+              disabled={sending}
               onClick={onClose}
-              className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-accent-fg transition hover:brightness-110"
+              className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-60"
             >
-              {allSent ? "Listo" : "Cerrar"}
+              {sending ? "Enviando…" : allDone ? "Listo" : "Cerrar"}
             </button>
           </div>
         </div>

@@ -24,26 +24,26 @@ export function Modal({
   onClose: () => void;
   className?: string;
 }) {
+  // Bloquea el scroll del fondo mientras el modal está abierto.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open || typeof document === "undefined") return null;
 
   // Se pinta en <body> para que quede centrado en la pantalla (y no dentro de la página,
   // que tiene animaciones y se desplaza).
+  // No se cierra al clic fuera ni con Escape: solo con el icono X o el botón Cerrar.
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-      <button
-        type="button"
-        aria-label="Cerrar"
-        className="absolute inset-0 cursor-default bg-transparent backdrop-blur-md transition-opacity"
-        onClick={onClose}
+      <div
+        aria-hidden
+        className="absolute inset-0 bg-transparent backdrop-blur-md"
       />
       <div
         role="dialog"

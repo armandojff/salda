@@ -15,32 +15,56 @@ export function parsePrice(raw: unknown): number | null {
   return n;
 }
 
+/** Cupos por cuenta: entero 1–50. */
+export function parseMaxSeats(raw: unknown): number | null {
+  if (raw === undefined || raw === null) return null;
+  const n = Number(String(raw).trim());
+  if (!Number.isInteger(n) || n < 1 || n > 50) return null;
+  return n;
+}
+
 export function findCatalogEntry(businessId: string, name: string) {
   return prisma.serviceCatalog.findUnique({
     where: { businessId_nameKey: { businessId, nameKey: nameKey(name) } },
   });
 }
 
-/** Lista de servicios del comercio (nombre y monto), sin depender de que tenga cuentas. */
+/** Lista de servicios del comercio (nombre, monto y cupos), sin depender de que tenga cuentas. */
 export async function listCatalog(businessId: string) {
   const rows = await prisma.serviceCatalog.findMany({
     where: { businessId },
     orderBy: { name: "asc" },
-    select: { name: true, price: true },
+    select: { id: true, name: true, price: true, maxSeats: true },
   });
-  return rows.map((r) => ({ name: r.name, price: Number(r.price) }));
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    price: Number(r.price),
+    maxSeats: r.maxSeats,
+  }));
 }
 
 /**
  * Crea el servicio en la lista si no existe y devuelve su entrada.
  * Si ya existe, la devuelve tal cual (el nombre oficial es el guardado).
  */
-export async function ensureCatalogEntry(businessId: string, name: string, price: number) {
+export async function ensureCatalogEntry(
+  businessId: string,
+  name: string,
+  price: number,
+  maxSeats = 5,
+) {
   const existing = await findCatalogEntry(businessId, name);
   if (existing) return existing;
   try {
     return await prisma.serviceCatalog.create({
-      data: { businessId, name: name.trim(), nameKey: nameKey(name), price },
+      data: {
+        businessId,
+        name: name.trim(),
+        nameKey: nameKey(name),
+        price,
+        maxSeats,
+      },
     });
   } catch {
     // Carrera: otra petición lo creó justo ahora.

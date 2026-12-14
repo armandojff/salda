@@ -3,7 +3,9 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useWorkspace } from "@/components/app/workspace-provider";
+import { PhoneField } from "@/components/ui/phone-field";
 import { statusClass, statusLabel, type DebtorStatus } from "@/lib/demo-data";
+import { validatePhone } from "@/lib/phone";
 
 type DebtorRow = {
   id: string;
@@ -22,6 +24,7 @@ export default function DeudoresPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [phoneOk, setPhoneOk] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -52,12 +55,17 @@ export default function DeudoresPage() {
   async function onCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    const phoneCheck = validatePhone(String(form.get("phone") || ""));
+    if (!phoneCheck.ok) {
+      setError(phoneCheck.error);
+      return;
+    }
     const res = await fetch("/api/debtors", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: form.get("name"),
-        phone: form.get("phone"),
+        phone: phoneCheck.phone,
         service: form.get("service"),
         amount: form.get("amount"),
         dueDate: form.get("dueDate"),
@@ -69,6 +77,7 @@ export default function DeudoresPage() {
       return;
     }
     setOpen(false);
+    setPhoneOk(false);
     e.currentTarget.reset();
     await load();
   }
@@ -102,7 +111,10 @@ export default function DeudoresPage() {
         </div>
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            setOpen((v) => !v);
+            setPhoneOk(false);
+          }}
           className="rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg"
         >
           {open ? "Cerrar" : "+ Agregar cliente"}
@@ -120,12 +132,7 @@ export default function DeudoresPage() {
             placeholder="Nombre"
             className="rounded-xl border border-card-border bg-background px-3 py-2 text-sm"
           />
-          <input
-            name="phone"
-            required
-            placeholder="Teléfono (58412...)"
-            className="rounded-xl border border-card-border bg-background px-3 py-2 text-sm"
-          />
+          <PhoneField key={open ? "open" : "closed"} onValidityChange={setPhoneOk} />
           <input
             name="service"
             placeholder="Servicio"
@@ -147,7 +154,8 @@ export default function DeudoresPage() {
           />
           <button
             type="submit"
-            className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-fg sm:col-span-2"
+            disabled={!phoneOk}
+            className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-60 sm:col-span-2"
           >
             Guardar en base de datos
           </button>

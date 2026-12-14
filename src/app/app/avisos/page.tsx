@@ -89,8 +89,6 @@ function ServiceReminders() {
   async function send(r: Reminder) {
     setBusyId(r.memberId);
     setError(null);
-    // Se abre la pestaña con el clic para que el navegador no la bloquee.
-    const tab = window.open("about:blank", "_blank");
     try {
       const res = await fetch("/api/reminders/send", {
         method: "POST",
@@ -100,26 +98,18 @@ function ServiceReminders() {
       const data = (await res.json()) as {
         ok: boolean;
         error?: string;
-        mode?: "automatic" | "manual";
-        waMeUrl?: string;
       };
       await refresh();
 
       if (!data.ok) {
-        tab?.close();
         setError(data.error || "No se pudo enviar.");
         await load(true);
         return;
       }
 
-      if (data.mode === "manual" && data.waMeUrl && tab) {
-        tab.location.href = data.waMeUrl;
-      } else {
-        tab?.close();
-      }
+      // API / mock: no abrir WhatsApp Web.
       await load(true);
     } catch {
-      tab?.close();
       setError("Error de red al enviar.");
     } finally {
       setBusyId(null);
@@ -192,7 +182,7 @@ function ServiceReminders() {
                       <Check className="h-3.5 w-3.5" /> Enviado
                     </>
                   ) : busyId === r.memberId ? (
-                    "Abriendo…"
+                    "Enviando…"
                   ) : waRemaining <= 0 ? (
                     "Sin cupo"
                   ) : (

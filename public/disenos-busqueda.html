@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salda · Laboratorio de búsqueda — Servicios</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{color-scheme:dark}
+body{font:15px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;background:#0c1220;color:#f4ede0;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.lab{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.lab-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.lab-top h1{font-size:20px;letter-spacing:-.01em}.lab-top h1 span{color:#ff6b5b}
+.lab-top p{color:#a8b0c0;font-size:13px;margin-top:2px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid #ffffff26;border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:6px 12px;font-size:12.5px;color:#c9cfdc}
+.seg button.on{background:#ff6b5b;color:#2a0f0c;font-weight:700}
+.lchip{border:1px solid #ffffff26;background:#ffffff0d;border-radius:999px;padding:6px 12px;font-size:12.5px}
+.lchip:hover{border-color:#ff6b5b}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin}
+.pill{flex:0 0 auto;border:1px solid #ffffff26;background:#ffffff0a;border-radius:14px;padding:8px 12px;text-align:left;min-width:140px;transition:.15s}
+.pill b{display:block;font-size:13px}.pill small{color:#a8b0c0;font-size:11.5px}
+.pill:hover{border-color:#ff6b5b}
+.pill.on{background:#ff6b5b;border-color:#ff6b5b;color:#2a0f0c}.pill.on small{color:#2a0f0cb0}
+.pill .heart{float:right;font-size:13px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:2px 0 14px}
+.info div{background:#ffffff0a;border:1px solid #ffffff1a;border-radius:12px;padding:9px 12px;font-size:12.5px;color:#c9cfdc}
+.info b{display:block;color:#ff9a8f;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.guide{margin:0 0 14px;background:#ffffff08;border:1px dashed #ffffff26;border-radius:12px;padding:10px 14px;font-size:12.5px;color:#c9cfdc}
+.guide summary{cursor:pointer;font-weight:600;color:#f4ede0}
+.guide ul{margin:8px 0 0 18px;display:grid;gap:3px}
+.favbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;color:#a8b0c0;margin-bottom:10px}
+
+/* Marco */
+.frame{position:relative;width:var(--fw,100%);max-width:100%;height:min(82vh,900px);min-height:560px;margin:0 auto;border-radius:22px;overflow:hidden;box-shadow:0 30px 80px -30px #000c;container-type:inline-size;border:1px solid #ffffff22;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.screen{position:absolute;inset:0;overflow:auto;scrollbar-width:thin}
+.layer{position:absolute;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.layer>*{pointer-events:auto}
+
+/* Temas */
+.app,.layer{--bg:#f4ede0;--card:#fffaf3;--fg:#14213d;--muted:#5c6578;--line:rgba(20,33,61,.13);--accent:#ff6b5b;--accfg:#2a0f0c;--ok:#0f8f7f;--warn:#d97706;--bad:#e04545;--r:16px;--ff:system-ui,"Segoe UI",Roboto,sans-serif;--fd:var(--ff);--soft:rgba(20,33,61,.05)}
+.tb{--bg:#0c1424;--card:#14213d;--fg:#f4ede0;--muted:#a8b0c0;--line:rgba(244,237,224,.13);--ok:#2dd4bf;--warn:#fbbf24;--bad:#ff8a7a;--soft:rgba(244,237,224,.06)}
+.tc{--bg:#fff;--card:#fff;--fg:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#111827;--accfg:#fff;--r:10px;--soft:#f5f6f8}
+.td{--bg:#e8f0ff;--card:#fff;--fg:#10284a;--muted:#5a6f94;--line:#d3def5;--accent:#5b6cff;--accfg:#fff;--r:20px;--soft:#eff3ff}
+.te{--fd:Georgia,"Times New Roman",serif}
+.tf{--bg:#fff3ec;--card:#fff;--fg:#2b1a17;--muted:#8a6f69;--line:#f0dcd3;--r:22px;--soft:#fff0e8}
+.tg{--bg:#eaf7f5;--card:#fff;--fg:#0f2f2b;--muted:#527872;--line:#cfe8e4;--accent:#0f8f7f;--accfg:#fff;--r:14px;--soft:#f0faf8}
+.th{--bg:#f1eefb;--card:#fff;--fg:#221b3d;--muted:#6d6690;--line:#ded8f3;--accent:#7a5cff;--accfg:#fff;--r:18px;--soft:#f6f3ff}
+.ti{--bg:#faf7f1;--card:#faf7f1;--fg:#1c1c1c;--muted:#6f6a60;--line:#d9d3c6;--accent:#1c1c1c;--accfg:#faf7f1;--r:4px;--fd:Georgia,"Times New Roman",serif;--soft:#f1ece1}
+.tj{--bg:#0b1020;--card:rgba(255,255,255,.07);--fg:#f4ede0;--muted:#aab2c8;--line:rgba(255,255,255,.14);--ok:#2dd4bf;--warn:#fbbf24;--bad:#ff8a7a;--r:22px;--soft:rgba(255,255,255,.06)}
+.app{min-height:100%;padding:20px;background-color:var(--bg);color:var(--fg);font-family:var(--ff);position:relative}
+.tj.app{background-image:radial-gradient(900px 500px at 85% -10%,#4b2a7a55,transparent),radial-gradient(700px 500px at -10% 110%,#ff6b5b33,transparent)}
+.layer{background:none!important}
+.app h1,.app h2,.app h3,.ovb h3{font-family:var(--fd);letter-spacing:-.01em}
+.ic{flex:none}.muted{color:var(--muted)}
+mark{background:color-mix(in oklab,var(--accent) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+
+/* Botones y chips */
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:9px 15px;font-weight:600;font-size:13px;line-height:1;transition:.15s;white-space:nowrap}
+.b:hover{border-color:var(--accent)}
+.b-p{background:var(--accent);color:var(--accfg);border-color:transparent}.b-p:hover{filter:brightness(1.08)}
+.b-s{padding:6px 11px;font-size:12px}
+.tc .b,.ti .b{border-radius:8px}.ti .b{border-radius:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:600;white-space:nowrap;transition:.15s}
+.chip:hover{border-color:var(--accent)}
+.chip.on{background:var(--accent);color:var(--accfg);border-color:transparent}
+.chip small{opacity:.7;font-weight:700}
+.chip .dot,.dotc{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip.on .dot{box-shadow:0 0 0 2px #fff6}
+.c-debe{--c:var(--bad)}.c-pronto{--c:var(--warn)}.c-ok{--c:var(--ok)}
+.tc .chip,.ti .chip{border-radius:8px}.ti .chip{border-radius:2px}
+.xchip{display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in oklab,var(--accent) 50%,transparent);background:color-mix(in oklab,var(--accent) 12%,transparent);border-radius:999px;padding:5px 6px 5px 11px;font-size:12px;font-weight:600}
+.xchip button{border:0;background:var(--soft);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;padding:0}
+.xchip button:hover{background:var(--accent);color:var(--accfg)}
+.bd{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.bd::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.bd-ok{color:var(--ok);background:color-mix(in oklab,var(--ok) 15%,transparent)}
+.bd-pronto{color:var(--warn);background:color-mix(in oklab,var(--warn) 17%,transparent)}
+.bd-debe{color:var(--bad);background:color-mix(in oklab,var(--bad) 15%,transparent)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--soft);border:2px solid var(--ring,var(--line));flex:none}
+.av.ok{--ring:var(--ok)}.av.pronto{--ring:var(--warn)}.av.debe{--ring:var(--bad)}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800;background:var(--c,#14213d);flex:none;font-size:14px}
+.ring{--p:50;--rc:var(--ok);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rc) calc(var(--p)*1%),var(--line) 0);flex:none}
+.ring b{width:30px;height:30px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:10.5px}
+.ring.pronto{--rc:var(--warn)}.ring.debe{--rc:var(--bad)}
+
+/* Entradas */
+.sin{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:calc(var(--r) - 2px);padding:0 12px;transition:.15s;min-width:0}
+.sin:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 22%,transparent)}
+.sin input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:12px 0;font-size:14.5px}
+.sin input::placeholder{color:var(--muted)}
+.sin .x{border:0;background:var(--soft);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--muted)}
+.sin.lg input{padding:16px 0;font-size:16px}
+.nin{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:9px 11px;font-size:13.5px;outline:0}
+.nin:focus{border-color:var(--accent)}
+.sel{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:8px 12px;font-size:12.5px;font-weight:600;outline:0}
+.tc .sel,.ti .sel{border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.scrollx{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.tj .card,.tj .sin{backdrop-filter:blur(14px)}
+.lbl{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:7px}
+.hdr{margin-bottom:14px}.hdr h1{font-size:26px}.hdr p{color:var(--muted);font-size:13.5px;margin-top:2px}
+.sp{height:12px}
+.collapse{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.collapse.open{grid-template-rows:1fr}.collapse>div{overflow:hidden}
+.more{padding-top:14px;display:grid;gap:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Resultados */
+.rh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:16px 2px 10px}
+.rh b{font-size:14px}.rh span{color:var(--muted);font-size:12.5px}
+.hint{border:1.5px dashed var(--line);border-radius:var(--r);padding:30px 18px;text-align:center;color:var(--muted);margin-top:16px}
+.hint .big{width:46px;height:46px;border-radius:50%;background:color-mix(in oklab,var(--accent) 16%,transparent);color:var(--accent);display:grid;place-items:center;margin:0 auto 10px}
+.hint b{display:block;color:var(--fg);font-family:var(--fd);font-size:17px;margin-bottom:3px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;animation:rise .3s}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.gh{display:flex;gap:11px;align-items:center;margin-bottom:10px}
+.gh h3{font-size:16px}.gh small{display:block;color:var(--muted);font-size:12px}
+.trow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.1fr) 52px 100px 56px;gap:10px;align-items:center;padding:9px 6px;border-top:1px solid var(--line);font-size:13.5px}
+.trow.th{border-top:0;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:2px 6px}
+.trow .n{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .ph{color:var(--muted)}
+.trow .am{text-align:right;color:var(--muted)}
+.emptysvc{border:1px dashed var(--line);border-radius:10px;padding:12px;text-align:center;color:var(--muted);font-size:13px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:10px;animation:rise .3s}
+.pc .t{display:flex;gap:11px;align-items:center}
+.svtag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--muted)}
+.svtag i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.plist{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.pl{display:flex;gap:12px;align-items:center;padding:11px 14px;border-top:1px solid var(--line);flex-wrap:wrap;animation:rise .3s}
+.pl:first-child{border-top:0}
+.pl .w{flex:1 1 200px;min-width:0}
+.pl .n{font-weight:700}.pl .s{font-size:12.5px;color:var(--muted)}
+@container (max-width:640px){
+ .trow{grid-template-columns:1fr auto;grid-template-areas:"n r" "p b" "a a";row-gap:3px}
+ .trow.th{display:none}
+ .trow .n{grid-area:n}.trow .ph{grid-area:p}.trow .rg{grid-area:r;justify-self:end}.trow .bdw{grid-area:b;justify-self:end}.trow .am{grid-area:a;text-align:left}
+ .app{padding:14px}.hdr h1{font-size:22px}
+}
+
+/* D3 facetas */
+.d3{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}
+.facets{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:16px;position:sticky;top:0}
+.fx h4{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.fx label{display:flex;align-items:center;gap:9px;padding:6px 4px;border-radius:8px;font-size:13.5px;cursor:pointer}
+.fx label:hover{background:var(--soft)}
+.fx label em{margin-left:auto;font-style:normal;color:var(--muted);font-size:12px}
+.fx input[type=checkbox],.fx input[type=radio]{accent-color:var(--accent);width:16px;height:16px}
+.fbtn{display:none}
+@container (max-width:720px){.d3{grid-template-columns:1fr}.facets.side{display:none}.fbtn{display:inline-flex}}
+
+/* D4 tokens */
+.tokbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:calc(var(--r) - 2px);padding:8px 10px;cursor:text;min-height:50px}
+.tokbox:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 22%,transparent)}
+.tokbox input{flex:1;min-width:140px;border:0;outline:0;background:transparent;padding:6px 2px;font-size:14.5px}
+.tok{display:inline-flex;align-items:center;gap:0;border-radius:8px;overflow:hidden;font-size:12.5px;font-weight:600;border:1px solid color-mix(in oklab,var(--accent) 45%,transparent)}
+.tok i{font-style:normal;background:color-mix(in oklab,var(--accent) 22%,transparent);padding:5px 8px}
+.tok span{padding:5px 8px;background:color-mix(in oklab,var(--accent) 8%,transparent)}
+.tok button{border:0;background:none;padding:5px 7px;color:var(--muted)}
+.tok button:hover{color:var(--bad)}
+.dd{position:relative}
+.ddp{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:8;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 24px 50px -24px #0008;padding:8px;max-height:340px;overflow:auto;animation:rise .18s}
+.ddp h5{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 8px 4px}
+.it{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:8px 10px;border-radius:10px;font-size:13.5px}
+.it:hover,.it.act{background:var(--soft)}
+.it .k{font-size:11px;font-weight:700;color:var(--accent);min-width:64px}
+.it small{color:var(--muted);margin-left:auto;font-size:12px}
+
+/* D5 KPI */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:2px;transition:.18s;position:relative;overflow:hidden}
+.kpi:hover{transform:translateY(-2px);border-color:var(--c,var(--accent))}
+.kpi.on{border-color:var(--c,var(--accent));background:color-mix(in oklab,var(--c,var(--accent)) 12%,var(--card))}
+.kpi b{font-size:30px;font-family:var(--fd);line-height:1;color:var(--c,var(--fg))}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.kpi i{position:absolute;left:0;bottom:0;height:3px;width:var(--w,40%);background:var(--c,var(--accent))}
+
+/* D6 carrusel */
+.svcs{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.sv{scroll-snap-align:start;flex:0 0 auto;display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);background:var(--card);border-radius:18px;padding:9px 14px 9px 9px;min-width:150px;text-align:left;transition:.18s;position:relative}
+.sv:hover{transform:translateY(-2px);border-color:var(--c,var(--accent))}
+.sv.on{border-color:var(--c,var(--accent));box-shadow:0 8px 24px -14px var(--c,var(--accent))}
+.sv b{display:block;font-size:13.5px}.sv small{color:var(--muted);font-size:11.5px}
+.sv .red{position:absolute;top:-6px;right:-4px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:800;border-radius:99px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 5px;box-shadow:0 0 0 3px var(--bg)}
+
+/* D9 presets */
+.pres{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.pr{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:grid;gap:6px;transition:.18s}
+.pr:hover{transform:translateY(-2px);border-color:var(--accent)}
+.pr.on{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 10%,var(--card))}
+.pr .h{display:flex;justify-content:space-between;align-items:center}
+.pr .h span{width:30px;height:30px;border-radius:9px;background:var(--soft);display:grid;place-items:center}
+.pr .h em{font-style:normal;font-family:var(--fd);font-size:22px}
+.pr b{font-size:13.5px}.pr small{color:var(--muted);font-size:12px}
+.parsed{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:12.5px;color:var(--muted);min-height:26px}
+
+/* D10 toolbar */
+.tb10{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.joined{display:flex;flex:1 1 320px;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:calc(var(--r) - 2px);position:relative}
+.joined:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in oklab,var(--accent) 22%,transparent)}
+.joined>button{border:0;border-right:1px solid var(--line);background:var(--soft);padding:0 12px;font-size:12.5px;font-weight:700;display:flex;gap:6px;align-items:center;border-radius:calc(var(--r) - 2px) 0 0 calc(var(--r) - 2px)}
+.joined input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:12px;font-size:14.5px}
+.popw{position:relative}
+.pop{position:absolute;left:0;top:calc(100% + 6px);min-width:220px;z-index:9;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 24px 50px -24px #0009;animation:rise .16s}
+.pop.r{left:auto;right:0}
+.pop label{display:flex;gap:9px;align-items:center;padding:7px 8px;border-radius:8px;font-size:13.5px;cursor:pointer}
+.pop label:hover{background:var(--soft)}
+.pop input[type=checkbox],.pop input[type=radio]{accent-color:var(--accent)}
+.pop .two{padding:6px 4px}
+.chip.has{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 14%,var(--card))}
+.badge{background:var(--accent);color:var(--accfg);border-radius:99px;font-size:10.5px;font-weight:800;padding:1px 6px}
+
+/* Overlays */
+.ovr{position:absolute;inset:0;display:flex}
+.ovr .bg{position:absolute;inset:0;background:transparent;backdrop-filter:blur(7px);opacity:0;transition:opacity .25s}
+.ovr.in .bg{opacity:1}
+.ovr .ovb{position:relative;background:var(--card);color:var(--fg);border:1px solid var(--line);font-family:var(--ff);box-shadow:0 30px 70px -30px #000a;max-height:100%;overflow:auto;opacity:0;transition:transform .4s cubic-bezier(.2,.9,.3,1.2),opacity .22s;scrollbar-width:thin}
+.ovr.in .ovb{opacity:1;transform:none}
+.ovr.sheet{align-items:flex-end;justify-content:center}
+.ovr.sheet .ovb{width:min(560px,100%);border-radius:26px 26px 0 0;padding:20px 20px 24px;transform:translateY(105%)}
+.ovr.pal{align-items:flex-start;justify-content:center;padding:6% 14px 14px}
+.ovr.pal .ovb{width:min(620px,100%);border-radius:20px;transform:scale(.94) translateY(-12px);padding:0}
+.ovx{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;z-index:2}
+.pal-in{display:flex;gap:12px;align-items:center;padding:6px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
+.pal-in input{flex:1;border:0;outline:0;background:transparent;padding:16px 0;font-size:16px}
+.kbd{font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:var(--muted);background:var(--soft)}
+.pal-b{padding:8px;display:grid;gap:2px}
+.palbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:calc(var(--r) - 2px);padding:16px 16px;color:var(--muted);font-size:15px;transition:.15s}
+.palbtn:hover{border-color:var(--accent)}
+.palbtn .kbd{margin-left:auto}
+.flt-h{font-size:19px;margin-bottom:14px;padding-right:40px}
+.flt-sec{margin-bottom:16px}
+.flt-f{display:flex;gap:8px;position:sticky;bottom:-24px;background:var(--card);padding:12px 0 2px}
+.flt-f .b{flex:1;padding:13px}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#14213d;color:#f4ede0;border-radius:99px;padding:9px 16px;font-size:13px;box-shadow:0 12px 30px -12px #000a;z-index:50;animation:rise .25s;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="lab">
+  <div class="lab-top">
+    <div>
+      <h1>Salda<span>.</span> Laboratorio de búsqueda · Servicios</h1>
+      <p>10 formas de buscar y filtrar tus servicios y personas. Datos de ejemplo: 6 servicios y 28 personas.</p>
+    </div>
+    <div class="ctrls">
+      <div class="seg" id="vp"><button data-w="390px">Móvil</button><button data-w="768px">Tablet</button><button data-w="100%" class="on">Escritorio</button></div>
+      <button class="lchip" id="reset">Reiniciar</button>
+    </div>
+  </div>
+  <div class="pills" id="pills"></div>
+  <div class="info" id="info"></div>
+  <details class="guide">
+    <summary>¿Qué probar? Filtros disponibles</summary>
+    <ul>
+      <li><b>Texto:</b> servicio, persona, teléfono o correo (con selector de campo en algunos diseños).</li>
+      <li><b>Estado:</b> vencido (rojo), por vencer (ámbar), al día (verde).</li>
+      <li><b>Vencimiento:</b> ya vencidos, hoy, próximos 3 días, esta semana, este mes, y rango de días.</li>
+      <li><b>Monto:</b> mínimo / máximo. <b>Servicio:</b> uno o varios. <b>Servicios vacíos</b> (sin personas).</li>
+      <li><b>Orden:</b> nombre, vencimiento más urgente, mayor monto.</li>
+      <li><b>Operadores</b> (diseños 2 y 4): <code>estado:vencido</code> · <code>srv:netflix</code> · <code>tel:412</code> · <code>monto&gt;10</code> · <code>vence:hoy</code>. El 9 entiende frases: «vencidos de netflix esta semana».</li>
+      <li><b>Atajo:</b> en el diseño 2 abre la paleta con <b>Ctrl + K</b>.</li>
+      <li>Sin criterios no se muestra nada (como en la app: no se carga todo al entrar).</li>
+    </ul>
+  </details>
+  <div class="favbar"><span>♥ Tus favoritos:</span><b id="favs" style="color:#f4ede0">ninguno aún</b></div>
+  <div class="frame" id="frame"><div class="screen" id="screen"></div><div class="layer" id="layer"></div></div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const P = {
+  search: '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+  x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  filter: '<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',
+  sliders: '<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+  chev: '<polyline points="6 9 12 15 18 9"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+  bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  dollar: '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/>',
+  hist: '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/><polyline points="12 7 12 12 15 14"/>',
+  user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  up: '<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>'
+};
+const ico = (n, s = 16) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+
+/* ═════════ Datos de ejemplo ═════════ */
+const SVC = [
+  { id: "netflix", name: "Netflix", email: "netflixreunion@gmail.com", c: "#e50914" },
+  { id: "spotify", name: "Spotify", email: "familia.spotify@correo.com", c: "#1db954" },
+  { id: "disney", name: "Disney+", email: "disney.casa@correo.com", c: "#113ccf" },
+  { id: "claude", name: "Claude Pro", email: "michaeltoy@gmail.com", c: "#d97757" },
+  { id: "hbo", name: "HBO Max", email: "hbomax.grupo@correo.com", c: "#5822b4" },
+  { id: "yt", name: "YouTube Premium", email: "ytfamilia@correo.com", c: "#e11d48" }
+];
+const RAW = [
+  ["netflix", "Ana Rivas", "584121112233", 5, 12], ["netflix", "Luis Pérez", "584141223344", 5, 6], ["netflix", "Marta Díaz", "584161334455", 5, 2],
+  ["netflix", "Pedro Gil", "584241445566", 8, -3], ["netflix", "Alto Valyrio Business", "584244501309", 8, -22], ["netflix", "Carla Mendoza", "584125556677", 5, 25],
+  ["netflix", "Armando Ferrer", "584141264999", 18, -6],
+  ["spotify", "José Alvarado", "584126667788", 3, 9], ["spotify", "Daniela Ruiz", "584147778899", 3, 0], ["spotify", "Miguel Torres", "584168889900", 3, 21],
+  ["spotify", "Valentina Rojas", "584249990011", 3, -1], ["spotify", "Andrés Salazar", "584120001122", 3, 3],
+  ["disney", "Gabriela Núñez", "584141112200", 6, 14], ["disney", "Carlos Medina", "584162223311", 6, -9], ["disney", "Sofía Paredes", "584243334422", 6, 1],
+  ["disney", "Rafael Linares", "584124445533", 6, 28],
+  ["claude", "Michael Briceño", "584241587905", 20, -14], ["claude", "Cristian Lugo", "584128016803", 12, -16], ["claude", "Elena Cova", "584149990001", 20, 7],
+  ["claude", "Tomás Arias", "584160001234", 20, 18], ["claude", "Lucía Barrios", "584241239876", 20, 0],
+  ["hbo", "Isabel Camacho", "584127778800", 5, 11], ["hbo", "Héctor Duarte", "584148889911", 5, -5], ["hbo", "Paola Quintero", "584169990022", 5, 2],
+  ["hbo", "Nelson Ibarra", "584240001133", 5, 33], ["hbo", "Karla Fuentes", "584121234567", 5, 4],
+  ["hbo", "Sergio Mata", "584141239988", 5, 16], ["hbo", "Yolanda Prieto", "584167776655", 5, -2]
+];
+const PPL = RAW.map(([s, n, ph, a, d], i) => ({ id: "p" + i, s, n, ph, a, d }));
+const status = d => d <= 0 ? "debe" : d <= 3 ? "pronto" : "ok";
+const SL = { debe: "Vencido", pronto: "Por vencer", ok: "Al día" };
+const BASE = Date.UTC(2026, 11, 2), MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const dateOf = d => { const x = new Date(BASE + d * 864e5); return `${x.getUTCDate()} ${MES[x.getUTCMonth()]}`; };
+const rel = d => d === 0 ? "vence hoy" : d === 1 ? "vence mañana" : d > 1 ? `vence en ${d} días` : d === -1 ? "venció ayer" : `venció hace ${-d} días`;
+const initials = n => n.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+const svcOf = id => SVC.find(s => s.id === id);
+const DUE = [["any", "Cualquier fecha"], ["over", "Ya vencidos"], ["today", "Vencen hoy"], ["d3", "Próximos 3 días"], ["week", "Esta semana"], ["month", "Este mes"]];
+const SORTS = [["nombre", "Nombre"], ["vence", "Más urgentes"], ["monto", "Mayor monto"]];
+const MODES = [["all", "Todo"], ["servicio", "Servicio"], ["persona", "Persona"], ["telefono", "Teléfono"], ["correo", "Correo"]];
+
+/* ═════════ Motor de búsqueda ═════════ */
+const newF = () => ({ q: "", mode: "all", status: new Set(), svc: new Set(), due: "any", dmin: "", dmax: "", amin: "", amax: "", sort: "nombre", toks: [], noPeople: false, nl: "" });
+let F = newF(), D, ui = {}, recent = ["netflix", "vencidos"];
+const dueOk = (d, k) => ({ any: true, over: d < 0, over7: d <= -7, today: d === 0, d3: d >= 0 && d <= 3, week: d >= 0 && d <= 7, month: d >= 0 && d <= 30 })[k] ?? true;
+const stKey = v => { v = norm(v); if (/por|pront|amar/.test(v)) return "pronto"; if (/venc|debe|rojo|mor/.test(v)) return "debe"; if (/ok|dia|verd|vigen/.test(v)) return "ok"; return null; };
+function tokOk(t, p, s) {
+  const v = norm(t.v);
+  switch (t.k) {
+    case "estado": return status(p.d) === stKey(t.v);
+    case "srv": return norm(s.name).includes(v);
+    case "tel": return p.ph.includes(t.v.replace(/\D/g, "") || "§");
+    case "correo": return norm(s.email).includes(v);
+    case "persona": return norm(p.n).includes(v);
+    case "monto": { const m = t.v.match(/^([<>=]?)(\d+(?:\.\d+)?)$/); if (!m) return true; const n = +m[2]; return m[1] === ">" ? p.a > n : m[1] === "<" ? p.a < n : p.a === n; }
+    case "vence": { const k = ({ hoy: "today", semana: "week", mes: "month", vencido: "over", vencidos: "over", "3d": "d3" })[v] || v; return dueOk(p.d, k); }
+    case "texto": return norm(p.n + " " + p.ph + " " + s.name + " " + s.email).includes(v);
+  }
+  return true;
+}
+const PERSON_TOK = ["estado", "tel", "persona", "monto", "vence", "texto"];
+const personFilters = () => F.status.size || F.due !== "any" || F.dmin !== "" || F.dmax !== "" || F.amin !== "" || F.amax !== "" || F.toks.some(t => PERSON_TOK.includes(t.k));
+const hasCrit = () => !!(F.q.trim() || F.status.size || F.svc.size || F.due !== "any" || F.dmin !== "" || F.dmax !== "" || F.amin !== "" || F.amax !== "" || F.toks.length || F.noPeople);
+function qHit(p, s) {
+  const q = norm(F.q.trim()); if (!q) return true;
+  const sv = norm(s.name).includes(q), em = norm(s.email).includes(q), nm = norm(p.n).includes(q), ph = p.ph.includes(q.replace(/\D/g, "") || "§");
+  return F.mode === "all" ? sv || em || nm || ph : F.mode === "servicio" ? sv : F.mode === "persona" ? nm : F.mode === "telefono" ? ph : em;
+}
+function svcQHit(s) {
+  const q = norm(F.q.trim()); if (!q) return true;
+  const sv = norm(s.name).includes(q), em = norm(s.email).includes(q);
+  return F.mode === "all" ? sv || em : F.mode === "servicio" ? sv : F.mode === "correo" ? em : false;
+}
+function personOk(p, s, f = F) {
+  const old = F; F = f;
+  const st = status(p.d);
+  let ok = true;
+  if (F.status.size && !F.status.has(st)) ok = false;
+  else if (F.svc.size && !F.svc.has(s.id)) ok = false;
+  else if (!dueOk(p.d, F.due)) ok = false;
+  else if (F.dmin !== "" && p.d < +F.dmin) ok = false;
+  else if (F.dmax !== "" && p.d > +F.dmax) ok = false;
+  else if (F.amin !== "" && p.a < +F.amin) ok = false;
+  else if (F.amax !== "" && p.a > +F.amax) ok = false;
+  else if (F.toks.some(t => !tokOk(t, p, s))) ok = false;
+  else if (!qHit(p, s)) ok = false;
+  F = old; return ok;
+}
+function compute(f = F) {
+  const old = F; F = f;
+  if (!hasCrit()) { F = old; return null; }
+  const pf = personFilters();
+  let gs = SVC.map(s => ({ s, total: PPL.filter(p => p.s === s.id).length, ps: PPL.filter(p => p.s === s.id && personOk(p, s, f)) }));
+  gs = gs.filter(g => F.noPeople ? g.total === 0 : g.ps.length > 0 || (!pf && g.total >= 0 && (!F.svc.size || F.svc.has(g.s.id)) && (F.q.trim() ? svcQHit(g.s) : true) && (F.svc.size || F.q.trim() || F.toks.length)));
+  const by = { nombre: (a, b) => a.n.localeCompare(b.n), vence: (a, b) => a.d - b.d, monto: (a, b) => b.a - a.a || a.n.localeCompare(b.n) }[F.sort];
+  gs.forEach(g => g.ps.sort(by));
+  F = old;
+  return { gs, n: gs.reduce((a, g) => a + g.ps.length, 0) };
+}
+const withF = patch => { const f = newF(); Object.assign(f, { status: new Set(), svc: new Set(), toks: [] }); for (const k in patch) f[k] = patch[k] instanceof Set ? new Set(patch[k]) : patch[k]; return f; };
+const countFor = patch => { const r = compute(withF(patch)); return r ? r.n : 0; };
+const critCount = () => (F.status.size ? 1 : 0) + (F.svc.size ? 1 : 0) + (F.due !== "any" ? 1 : 0) + (F.dmin !== "" || F.dmax !== "" ? 1 : 0) + (F.amin !== "" || F.amax !== "" ? 1 : 0) + F.toks.length + (F.noPeople ? 1 : 0);
+
+/* ═════════ Piezas de UI compartidas ═════════ */
+function hl(text, q) {
+  text = String(text); q = norm(q || "").trim(); if (!q) return esc(text);
+  const i = norm(text).indexOf(q); if (i < 0) return esc(text);
+  return esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>" + esc(text.slice(i + q.length));
+}
+function ringOf(p) { const st = status(p.d), pct = st === "debe" ? 100 : Math.max(6, Math.min(100, p.d / 30 * 100)); return `<span class="ring ${st}" style="--p:${pct}" title="${dateOf(p.d)} · ${rel(p.d)}"><b>${p.d === 0 ? "hoy" : p.d < 0 ? "−" + (-p.d) + "d" : p.d + "d"}</b></span>`; }
+const bdg = p => `<span class="bd bd-${status(p.d)}">${SL[status(p.d)]}</span>`;
+const searchBox = (ph, cls = "") => `<label class="sin ${cls}">${ico("search", 18)}<input id="q" data-in="q" value="${esc(F.q)}" placeholder="${esc(ph)}" autocomplete="off"><button class="x" data-act="clearq" aria-label="Borrar" ${F.q ? "" : "hidden"}>${ico("x", 12)}</button></label>`;
+const modeSeg = () => `<div class="scrollx">${MODES.map(([k, l]) => `<button class="chip ${F.mode === k ? "on" : ""}" data-act="mode" data-v="${k}">${l}</button>`).join("")}</div>`;
+const stCount = k => PPL.filter(p => status(p.d) === k).length;
+const stChips = (counts = true) => ["debe", "pronto", "ok"].map(k => `<button class="chip c-${k} ${F.status.has(k) ? "on" : ""}" data-act="st" data-v="${k}"><span class="dot"></span>${SL[k]}${counts ? ` <small>${stCount(k)}</small>` : ""}</button>`).join("");
+const dueChips = keys => keys.map(k => `<button class="chip ${F.due === k ? "on" : ""}" data-act="due" data-v="${k}">${DUE.find(d => d[0] === k)[1]}</button>`).join("");
+const sortSel = () => `<select class="sel" data-ch="sort" aria-label="Ordenar">${SORTS.map(([k, l]) => `<option value="${k}" ${F.sort === k ? "selected" : ""}>Orden: ${l}</option>`).join("")}</select>`;
+function activeChips(withQ) {
+  const out = [];
+  if (withQ && F.q.trim()) out.push([`«${F.q.trim()}» en ${MODES.find(m => m[0] === F.mode)[1].toLowerCase()}`, "q", ""]);
+  F.status.forEach(k => out.push([SL[k], "st", k]));
+  F.svc.forEach(k => out.push([svcOf(k).name, "svc", k]));
+  if (F.due !== "any") out.push([DUE.find(d => d[0] === F.due)[1], "due", F.due]);
+  if (F.dmin !== "" || F.dmax !== "") out.push([`en ${F.dmin === "" ? "…" : F.dmin} a ${F.dmax === "" ? "…" : F.dmax} días`, "days", ""]);
+  if (F.amin !== "" || F.amax !== "") out.push([`monto ${F.amin === "" ? "0" : "$" + F.amin} – ${F.amax === "" ? "∞" : "$" + F.amax}`, "amt", ""]);
+  F.toks.forEach((t, i) => out.push([`${t.k}: ${t.v}`, "tok", i]));
+  if (F.noPeople) out.push(["Servicios sin personas", "nop", ""]);
+  return out;
+}
+const chipsRow = withQ => { const a = activeChips(withQ); return a.length ? `<div class="row" style="margin-top:10px">${a.map(([l, k, v]) => `<span class="xchip">${esc(l)}<button data-act="rm" data-k="${k}" data-v="${v}" aria-label="Quitar">${ico("x", 11)}</button></span>`).join("")}<button class="b b-s" data-act="clearall">Limpiar todo</button></div>` : ""; };
+const fieldsLink = () => "";
+
+/* Resultados */
+function resHead(r) {
+  const noSort = D.noSort;
+  return `<div class="rh"><div><b>${r.n} persona${r.n === 1 ? "" : "s"}</b> <span>· ${r.gs.length} servicio${r.gs.length === 1 ? "" : "s"}</span></div>${noSort ? "" : sortSel()}</div>`;
+}
+function rowT(p, q) { return `<div class="trow"><span class="n">${hl(p.n, q)}</span><span class="ph">${hl(p.ph, q)}</span><span class="rg">${ringOf(p)}</span><span class="bdw">${bdg(p)}</span><span class="am">$${p.a}</span></div>`; }
+function resultsHTML() {
+  const r = compute();
+  if (!r) return `<div class="hint"><div class="big">${ico("search", 22)}</div><b>Busca un servicio o una persona</b>${D.hint || "Escribe o usa los filtros para ver resultados. No se carga todo al entrar."}<br><span style="font-size:12.5px">Tienes ${SVC.length} servicios y ${PPL.length} personas guardados.</span></div>`;
+  if (!r.n && !r.gs.length) return `<div class="hint"><div class="big">${ico("alert", 22)}</div><b>Sin resultados</b>Prueba quitando algún filtro.<div style="margin-top:10px"><button class="b b-s" data-act="clearall">Limpiar filtros</button></div></div>`;
+  const q = F.q;
+  let body = "";
+  if (D.res === "grouped") {
+    body = r.gs.map(g => `<section class="grp"><div class="gh"><span class="logo" style="--c:${g.s.c}">${g.s.name[0]}</span><div><h3>${hl(g.s.name, q)}</h3><small>${hl(g.s.email, q)} · ${g.ps.length} de ${g.total} personas</small></div></div>${g.ps.length ? `<div class="trow th"><span>Persona</span><span>Número telefónico</span><span>Vence</span><span>Estado</span><span style="text-align:right">Monto</span></div>${g.ps.map(p => rowT(p, q)).join("")}` : `<div class="emptysvc">Sin personas en este servicio.</div>`}</section>`).join("");
+  } else if (D.res === "cards") {
+    const all = r.gs.flatMap(g => g.ps.map(p => [g, p]));
+    body = (all.length ? `<div class="pgrid">${all.map(([g, p]) => `<div class="pc"><div class="t">${ringOf(p)}<div style="min-width:0"><div style="font-weight:700">${hl(p.n, q)}</div><div class="muted" style="font-size:12.5px">${hl(p.ph, q)}</div></div></div><div class="row" style="justify-content:space-between"><span class="svtag" style="--c:${g.s.c}"><i></i>${hl(g.s.name, q)}</span>${bdg(p)}</div><div class="row" style="justify-content:space-between;font-size:12.5px;color:var(--muted)"><span>${dateOf(p.d)} · ${rel(p.d)}</span><b style="color:var(--fg)">$${p.a}</b></div></div>`).join("")}</div>` : "") + r.gs.filter(g => !g.ps.length).map(g => `<div class="emptysvc" style="margin-top:10px"><b style="color:var(--fg)">${g.s.name}</b> · sin personas</div>`).join("");
+  } else {
+    const all = r.gs.flatMap(g => g.ps.map(p => [g, p]));
+    body = (all.length ? `<div class="plist">${all.map(([g, p]) => `<div class="pl"><span class="av ${status(p.d)}">${initials(p.n)}</span><div class="w"><div class="n">${hl(p.n, q)}</div><div class="s">${hl(p.ph, q)} · ${dateOf(p.d)} · ${rel(p.d)}</div></div><span class="svtag" style="--c:${g.s.c}"><i></i>${hl(g.s.name, q)}</span>${bdg(p)}<b style="min-width:34px;text-align:right">$${p.a}</b></div>`).join("")}</div>` : "") + r.gs.filter(g => !g.ps.length).map(g => `<div class="emptysvc" style="margin-top:10px"><b style="color:var(--fg)">${g.s.name}</b> · sin personas</div>`).join("");
+  }
+  return resHead(r) + body;
+}
+
+/* Facetas (D3 lateral y hoja de filtros) */
+function facets() {
+  const svcC = id => PPL.filter(p => p.s === id).length;
+  return `<div class="fx"><h4>Servicio</h4>${SVC.map(s => `<label><input type="checkbox" data-act="svc" data-v="${s.id}" ${F.svc.has(s.id) ? "checked" : ""}><span class="dotc" style="--c:${s.c}"></span>${s.name}<em>${svcC(s.id)}</em></label>`).join("")}</div>
+  <div class="fx"><h4>Estado</h4>${["debe", "pronto", "ok"].map(k => `<label><input type="checkbox" data-act="st" data-v="${k}" ${F.status.has(k) ? "checked" : ""}><span class="dotc c-${k}"></span>${SL[k]}<em>${stCount(k)}</em></label>`).join("")}</div>
+  <div class="fx"><h4>Vencimiento</h4>${DUE.map(([k, l]) => `<label><input type="radio" name="dueR${D.id}" data-act="due" data-v="${k}" ${F.due === k ? "checked" : ""}>${l}</label>`).join("")}<div class="lbl" style="margin:8px 0 5px">En (días)</div><div class="two"><input class="nin" data-in="dmin" type="number" placeholder="desde" value="${esc(F.dmin)}"><input class="nin" data-in="dmax" type="number" placeholder="hasta" value="${esc(F.dmax)}"></div></div>
+  <div class="fx"><h4>Monto ($)</h4><div class="two"><input class="nin" data-in="amin" type="number" placeholder="mín." value="${esc(F.amin)}"><input class="nin" data-in="amax" type="number" placeholder="máx." value="${esc(F.amax)}"></div></div>
+  <div class="fx"><label><input type="checkbox" data-act="nop" ${F.noPeople ? "checked" : ""}>Solo servicios sin personas</label></div>`;
+}
+
+/* ═════════ Vistas por diseño ═════════ */
+const hdr = (t, p) => `<div class="hdr"><h1>${t}</h1><p>${p}</p></div>`;
+const RES = `<div id="res">${""}</div>`;
+
+const V = {
+  1() { // barra + chips + más filtros
+    const n = critCount();
+    return `${hdr("Servicios", "Busca por texto y afina con chips.")}<div class="card"><div>${searchBox("Servicio, persona, teléfono o correo…")}</div><div style="margin-top:10px">${modeSeg()}</div>
+    <div class="row" style="margin-top:10px">${stChips()}</div><div class="row" style="margin-top:8px">${dueChips(["over", "today", "d3", "week"])}</div>
+    <div style="margin-top:12px"><button class="b b-s" data-act="more">${ico("sliders", 14)} Más filtros${n ? ` <span class="badge">${n}</span>` : ""} ${ico("chev", 13)}</button></div>
+    <div class="collapse ${ui.more ? "open" : ""}"><div ${ui.more ? "" : "inert"}><div class="more">
+      <div><div class="lbl">Servicio</div><div class="row">${SVC.map(s => `<button class="chip ${F.svc.has(s.id) ? "on" : ""}" data-act="svc" data-v="${s.id}"><span class="dot" style="--c:${s.c}"></span>${s.name}</button>`).join("")}</div></div>
+      <div class="two"><div><div class="lbl">Monto mín. ($)</div><input class="nin" type="number" data-in="amin" value="${esc(F.amin)}" placeholder="0"></div><div><div class="lbl">Monto máx. ($)</div><input class="nin" type="number" data-in="amax" value="${esc(F.amax)}" placeholder="sin límite"></div></div>
+      <div class="two"><div><div class="lbl">Vence en (días) desde</div><input class="nin" type="number" data-in="dmin" value="${esc(F.dmin)}" placeholder="-30"></div><div><div class="lbl">hasta</div><input class="nin" type="number" data-in="dmax" value="${esc(F.dmax)}" placeholder="30"></div></div>
+      <div class="row"><button class="chip ${F.noPeople ? "on" : ""}" data-act="nop">${ico("box", 14)} Solo servicios sin personas</button></div>
+    </div></div></div><div id="achips">${chipsRow(false)}</div></div><div id="res"></div>`;
+  },
+  2() { // paleta de comandos
+    return `${hdr("Servicios", "Todo desde una sola caja. Presiona Ctrl + K en cualquier momento.")}<button class="palbtn" data-act="pal-open">${ico("search", 20)} Buscar servicio, persona, teléfono…<span class="kbd">Ctrl K</span></button>
+    <div id="achips">${chipsRow(true)}</div>
+    <div class="row" style="margin-top:12px"><span class="muted" style="font-size:12.5px">Recientes:</span>${recent.slice(0, 5).map(r => `<button class="chip" data-act="recent" data-v="${esc(r)}">${ico("hist", 13)} ${esc(r)}</button>`).join("")}</div>
+    <div class="row" style="margin-top:8px"><span class="muted" style="font-size:12.5px">Atajos:</span>${["estado:vencido", "vence:hoy", "srv:netflix", "monto>10"].map(r => `<button class="chip" data-act="recent" data-v="${r}">${r}</button>`).join("")}</div><div id="res"></div>`;
+  },
+  3() { // facetas laterales
+    const n = critCount();
+    return `${hdr("Servicios", "Filtros con conteos a un lado; en móvil se abren en una hoja.")}<div class="d3"><aside class="facets side">${facets()}<button class="b b-s" data-act="clearall">Limpiar filtros</button></aside><div>
+      <div class="row" style="flex-wrap:nowrap">${`<div style="flex:1;min-width:0">${searchBox("Buscar…")}</div>`}<button class="b fbtn" data-act="ov-filters">${ico("filter", 14)} Filtros${n ? ` <span class="badge">${n}</span>` : ""}</button></div>
+      <div id="achips">${chipsRow(false)}</div><div id="res"></div></div></div>`;
+  },
+  4() { // tokens
+    return `${hdr("Servicios", "Construye tu búsqueda con fichas: elige un filtro y combínalos.")}<div class="dd"><div class="tokbox" data-act="tokfocus">${ico("search", 18)}${F.toks.map((t, i) => `<span class="tok"><i>${esc(t.k)}</i><span>${esc(t.v)}</span><button data-act="rm" data-k="tok" data-v="${i}" aria-label="Quitar">${ico("x", 11)}</button></span>`).join("")}<input id="tq" data-in="tq" value="${esc(ui.tq || "")}" placeholder="${F.toks.length ? "Añadir otro filtro…" : "Escribe y elige: persona, servicio, estado, teléfono…"}" autocomplete="off"></div><div id="sug">${ui.tfocus ? sugTok() : ""}</div></div><div id="res"></div>`;
+  },
+  5() { // KPI
+    const tot = PPL.length, k = [
+      ["debe", "Vencidos", "var(--bad)", PPL.filter(p => status(p.d) === "debe").length, "st", "debe", F.status.has("debe")],
+      ["today", "Vencen hoy", "var(--warn)", PPL.filter(p => p.d === 0).length, "due", "today", F.due === "today"],
+      ["pronto", "Por vencer", "var(--warn)", PPL.filter(p => status(p.d) === "pronto").length, "st", "pronto", F.status.has("pronto")],
+      ["ok", "Al día", "var(--ok)", PPL.filter(p => status(p.d) === "ok").length, "st", "ok", F.status.has("ok")],
+      ["nop", "Servicios vacíos", "var(--muted)", SVC.filter(s => !PPL.some(p => p.s === s.id)).length, "nop", "", F.noPeople]
+    ];
+    return `${hdr("Servicios", "Empieza por lo que importa: toca un indicador o busca por texto.")}<div class="kpis">${k.map(x => `<button class="kpi ${x[6] ? "on" : ""}" style="--c:${x[2]};--w:${Math.round(x[3] / tot * 100)}%" data-act="${x[4]}" data-v="${x[5]}"><b>${x[3]}</b><span>${x[1]}</span><i></i></button>`).join("")}</div>
+    <div class="row" style="flex-wrap:nowrap"><select class="sel" data-ch="mode" style="padding:13px 14px">${MODES.map(([a, l]) => `<option value="${a}" ${F.mode === a ? "selected" : ""}>${l}</option>`).join("")}</select><div style="flex:1;min-width:0">${searchBox("Buscar en " + MODES.find(m => m[0] === F.mode)[1].toLowerCase() + "…")}</div></div><div id="achips">${chipsRow(false)}</div><div id="res"></div>`;
+  },
+  6() { // carrusel de servicios
+    return `${hdr("Servicios", "Primero elige el servicio, después busca a la persona.")}<div class="svcs"><button class="sv ${F.svc.size ? "" : "on"}" data-act="svcall"><span class="logo" style="--c:var(--accent)">★</span><div><b>Todos</b><small>${SVC.length} servicios</small></div></button>${SVC.map(s => { const ps = PPL.filter(p => p.s === s.id), red = ps.filter(p => status(p.d) === "debe").length; return `<button class="sv ${F.svc.has(s.id) ? "on" : ""}" style="--c:${s.c}" data-act="svcone" data-v="${s.id}"><span class="logo" style="--c:${s.c}">${s.name[0]}</span><div><b>${s.name}</b><small>${ps.length} personas</small></div>${red ? `<span class="red">${red}</span>` : ""}</button>`; }).join("")}</div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:4px"><div style="flex:1;min-width:0">${searchBox("Nombre o teléfono de la persona…")}</div></div>
+    <div class="row" style="margin-top:10px">${stChips(false)}<span style="flex:1"></span></div><div id="achips">${chipsRow(false)}</div><div id="res"></div>`;
+  },
+  7() { // typeahead
+    return `${hdr("Servicios", "Escribe y verás sugerencias al instante, con las coincidencias resaltadas.")}<div class="dd">${searchBox("Prueba: net, ana, 0412, vencidos…", "lg")}<div id="sug">${ui.focus ? sugType() : ""}</div></div><div id="achips">${chipsRow(false)}</div><div id="res"></div>`;
+  },
+  8() { // hoja de filtros móvil
+    const n = critCount();
+    return `${hdr("Servicios", "Diseñado para el celular: buscador, botón de filtros y orden.")}<div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0">${searchBox("Buscar…")}</div><button class="b" data-act="ov-filters" style="padding:13px 14px">${ico("sliders", 15)} Filtros${n ? ` <span class="badge">${n}</span>` : ""}</button></div><div class="row" style="margin-top:10px">${sortSel()}</div><div id="achips">${chipsRow(false)}</div><div id="res"></div>`;
+  },
+  9() { // vistas rápidas + lenguaje natural
+    const pre = [
+      ["hoy", "bolt", "Por cobrar hoy", "Vencen hoy", { due: "today" }, "today"],
+      ["rojo", "alert", "Vencidos", "Ya pasó la fecha", { status: new Set(["debe"]) }, "rojo"],
+      ["d3", "clock", "Próximos 3 días", "Para avisar pronto", { due: "d3" }, "d3"],
+      ["sem", "cal", "Esta semana", "Vencen en 7 días", { due: "week" }, "sem"],
+      ["top", "dollar", "Mayor monto", "Más de $10", { amin: "10", sort: "monto" }, "top"],
+      ["vac", "box", "Servicios vacíos", "Sin personas aún", { noPeople: true }, "vac"]
+    ];
+    return `${hdr("Servicios", "Vistas rápidas o escribe como hablas.")}<div class="pres">${pre.map(([id, ic, t, s, patch]) => `<button class="pr ${ui.preset === id ? "on" : ""}" data-act="preset" data-v="${id}"><div class="h"><span>${ico(ic, 16)}</span><em>${patch.noPeople ? SVC.filter(x => !PPL.some(p => p.s === x.id)).length : countFor(patch)}</em></div><b>${t}</b><small>${s}</small></button>`).join("")}</div>
+    <label class="sin lg">${ico("search", 18)}<input id="nl" data-in="nl" value="${esc(F.nl)}" placeholder="Ej: vencidos de netflix, ana, más de 10 esta semana…" autocomplete="off"><button class="x" data-act="clearnl" ${F.nl ? "" : "hidden"}>${ico("x", 12)}</button></label><div class="parsed" id="parsed">${parsedHTML()}</div><div id="res"></div>`;
+  },
+  10() { // toolbar con desplegables
+    const pc = k => ({ st: F.status.size, sv: F.svc.size, due: F.due !== "any" || F.dmin !== "" || F.dmax !== "" ? 1 : 0, amt: F.amin !== "" || F.amax !== "" ? 1 : 0 })[k];
+    const chip = (k, label, ic) => `<div class="popw"><button class="chip ${pc(k) ? "has" : ""}" data-act="pop" data-v="${k}">${ico(ic, 14)} ${label}${pc(k) ? ` <span class="badge">${pc(k)}</span>` : ""} ${ico("chev", 12)}</button>${ui.pop === k ? `<div class="pop">${popBody(k)}</div>` : ""}</div>`;
+    return `${hdr("Servicios", "Barra de herramientas con filtros desplegables, estilo tienda en línea.")}<div class="tb10"><div class="joined"><div class="popw" style="display:flex"><button data-act="pop" data-v="mode">${MODES.find(m => m[0] === F.mode)[1]} ${ico("chev", 12)}</button>${ui.pop === "mode" ? `<div class="pop">${MODES.map(([k, l]) => `<label><input type="radio" name="mdr" data-act="mode" data-v="${k}" ${F.mode === k ? "checked" : ""}>${l}</label>`).join("")}</div>` : ""}</div><input id="q" data-in="q" value="${esc(F.q)}" placeholder="Buscar…" autocomplete="off"></div></div>
+    <div class="row" style="margin-top:10px">${chip("st", "Estado", "alert")}${chip("sv", "Servicio", "box")}${chip("due", "Vence", "cal")}${chip("amt", "Monto", "dollar")}<div class="popw"><button class="chip" data-act="pop" data-v="sort">${ico("up", 14)} ${SORTS.find(s => s[0] === F.sort)[1]} ${ico("chev", 12)}</button>${ui.pop === "sort" ? `<div class="pop r">${SORTS.map(([k, l]) => `<label><input type="radio" name="sr" data-act="sortset" data-v="${k}" ${F.sort === k ? "checked" : ""}>${l}</label>`).join("")}</div>` : ""}</div>${hasCrit() ? `<button class="b b-s" data-act="clearall">Limpiar</button>` : ""}</div><div id="achips">${chipsRow(false)}</div><div id="res"></div>`;
+  }
+};
+function popBody(k) {
+  if (k === "st") return ["debe", "pronto", "ok"].map(s => `<label><input type="checkbox" data-act="st" data-v="${s}" ${F.status.has(s) ? "checked" : ""}><span class="dotc c-${s}"></span>${SL[s]}<em style="margin-left:auto;color:var(--muted);font-style:normal;font-size:12px">${stCount(s)}</em></label>`).join("");
+  if (k === "sv") return SVC.map(s => `<label><input type="checkbox" data-act="svc" data-v="${s.id}" ${F.svc.has(s.id) ? "checked" : ""}><span class="dotc" style="--c:${s.c}"></span>${s.name}</label>`).join("");
+  if (k === "due") return DUE.map(([a, l]) => `<label><input type="radio" name="dp" data-act="due" data-v="${a}" ${F.due === a ? "checked" : ""}>${l}</label>`).join("") + `<div class="lbl" style="margin:8px 8px 0">Rango en días</div><div class="two"><input class="nin" data-in="dmin" type="number" placeholder="desde" value="${esc(F.dmin)}"><input class="nin" data-in="dmax" type="number" placeholder="hasta" value="${esc(F.dmax)}"></div>`;
+  if (k === "amt") return `<div class="lbl" style="margin:4px 8px 0">Monto ($)</div><div class="two"><input class="nin" data-in="amin" type="number" placeholder="mín." value="${esc(F.amin)}"><input class="nin" data-in="amax" type="number" placeholder="máx." value="${esc(F.amax)}"></div><div class="row" style="padding:6px 8px 4px">${[["< $5", "", "5"], ["$5–10", "5", "10"], ["> $10", "10", ""]].map(([l, a, b]) => `<button class="chip" data-act="amtset" data-a="${a}" data-b="${b}">${l}</button>`).join("")}</div>`;
+  return "";
+}
+
+/* Sugerencias D4 */
+function sugTok() {
+  const t = (ui.tq || "").trim(), n = norm(t), items = [];
+  if (!t) {
+    ["debe", "pronto", "ok"].forEach(s => items.push({ k: "estado", v: s, label: SL[s], sub: stCount(s) }));
+    items.push({ k: "vence", v: "hoy", label: "Vencen hoy" }, { k: "vence", v: "semana", label: "Esta semana" }, { k: "monto", v: ">10", label: "Monto mayor a $10" });
+    SVC.forEach(s => items.push({ k: "srv", v: s.name, label: s.name }));
+  } else {
+    items.push({ k: "persona", v: t, label: `Persona que contenga «${t}»` });
+    if (/\d{2,}/.test(t)) items.push({ k: "tel", v: t, label: `Teléfono con «${t}»` });
+    if (/@|\./.test(t)) items.push({ k: "correo", v: t, label: `Correo con «${t}»` });
+    SVC.filter(s => norm(s.name).includes(n)).forEach(s => items.push({ k: "srv", v: s.name, label: s.name }));
+    const sk = stKey(t); if (sk && n.length > 2) items.push({ k: "estado", v: sk, label: SL[sk] });
+    if (/^\d+$/.test(t)) items.push({ k: "monto", v: ">" + t, label: `Monto mayor a $${t}` });
+    items.push({ k: "texto", v: t, label: `Texto «${t}» en cualquier campo` });
+  }
+  ui.titems = items;
+  return `<div class="ddp"><h5>${t ? "Sugerencias" : "Filtros rápidos"}</h5>${items.map((it, i) => `<button class="it ${i === 0 && t ? "act" : ""}" data-act="tokadd" data-i="${i}"><span class="k">${it.k}</span>${hl(it.label, t)}${it.sub ? `<small>${it.sub}</small>` : ""}</button>`).join("")}</div>`;
+}
+/* Sugerencias D7 */
+function sugType() {
+  const q = F.q.trim();
+  if (!q) return `<div class="ddp"><h5>Búsquedas recientes</h5>${recent.map(r => `<button class="it" data-act="recent" data-v="${esc(r)}">${ico("hist", 15)}${esc(r)}</button>`).join("")}<h5>Sugeridas</h5>${["vencidos", "netflix", "hbo max"].map(r => `<button class="it" data-act="recent" data-v="${r}">${ico("bolt", 15)}${r}</button>`).join("")}</div>`;
+  const n = norm(q), svcs = SVC.filter(s => norm(s.name).includes(n) || norm(s.email).includes(n)).slice(0, 3);
+  const ppl = PPL.filter(p => norm(p.n).includes(n) || p.ph.includes(n.replace(/\D/g, "") || "§")).slice(0, 5);
+  ui.suggest = { svcs, ppl };
+  return `<div class="ddp">${svcs.length ? `<h5>Servicios</h5>${svcs.map(s => `<button class="it" data-act="pickSvc" data-v="${s.id}"><span class="logo" style="--c:${s.c};width:28px;height:28px;border-radius:8px;font-size:12px">${s.name[0]}</span>${hl(s.name, q)}<small>${PPL.filter(p => p.s === s.id).length} personas</small></button>`).join("")}` : ""}${ppl.length ? `<h5>Personas</h5>${ppl.map(p => `<button class="it" data-act="pickPerson" data-v="${p.id}"><span class="av ${status(p.d)}" style="width:28px;height:28px;font-size:11px">${initials(p.n)}</span><span>${hl(p.n, q)}<br><span class="muted" style="font-size:11.5px">${hl(p.ph, q)} · ${esc(svcOf(p.s).name)}</span></span><small>${bdg(p)}</small></button>`).join("")}` : ""}${!svcs.length && !ppl.length ? `<div class="muted" style="padding:14px;text-align:center;font-size:13px">Nada coincide con «${esc(q)}».</div>` : ""}<h5>Todo</h5><button class="it" data-act="applytext"><span class="k">Enter</span>Ver todos los resultados de «${esc(q)}»</button></div>`;
+}
+
+/* Lenguaje natural D9 */
+const STOP = new Set(["de", "del", "los", "las", "el", "la", "que", "con", "esta", "este", "en", "y", "a", "para", "personas", "gente", "clientes", "cliente", "servicio", "servicios", "mas", "menos", "mayor", "menor", "a", "un", "una", "por", "dolares"]);
+function applyNL(text) {
+  F.status = new Set(); F.svc = new Set(); F.due = "any"; F.amin = ""; F.amax = ""; F.noPeople = false; F.toks = []; F.q = ""; F.mode = "all"; F.nl = text; ui.preset = null;
+  let t = " " + norm(text) + " ";
+  const grab = (re, fn) => { const m = t.match(re); if (m) { fn(m); t = t.replace(re, " "); } };
+  grab(/ (por vencer|pronto|amarill\w*) /, () => F.status.add("pronto"));
+  grab(/ (vencid\w*|debe\w*|rojo\w*|morosos?) /, () => F.status.add("debe"));
+  grab(/ (al dia|verdes?|vigentes?) /, () => F.status.add("ok"));
+  grab(/ hoy /, () => F.due = "today"); grab(/ (esta )?semana /, () => F.due = "week"); grab(/ (este )?mes /, () => F.due = "month");
+  grab(/ (sin personas|vacios?) /, () => F.noPeople = true);
+  grab(/ (mas de|mayor(es)? a|>) ?\$?(\d+) /, m => F.amin = m[3]); grab(/ (menos de|menor(es)? a|<) ?\$?(\d+) /, m => F.amax = m[3]);
+  SVC.forEach(s => { const first = norm(s.name).split(/[\s+]/)[0]; if (t.includes(" " + first)) { F.svc.add(s.id); t = t.replace(" " + first, " ").replace(/ max | pro | premium | plus /, " "); } });
+  grab(/ (\d{3,}) /, m => F.toks.push({ k: "tel", v: m[1] }));
+  const rest = t.split(/\s+/).filter(w => w && !STOP.has(w) && !/^\$?\d+$/.test(w)).join(" ");
+  if (rest) { F.q = rest; F.mode = "persona"; }
+}
+function parsedHTML() {
+  if (!F.nl.trim()) return `<span>Entiendo frases como «vencidos netflix», «hbo esta semana», «más de 10», «412».</span>`;
+  const a = activeChips(false); if (F.q) a.unshift([`Persona: ${F.q}`, "", ""]);
+  return a.length ? `<span>Entendí:</span>${a.map(([l]) => `<span class="xchip" style="padding:5px 11px">${esc(l)}</span>`).join("")}` : `<span>No entendí ningún filtro; busco el texto tal cual.</span>`;
+}
+
+/* ═════════ Overlays ═════════ */
+function ovHTML() {
+  if (ui.ov === "filters") {
+    const n = (compute() || { n: PPL.length }).n;
+    return { cls: "sheet", html: `<button class="ovx" data-act="ov-close" aria-label="Cerrar">${ico("x", 15)}</button><h3 class="flt-h">Filtros</h3>${D.id === 3 ? facets() : sheetBody()}<div class="flt-f"><button class="b" data-act="clearall">Limpiar</button><button class="b b-p livecount" data-act="ov-close">Ver ${n} resultado${n === 1 ? "" : "s"}</button></div>` };
+  }
+  if (ui.ov === "pal") return { cls: "pal", html: `<div class="pal-in">${ico("search", 20)}<input id="pq" data-in="pq" value="${esc(ui.pq || "")}" placeholder="Busca o usa operadores: estado:vencido srv:netflix…" autocomplete="off"><span class="kbd">Esc</span></div><div class="pal-b" id="palb">${palHTML()}</div>` };
+  return null;
+}
+function sheetBody() {
+  return `<div class="flt-sec"><div class="lbl">Estado</div><div class="row">${stChips()}</div></div>
+  <div class="flt-sec"><div class="lbl">Servicio</div><div class="row">${SVC.map(s => `<button class="chip ${F.svc.has(s.id) ? "on" : ""}" data-act="svc" data-v="${s.id}"><span class="dot" style="--c:${s.c}"></span>${s.name}</button>`).join("")}</div></div>
+  <div class="flt-sec"><div class="lbl">Vencimiento</div><div class="row">${DUE.slice(1).map(([k, l]) => `<button class="chip ${F.due === k ? "on" : ""}" data-act="due" data-v="${k}">${l}</button>`).join("")}</div><div class="two" style="margin-top:8px"><input class="nin" data-in="dmin" type="number" placeholder="en … días (desde)" value="${esc(F.dmin)}"><input class="nin" data-in="dmax" type="number" placeholder="hasta" value="${esc(F.dmax)}"></div></div>
+  <div class="flt-sec"><div class="lbl">Monto ($)</div><div class="two"><input class="nin" data-in="amin" type="number" placeholder="mínimo" value="${esc(F.amin)}"><input class="nin" data-in="amax" type="number" placeholder="máximo" value="${esc(F.amax)}"></div><div class="row" style="margin-top:8px">${[["Menos de $5", "", "5"], ["$5 a $10", "5", "10"], ["Más de $10", "10", ""]].map(([l, a, b]) => `<button class="chip" data-act="amtset" data-a="${a}" data-b="${b}">${l}</button>`).join("")}</div></div>
+  <div class="flt-sec"><button class="chip ${F.noPeople ? "on" : ""}" data-act="nop">${ico("box", 14)} Solo servicios sin personas</button></div>`;
+}
+function parseOps(text) {
+  const toks = [], rest = [];
+  text.trim().split(/\s+/).filter(Boolean).forEach(w => {
+    let m = w.match(/^(estado|st|srv|servicio|tel|correo|vence|persona):(.+)$/i);
+    if (m) { const k = ({ st: "estado", servicio: "srv" })[m[1].toLowerCase()] || m[1].toLowerCase(); toks.push({ k, v: m[2] }); return; }
+    m = w.match(/^monto([<>=])(\d+(?:\.\d+)?)$/i); if (m) { toks.push({ k: "monto", v: m[1] + m[2] }); return; }
+    rest.push(w);
+  });
+  return { toks, rest: rest.join(" ") };
+}
+function palItems() {
+  const text = ui.pq || "", { toks, rest } = parseOps(text), items = [], n = norm(rest);
+  if (text.trim()) items.push({ t: "apply", label: `Buscar ${rest ? `«${rest}»` : ""}${toks.length ? " con " + toks.map(t => `${t.k}:${t.v}`).join(" · ") : ""}`, k: "Enter", run: () => { F.toks = toks; F.q = rest; F.mode = "all"; remember(text); } });
+  const last = text.split(/\s+/).pop().toLowerCase();
+  if (!text.trim() || /^[a-z]{1,6}:?$/.test(last)) [["estado:vencido", "Solo vencidos"], ["estado:pronto", "Por vencer"], ["vence:hoy", "Vencen hoy"], ["srv:netflix", "Del servicio Netflix"], ["tel:412", "Teléfono que contenga 412"], ["monto>10", "Mayores a $10"]].filter(o => !last || o[0].startsWith(last)).forEach(([op, d]) => items.push({ t: "op", label: op, sub: d, k: "operador", run: () => { ui.pq = (text.replace(/\S*$/, "") + op + " ").replace(/^\s+/, ""); ui.keepOpen = true; } }));
+  const svcs = SVC.filter(s => !n || norm(s.name).includes(n) || norm(s.email).includes(n)).slice(0, text.trim() ? 3 : 0);
+  const ppl = PPL.filter(p => n && (norm(p.n).includes(n) || p.ph.includes(n.replace(/\D/g, "") || "§"))).slice(0, 6);
+  svcs.forEach(s => items.push({ t: "svc", label: s.name, sub: `${PPL.filter(p => p.s === s.id).length} personas`, k: "servicio", s, run: () => { F = newF(); F.svc.add(s.id); remember(s.name); } }));
+  ppl.forEach(p => items.push({ t: "per", label: p.n, sub: `${p.ph} · ${svcOf(p.s).name}`, k: "persona", p, run: () => { F = newF(); F.q = p.n; F.mode = "persona"; remember(p.n); } }));
+  if (!text.trim()) recent.slice(0, 4).forEach(r => items.push({ t: "rec", label: r, k: "reciente", run: () => { const o = parseOps(r); F = newF(); F.toks = o.toks; F.q = o.rest; } }));
+  return items;
+}
+function palHTML() {
+  const items = palItems(); ui.pitems = items; ui.pidx = Math.min(ui.pidx || 0, Math.max(items.length - 1, 0));
+  if (!items.length) return `<div class="muted" style="padding:20px;text-align:center;font-size:13.5px">Sin coincidencias.</div>`;
+  let lastT = "", out = "";
+  const names = { apply: "", op: "Operadores", svc: "Servicios", per: "Personas", rec: "Recientes" };
+  items.forEach((it, i) => {
+    if (it.t !== lastT) { lastT = it.t; if (names[it.t]) out += `<h5 style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 10px 3px">${names[it.t]}</h5>`; }
+    const lead = it.t === "svc" ? `<span class="logo" style="--c:${it.s.c};width:28px;height:28px;border-radius:8px;font-size:12px">${it.s.name[0]}</span>` : it.t === "per" ? `<span class="av ${status(it.p.d)}" style="width:28px;height:28px;font-size:11px">${initials(it.p.n)}</span>` : it.t === "rec" ? ico("hist", 16) : it.t === "op" ? ico("bolt", 16) : ico("search", 16);
+    out += `<button class="it ${i === ui.pidx ? "act" : ""}" data-act="palsel" data-i="${i}">${lead}<span>${hl(it.label, ui.pq && it.t !== "op" ? parseOps(ui.pq).rest : "")}${it.sub ? `<br><span class="muted" style="font-size:11.5px">${esc(it.sub)}</span>` : ""}</span><small class="kbd">${it.k}</small></button>`;
+  });
+  return out;
+}
+function remember(t) { t = t.trim(); if (!t) return; recent = [t, ...recent.filter(r => r !== t)].slice(0, 8); }
+
+/* ═════════ Render ═════════ */
+function render() {
+  const sc = $("#screen"), top = sc.scrollTop, ae = document.activeElement, id = ae && ae.id, sel = ae && ae.selectionStart;
+  const k = D.id;
+  sc.innerHTML = `<div class="app ${D.theme}">${V[k]()}</div>`;
+  $("#res").innerHTML = resultsHTML();
+  sc.scrollTop = top;
+  $("#layer").className = "layer " + D.theme;
+  renderLayer();
+  if (id && $("#" + id)) { const el = $("#" + id); el.focus({ preventScroll: true }); try { el.setSelectionRange(sel, sel); } catch {} }
+}
+function refreshRes() {
+  $("#res").innerHTML = resultsHTML();
+  const c = $("#achips"); if (c) c.innerHTML = chipsRow(D.id === 2);
+  const x = $(".sin .x"); if (x) x.hidden = !F.q;
+}
+function refreshDyn() {
+  if (D.id === 4 && $("#sug")) $("#sug").innerHTML = ui.tfocus ? sugTok() : "";
+  if (D.id === 7 && $("#sug")) $("#sug").innerHTML = ui.focus ? sugType() : "";
+  if (D.id === 9) { $("#parsed").innerHTML = parsedHTML(); const x = $(".sin .x"); if (x) x.hidden = !F.nl; }
+  $$(".livecount").forEach(b => { const n = (compute() || { n: PPL.length }).n; b.textContent = `Ver ${n} resultado${n === 1 ? "" : "s"}`; });
+}
+function renderLayer() {
+  const layer = $("#layer"), o = ui.ov ? ovHTML() : null;
+  if (!o) { if (layer.firstChild) { const r = layer.firstChild; r.classList.remove("in"); setTimeout(() => r.remove(), 260); } return; }
+  let r = $(".ovr", layer);
+  if (r && r.dataset.k !== ui.ov) { r.remove(); r = null; }
+  if (!r) { r = document.createElement("div"); r.className = `ovr ${o.cls}`; r.dataset.k = ui.ov; r.innerHTML = `<div class="bg" data-act="ov-close"></div><div class="ovb"></div>`; layer.appendChild(r); requestAnimationFrame(() => requestAnimationFrame(() => r.classList.add("in"))); }
+  const b = $(".ovb", r), had = document.activeElement && b.contains(document.activeElement) ? document.activeElement.id : null;
+  const st = b.scrollTop; b.innerHTML = o.html; b.scrollTop = st;
+  if (had && $("#" + had, b)) $("#" + had, b).focus(); else if (ui.ov === "pal" && !r.dataset.f) { r.dataset.f = 1; setTimeout(() => { const i = $("#pq"); if (i) i.focus(); }, 300); }
+}
+
+/* ═════════ Eventos ═════════ */
+const tog = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
+const A = {
+  mode: d => { F.mode = d.v; ui.pop = null; },
+  st: d => { tog(F.status, d.v); ui.preset = null; },
+  svc: d => { tog(F.svc, d.v); },
+  svcall: () => { F.svc = new Set(); },
+  svcone: d => { const had = F.svc.size === 1 && F.svc.has(d.v); F.svc = new Set(); if (!had) F.svc.add(d.v); },
+  due: d => { F.due = F.due === d.v ? "any" : d.v; ui.preset = null; },
+  nop: () => { F.noPeople = !F.noPeople; },
+  clearq: () => { F.q = ""; },
+  clearnl: () => { applyNL(""); },
+  clearall: () => { const m = F.mode, s = F.sort; F = newF(); F.sort = s; ui.preset = null; ui.tq = ""; },
+  more: () => { ui.more = !ui.more; },
+  kpi: () => { },
+  pop: d => { ui.pop = ui.pop === d.v ? null : d.v; },
+  sortset: d => { F.sort = d.v; ui.pop = null; },
+  amtset: d => { F.amin = d.a; F.amax = d.b; },
+  "ov-filters": () => { ui.ov = "filters"; },
+  "ov-close": () => { ui.ov = null; ui.keepOpen = false; },
+  "pal-open": () => { ui.ov = "pal"; ui.pq = ""; ui.pidx = 0; },
+  recent: d => { const o = parseOps(d.v); if (o.toks.length) { F = newF(); F.toks = o.toks; F.q = o.rest; } else { F.q = d.v; F.mode = "all"; } remember(d.v); ui.focus = false; },
+  rm: d => { const k = d.k, v = d.v; if (k === "q") F.q = ""; else if (k === "st") F.status.delete(v); else if (k === "svc") F.svc.delete(v); else if (k === "due") F.due = "any"; else if (k === "days") { F.dmin = ""; F.dmax = ""; } else if (k === "amt") { F.amin = ""; F.amax = ""; } else if (k === "tok") F.toks.splice(+v, 1); else if (k === "nop") F.noPeople = false; if (D.id === 9) { F.nl = ""; } },
+  tokfocus: () => { ui.tfocus = true; setTimeout(() => $("#tq") && $("#tq").focus(), 0); },
+  tokadd: d => { const it = ui.titems[+d.i]; if (it) { if (it.k === "texto") F.toks.push(it); else F.toks.push({ k: it.k, v: it.v }); ui.tq = ""; ui.tfocus = true; setTimeout(() => $("#tq") && $("#tq").focus(), 0); } },
+  pickSvc: d => { F = Object.assign(newF(), { sort: F.sort }); F.svc.add(d.v); ui.focus = false; remember(svcOf(d.v).name); },
+  pickPerson: d => { const p = PPL.find(x => x.id === d.v); F = Object.assign(newF(), { sort: F.sort }); F.q = p.n; F.mode = "persona"; ui.focus = false; remember(p.n); },
+  applytext: () => { ui.focus = false; remember(F.q); },
+  preset: d => {
+    const map = { hoy: { due: "today" }, rojo: { status: new Set(["debe"]) }, d3: { due: "d3" }, sem: { due: "week" }, top: { amin: "10", sort: "monto" }, vac: { noPeople: true } };
+    if (ui.preset === d.v) { F = newF(); ui.preset = null; return; }
+    F = newF(); Object.assign(F, map[d.v]); ui.preset = d.v;
+  },
+  palsel: d => { const it = ui.pitems[+d.i]; if (!it) return; it.run(); if (ui.keepOpen) { ui.keepOpen = false; ui.pidx = 0; palRefresh(); return "skip"; } ui.ov = null; }
+};
+function palRefresh() { const b = $("#palb"); if (b) b.innerHTML = palHTML(); const i = $("#pq"); if (i) { i.value = ui.pq || ""; i.focus(); } refreshRes(); }
+function onClick(e) {
+  if (ui.pop && !e.target.closest(".popw")) { ui.pop = null; render(); }
+  const t = e.target.closest("[data-act]"); if (!t) return;
+  const fn = A[t.dataset.act]; if (!fn) return;
+  if (t.tagName !== "INPUT") e.preventDefault();
+  const r = fn(t.dataset, t, e);
+  if (r !== "skip") render();
+  else refreshRes();
+}
+["screen", "layer"].forEach(id => $("#" + id).addEventListener("click", onClick));
+document.addEventListener("input", e => {
+  const k = e.target.dataset && e.target.dataset.in; if (!k) return;
+  const v = e.target.value;
+  if (k === "q") { F.q = v; if (D.id === 7) ui.focus = true; } else if (k === "tq") { ui.tq = v; ui.tfocus = true; } else if (k === "pq") { ui.pq = v; ui.pidx = 0; palRefresh(); refreshDyn(); return; } else if (k === "nl") applyNL(v); else F[k] = v;
+  refreshRes(); refreshDyn();
+});
+document.addEventListener("change", e => {
+  const k = e.target.dataset && e.target.dataset.ch; if (!k) return;
+  if (k === "sort") F.sort = e.target.value; else if (k === "mode") F.mode = e.target.value;
+  render();
+});
+document.addEventListener("click", e => { if (e.target.id === "q" && D.id === 7 && !ui.focus) { ui.focus = true; refreshDyn(); } });
+document.addEventListener("focusin", e => { if (e.target.id === "tq") { ui.tfocus = true; refreshDyn(); } if (e.target.id === "q" && D.id === 7) { ui.focus = true; refreshDyn(); } });
+document.addEventListener("mousedown", e => { if (D.id === 7 && ui.focus && !e.target.closest(".dd")) { ui.focus = false; refreshDyn(); } if (D.id === 4 && ui.tfocus && !e.target.closest(".dd")) { ui.tfocus = false; refreshDyn(); } });
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && D.id === 2) { e.preventDefault(); ui.ov = ui.ov === "pal" ? null : "pal"; ui.pq = ""; ui.pidx = 0; const l = $(".ovr"); if (l) l.dataset.f = ""; render(); return; }
+  if (e.key === "Escape" && ui.ov) { ui.ov = null; render(); return; }
+  if (ui.ov === "pal" && ["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) {
+    e.preventDefault(); const n = (ui.pitems || []).length; if (!n) return;
+    if (e.key === "Enter") { A.palsel({ i: ui.pidx }); if (ui.keepOpen) { ui.keepOpen = false; ui.pidx = 0; palRefresh(); } else { ui.ov = null; render(); } return; }
+    ui.pidx = (ui.pidx + (e.key === "ArrowDown" ? 1 : -1) + n) % n; const b = $("#palb"); b.innerHTML = palHTML(); const a = $(".it.act", b); if (a) a.scrollIntoView({ block: "nearest" }); return;
+  }
+  if (e.target.id === "tq") {
+    if (e.key === "Enter" && ui.titems && ui.titems.length && (ui.tq || "").trim()) { e.preventDefault(); A.tokadd({ i: 0 }); render(); }
+    if (e.key === "Backspace" && !e.target.value && F.toks.length) { F.toks.pop(); render(); }
+  }
+  if (e.target.id === "q" && D.id === 7 && e.key === "Enter") { A.applytext(); render(); }
+  if (e.target.id === "q" && D.id === 7 && e.key === "Escape") { ui.focus = false; refreshDyn(); }
+});
+
+/* ═════════ Catálogo de diseños ═════════ */
+const DESIGNS = [
+  { id: 1, name: "Barra + chips", tag: "Clásico con “más filtros”", theme: "", res: "grouped", info: ["Barra con selector de campo", "Chips de estado y fecha + panel desplegable", "Tarjetas por servicio con tabla", "Texto, estado, vence, monto, servicio, orden"] },
+  { id: 2, name: "Paleta Ctrl + K", tag: "Una caja con operadores", theme: "tb", res: "grouped", noSort: false, hint: "Abre la paleta con el botón o con Ctrl + K y escribe operadores como estado:vencido.", info: ["Paleta centrada con blur", "Operadores estado: srv: tel: monto>", "Navegación con ↑ ↓ Enter · recientes", "Resultados agrupados por servicio"] },
+  { id: 3, name: "Facetas laterales", tag: "Panel con conteos", theme: "tc", res: "grouped", info: ["Panel lateral con conteos por faceta", "En móvil: hoja “Filtros”", "Checkbox, radios y rangos", "Resultados agrupados"] },
+  { id: 4, name: "Fichas (tokens)", tag: "Query builder", theme: "td", res: "cards", hint: "Haz clic en la caja y elige un filtro; puedes combinar varias fichas.", info: ["Fichas persona / servicio / estado…", "Sugerencias al escribir", "Backspace borra la última ficha", "Resultados en tarjetas"] },
+  { id: 5, name: "Indicadores primero", tag: "KPI clicables", theme: "te", res: "grouped", info: ["Tarjetas de indicadores que filtran", "Vencidos · hoy · por vencer · al día · vacíos", "Buscador con campo seleccionable", "Resultados agrupados"] },
+  { id: 6, name: "Carrusel de servicios", tag: "Servicio → persona", theme: "tf", res: "list", info: ["Servicios como tarjetas con logo y rojos", "Luego busca a la persona", "Semáforo de estado", "Lista plana con etiqueta de servicio"] },
+  { id: 7, name: "Autocompletar", tag: "Sugerencias en vivo", theme: "tg", res: "cards", hint: "Haz clic en la caja: verás recientes y sugerencias mientras escribes.", info: ["Dropdown con servicios y personas", "Coincidencias resaltadas", "Recientes y sugeridas", "Resultados en tarjetas"] },
+  { id: 8, name: "Hoja de filtros", tag: "Mobile first", theme: "th", res: "list", noSort: true, info: ["Buscador + botón Filtros con contador", "Hoja inferior con “Ver N resultados” en vivo", "Orden en un selector", "Lista plana compacta"] },
+  { id: 9, name: "Vistas rápidas + frases", tag: "Lenguaje natural", theme: "ti", res: "grouped", hint: "Elige una vista rápida o escribe una frase como «vencidos de netflix».", info: ["Vistas rápidas con conteo", "Entiende frases en español", "Muestra lo que entendió", "Resultados agrupados"] },
+  { id: 10, name: "Barra con desplegables", tag: "Estilo tienda en línea", theme: "tj", res: "list", noSort: true, info: ["Campo + buscador unidos", "Estado ▾ Servicio ▾ Vence ▾ Monto ▾ Orden ▾", "Contadores en cada filtro", "Cristal oscuro · lista plana"] }
+];
+D = DESIGNS[0];
+const favs = new Set(JSON.parse(localStorage.getItem("salda-bfavs") || "[]"));
+function chrome() {
+  $("#pills").innerHTML = DESIGNS.map(d => `<button class="pill ${d.id === D.id ? "on" : ""}" data-d="${d.id}"><span class="heart" data-h="${d.id}">${favs.has(d.id) ? "♥" : "♡"}</span><b>${d.id}. ${esc(d.name)}</b><small>${esc(d.tag)}</small></button>`).join("");
+  $("#info").innerHTML = ["Búsqueda", "Filtros", "Resultados", "Incluye"].map((t, i) => `<div><b>${t}</b>${esc(D.info[i])}</div>`).join("");
+  $("#favs").textContent = favs.size ? [...favs].sort((a, b) => a - b).map(i => `#${i} ${DESIGNS[i - 1].name}`).join(" · ") : "ninguno aún";
+}
+function pick(id) { D = DESIGNS[id - 1]; location.hash = "d" + id; F = newF(); ui = {}; chrome(); render(); }
+$("#pills").addEventListener("click", e => {
+  const h = e.target.closest("[data-h]");
+  if (h) { e.stopPropagation(); const id = +h.dataset.h; favs.has(id) ? favs.delete(id) : favs.add(id); localStorage.setItem("salda-bfavs", JSON.stringify([...favs])); chrome(); return; }
+  const p = e.target.closest("[data-d]"); if (p) pick(+p.dataset.d);
+});
+$("#vp").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $$("#vp button").forEach(x => x.classList.toggle("on", x === b)); $("#frame").style.setProperty("--fw", b.dataset.w); });
+$("#reset").onclick = () => { F = newF(); ui = {}; render(); };
+const start = +(location.hash.match(/d(\d+)/) || [])[1];
+pick(start >= 1 && start <= 10 ? start : 1);
+})();
+</script>
+</body>
+</html>

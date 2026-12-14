@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { computePaymentStatus } from "@/lib/payment-status";
+import { validatePhone } from "@/lib/phone";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -37,11 +38,20 @@ export async function PATCH(request: Request, ctx: Ctx) {
     dueDate = next;
   }
 
+  let phone = existing.phone;
+  if (body.phone !== undefined && body.phone.trim() !== "") {
+    const phoneCheck = validatePhone(body.phone);
+    if (!phoneCheck.ok) {
+      return NextResponse.json({ ok: false, error: phoneCheck.error }, { status: 400 });
+    }
+    phone = phoneCheck.phone;
+  }
+
   const debtor = await prisma.debtor.update({
     where: { id },
     data: {
       name: body.name?.trim() || existing.name,
-      phone: body.phone?.replace(/\D/g, "") || existing.phone,
+      phone,
       service: body.service?.trim() || existing.service,
       amount: body.amount !== undefined ? Number(body.amount) : existing.amount,
       dueDate,

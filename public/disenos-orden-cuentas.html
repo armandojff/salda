@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Salda · Orden de cuentas en “Todos”</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4ede0; --fg: #14213d; --muted: #5c6578; --card: #fffaf3;
+      --border: rgba(20,33,61,.12); --surface: #ebe3d4; --navy: #14213d;
+      --cream: #f4ede0; --coral: #ff6b5b; --coral-fg: #2a0f0c;
+      --coral-soft: rgba(255,107,91,.16); --ok: #0f8f7f; --warn: #d97706;
+      --danger: #e04545; --shadow: 0 18px 50px -34px rgba(20,33,61,.55);
+      --font: "Source Sans 3", system-ui, sans-serif;
+      --display: "Fraunces", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: var(--font); color: var(--fg);
+      background:
+        radial-gradient(900px 420px at 8% -10%, rgba(255,107,91,.12), transparent 55%),
+        radial-gradient(700px 380px at 100% 0%, rgba(20,33,61,.08), transparent 50%),
+        var(--bg);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 18px 90px; }
+    h1 { font-family: var(--display); font-size: clamp(1.7rem, 3vw, 2.4rem); margin: 0 0 8px; letter-spacing: -.02em; }
+    .lead { color: var(--muted); max-width: 68ch; margin: 0 0 10px; }
+    .note {
+      display: inline-block; margin-bottom: 22px; padding: 8px 12px; border-radius: 12px;
+      background: var(--coral-soft); color: var(--coral-fg); font-size: 13px; font-weight: 600;
+    }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+    .toc a {
+      text-decoration: none; color: var(--fg); border: 1px solid var(--border);
+      background: var(--card); padding: 8px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 600;
+    }
+    .toc a.rec { border-color: var(--coral); background: #fff; }
+    .design { margin-bottom: 56px; scroll-margin-top: 16px; }
+    .num { color: var(--coral); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .design h2 { font-family: var(--display); font-size: 1.4rem; margin: 4px 0 6px; }
+    .why { color: var(--muted); margin: 0 0 8px; max-width: 72ch; font-size: 14.5px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tags span {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--surface); color: var(--muted);
+    }
+    .tags .good { background: rgba(15,143,127,.14); color: #0a5f54; }
+    .tags .bad { background: rgba(224,69,69,.12); color: #9b1c1c; }
+    .tags .pick { background: var(--coral-soft); color: var(--coral-fg); }
+    .frame {
+      border: 1px solid var(--border); border-radius: 22px; background: var(--card);
+      box-shadow: var(--shadow); overflow: hidden;
+    }
+    .chrome {
+      display: flex; gap: 7px; align-items: center; padding: 10px 14px;
+      border-bottom: 1px solid var(--border); background: #f7f0e4;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #d9cfc0; }
+    .chrome .label { margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .screen { padding: 16px; background: var(--bg); }
+    .filterbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 14px; padding: 10px 12px; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--card);
+    }
+    .pill {
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+      background: var(--navy); color: var(--cream);
+    }
+    .pill.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); font-weight: 600; }
+    .count { margin-left: auto; font-size: 12px; color: var(--muted); }
+    .stack { display: grid; gap: 12px; }
+    .group-h {
+      display: flex; align-items: center; gap: 12px; padding: 2px 2px 0;
+    }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 12px; background: var(--navy);
+      color: var(--cream); display: grid; place-items: center;
+      font-family: var(--display); font-weight: 700; font-size: 1.05rem; flex-shrink: 0;
+    }
+    .group-h h3 { font-family: var(--display); margin: 0; font-size: 1.2rem; }
+    .price {
+      display: inline-flex; align-items: center; border-radius: 999px;
+      padding: 3px 9px; font-size: 11px; font-weight: 700;
+      background: var(--coral-soft); color: var(--coral-fg); margin-left: 6px;
+    }
+    .group-meta { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px 14px 12px;
+    }
+    .card-top {
+      display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap;
+    }
+    .email { font-family: var(--display); font-size: 1rem; font-weight: 600; margin: 0; word-break: break-word; }
+    .svc-title { font-family: var(--display); font-size: 1.05rem; font-weight: 700; margin: 0; }
+    .clave { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .clave b { color: var(--fg); font-weight: 600; }
+    .svc-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700;
+      background: rgba(20,33,61,.08); color: var(--navy); margin-bottom: 6px;
+    }
+    .svc-badge .dot-svc {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--coral);
+    }
+    .svc-eyebrow {
+      font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--muted); margin: 0 0 4px;
+    }
+    .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn {
+      border: 0; border-radius: 999px; padding: 7px 11px; font: inherit;
+      font-size: 12px; font-weight: 700; cursor: default;
+    }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); }
+    .btn-primary { background: var(--coral); color: var(--coral-fg); }
+    .people {
+      margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      background: #fff;
+    }
+    .person {
+      display: flex; justify-content: space-between; gap: 8px; align-items: center;
+      padding: 9px 12px; font-size: 13px; border-top: 1px solid var(--border);
+    }
+    .person:first-child { border-top: 0; }
+    .person .name { font-weight: 600; }
+    .st {
+      font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3px 8px;
+    }
+    .st.ok { background: rgba(15,143,127,.14); color: #0a5f54; }
+    .st.bad { background: rgba(224,69,69,.12); color: #9b1c1c; }
+    .divider {
+      display: flex; align-items: center; gap: 10px; margin: 4px 0 2px;
+      font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .divider::after {
+      content: ""; flex: 1; height: 1px; background: var(--border);
+    }
+    .scroll-hint {
+      max-height: 420px; overflow: auto; padding-right: 4px;
+      border-radius: 12px;
+    }
+    .scroll-hint::-webkit-scrollbar { width: 8px; }
+    .scroll-hint::-webkit-scrollbar-thumb { background: #d5cbb8; border-radius: 8px; }
+    .fade-note {
+      margin-top: 10px; font-size: 12px; color: var(--muted); text-align: center;
+    }
+    .compare {
+      display: grid; gap: 10px; margin-top: 10px;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 860px) {
+      .compare { grid-template-columns: 1fr 1fr; }
+    }
+    .mini-label {
+      font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Orden de cuentas en “Todos”</h1>
+    <p class="lead">
+      Escenario: filtro <strong>Todos los servicios</strong> con Netflix, Spotify y Disney mezclados.
+      Compara el layout actual, la idea de poner el servicio como título, y dos híbridos.
+    </p>
+    <p class="note">Escenarios con varias cuentas del mismo servicio a propósito — ahí se nota el ruido.</p>
+
+    <nav class="toc">
+      <a href="#d1">1 · Actual (grupos)</a>
+      <a href="#d2">2 · Título = servicio</a>
+      <a href="#d3" class="rec">3 · Etiqueta + correo ★</a>
+      <a href="#d4">4 · Divisores suaves</a>
+      <a href="#d5">5 · Solo 1 servicio</a>
+    </nav>
+
+    <!-- 1 ACTUAL -->
+    <section class="design" id="d1">
+      <div class="num">Diseño 1</div>
+      <h2>Actual · encabezado de servicio + cuentas dentro</h2>
+      <p class="why">
+        Netflix aparece una sola vez arriba. Al scrollear, el encabezado se va y las tarjetas
+        solo muestran el correo: en “Todos” cuesta saber de qué servicio es cada cuenta.
+      </p>
+      <div class="tags">
+        <span class="bad">Pierde contexto al scrollear</span>
+        <span>Bueno si filtras un solo servicio</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuentas · Todos</span></div>
+        <div class="screen">
+          <div class="filterbar">
+            <span class="pill">Todos los servicios</span>
+            <span class="pill ghost">Sin más filtros</span>
+            <span class="count">3 servicios · 5 cuentas</span>
+          </div>
+          <div class="scroll-hint stack">
+            <div>
+              <div class="group-h">
+                <span class="avatar">N</span>
+                <div>
+                  <h3>Netflix <span class="price">$6,00</span></h3>
+                  <p class="group-meta">3 cuentas · 5 personas</p>
+                </div>
+              </div>
+              <div class="stack" style="margin-top:10px">
+                <article class="card">
+                  <div class="card-top">
+                    <div>
+                      <h4 class="email">familia.norte@gmail.com</h4>
+                      <p class="clave">clave: <b>Netflix2024!</b></p>
+                    </div>
+                    <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+                  </div>
+                  <div class="people">
+                    <div class="person"><span class="name">Ana Torres</span><span class="st ok">Al día</span></div>
+                    <div class="person"><span class="name">Luis Pérez</span><span class="st bad">Debe</span></div>
+                  </div>
+                </article>
+                <article class="card">
+                  <div class="card-top">
+                    <div>
+                      <h4 class="email">premium.caracas@outlook.com</h4>
+                      <p class="clave">clave: <b>Prem#88</b></p>
+                    </div>
+                    <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+                  </div>
+                  <div class="people">
+                    <div class="person"><span class="name">Carla Díaz</span><span class="st ok">Al día</span></div>
+                  </div>
+                </article>
+                <article class="card">
+                  <div class="card-top">
+                    <div>
+                      <h4 class="email">nfx.grupo3@yahoo.com</h4>
+                      <p class="clave">clave: <b>Grupo3$</b></p>
+                    </div>
+                    <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+                  </div>
+                  <div class="people">
+                    <div class="person"><span class="name">María Rivas</span><span class="st ok">Al día</span></div>
+                    <div class="person"><span class="name">Pedro Gómez</span><span class="st bad">Debe</span></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+            <div>
+              <div class="group-h">
+                <span class="avatar">S</span>
+                <div>
+                  <h3>Spotify <span class="price">$5,00</span></h3>
+                  <p class="group-meta">1 cuenta · 2 personas</p>
+                </div>
+              </div>
+              <div class="stack" style="margin-top:10px">
+                <article class="card">
+                  <div class="card-top">
+                    <div>
+                      <h4 class="email">musica.vzla@gmail.com</h4>
+                      <p class="clave">clave: <b>Spot#11</b></p>
+                    </div>
+                    <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+                  </div>
+                  <div class="people">
+                    <div class="person"><span class="name">José Medina</span><span class="st ok">Al día</span></div>
+                    <div class="person"><span class="name">Elena Ruiz</span><span class="st ok">Al día</span></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+            <div>
+              <div class="group-h">
+                <span class="avatar">D</span>
+                <div>
+                  <h3>Disney+ <span class="price">$7,00</span></h3>
+                  <p class="group-meta">1 cuenta · 1 persona</p>
+                </div>
+              </div>
+              <div class="stack" style="margin-top:10px">
+                <article class="card">
+                  <div class="card-top">
+                    <div>
+                      <h4 class="email">disney.familia@gmail.com</h4>
+                      <p class="clave">clave: <b>Dplus99</b></p>
+                    </div>
+                    <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+                  </div>
+                  <div class="people">
+                    <div class="person"><span class="name">Sofía Blanco</span><span class="st bad">Debe</span></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+          <p class="fade-note">↑ Scrollea: cuando Netflix sale de vista, las tarjetas ya no dicen el servicio.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 PROPUESTA USUARIO -->
+    <section class="design" id="d2">
+      <div class="num">Diseño 2</div>
+      <h2>Tu idea · cada cuenta titulada con el servicio</h2>
+      <p class="why">
+        Cada tarjeta dice “Netflix” arriba. En “Todos” sí ubicas el servicio… pero con muchas
+        cuentas del mismo tipo el título se repite y el correo queda en segundo plano.
+      </p>
+      <div class="tags">
+        <span class="good">Contexto siempre visible</span>
+        <span class="bad">Repite Netflix × N</span>
+        <span class="bad">El correo deja de ser el ancla</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuentas · Todos</span></div>
+        <div class="screen">
+          <div class="filterbar">
+            <span class="pill">Todos los servicios</span>
+            <span class="count">5 cuentas (sin grupos)</span>
+          </div>
+          <div class="stack">
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <h4 class="svc-title">Netflix <span class="price">$6,00</span></h4>
+                  <p class="clave">familia.norte@gmail.com · clave: <b>Netflix2024!</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">Ana Torres</span><span class="st ok">Al día</span></div>
+                <div class="person"><span class="name">Luis Pérez</span><span class="st bad">Debe</span></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <h4 class="svc-title">Netflix <span class="price">$6,00</span></h4>
+                  <p class="clave">premium.caracas@outlook.com · clave: <b>Prem#88</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">Carla Díaz</span><span class="st ok">Al día</span></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <h4 class="svc-title">Netflix <span class="price">$6,00</span></h4>
+                  <p class="clave">nfx.grupo3@yahoo.com · clave: <b>Grupo3$</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">María Rivas</span><span class="st ok">Al día</span></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <h4 class="svc-title">Spotify <span class="price">$5,00</span></h4>
+                  <p class="clave">musica.vzla@gmail.com · clave: <b>Spot#11</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">José Medina</span><span class="st ok">Al día</span></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <h4 class="svc-title">Disney+ <span class="price">$7,00</span></h4>
+                  <p class="clave">disney.familia@gmail.com · clave: <b>Dplus99</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">Sofía Blanco</span><span class="st bad">Debe</span></div>
+              </div>
+            </article>
+          </div>
+          <p class="fade-note">Mira las 3 primeras: “Netflix / Netflix / Netflix” — el ojo deja de leer el título.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 RECOMENDADO -->
+    <section class="design" id="d3">
+      <div class="num">Diseño 3 · recomendado</div>
+      <h2>Etiqueta de servicio + correo como título</h2>
+      <p class="why">
+        Sin encabezados grandes. Cada tarjeta lleva una pastilla “Netflix · $6” y el correo
+        queda como título. En “Todos” siempre sabes el servicio; con 100 Netflix no se satura.
+      </p>
+      <div class="tags">
+        <span class="pick">Recomendado</span>
+        <span class="good">Contexto en cada tarjeta</span>
+        <span class="good">Correo sigue siendo el ancla</span>
+        <span class="good">Sin ruido de títulos repetidos</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuentas · Todos</span></div>
+        <div class="screen">
+          <div class="filterbar">
+            <span class="pill">Todos los servicios</span>
+            <span class="count">5 cuentas</span>
+          </div>
+          <div class="stack">
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <div class="svc-badge"><span class="dot-svc"></span> Netflix · $6,00</div>
+                  <h4 class="email">familia.norte@gmail.com</h4>
+                  <p class="clave">clave: <b>Netflix2024!</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">Ana Torres</span><span class="st ok">Al día</span></div>
+                <div class="person"><span class="name">Luis Pérez</span><span class="st bad">Debe</span></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <div class="svc-badge"><span class="dot-svc"></span> Netflix · $6,00</div>
+                  <h4 class="email">premium.caracas@outlook.com</h4>
+                  <p class="clave">clave: <b>Prem#88</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">Carla Díaz</span><span class="st ok">Al día</span></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <div class="svc-badge"><span class="dot-svc"></span> Netflix · $6,00</div>
+                  <h4 class="email">nfx.grupo3@yahoo.com</h4>
+                  <p class="clave">clave: <b>Grupo3$</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">María Rivas</span><span class="st ok">Al día</span></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <div class="svc-badge"><span class="dot-svc"></span> Spotify · $5,00</div>
+                  <h4 class="email">musica.vzla@gmail.com</h4>
+                  <p class="clave">clave: <b>Spot#11</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">José Medina</span><span class="st ok">Al día</span></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <div class="svc-badge"><span class="dot-svc"></span> Disney+ · $7,00</div>
+                  <h4 class="email">disney.familia@gmail.com</h4>
+                  <p class="clave">clave: <b>Dplus99</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">Sofía Blanco</span><span class="st bad">Debe</span></div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 DIVISORES -->
+    <section class="design" id="d4">
+      <div class="num">Diseño 4</div>
+      <h2>Etiqueta + divisores suaves entre servicios</h2>
+      <p class="why">
+        Igual que el 3, pero con una línea “NETFLIX / SPOTIFY” al cambiar de bloque.
+        Útil si quieres un poco de agrupación sin el encabezado pesado del Diseño 1.
+      </p>
+      <div class="tags">
+        <span class="good">Orden visual al cambiar de servicio</span>
+        <span>Un poco más de chrome</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuentas · Todos</span></div>
+        <div class="screen">
+          <div class="filterbar">
+            <span class="pill">Todos los servicios</span>
+            <span class="count">5 cuentas</span>
+          </div>
+          <div class="stack">
+            <div class="divider">Netflix · 3</div>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <div class="svc-badge"><span class="dot-svc"></span> Netflix · $6,00</div>
+                  <h4 class="email">familia.norte@gmail.com</h4>
+                  <p class="clave">clave: <b>Netflix2024!</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">Ana Torres</span><span class="st ok">Al día</span></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <div class="svc-badge"><span class="dot-svc"></span> Netflix · $6,00</div>
+                  <h4 class="email">premium.caracas@outlook.com</h4>
+                  <p class="clave">clave: <b>Prem#88</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">Carla Díaz</span><span class="st ok">Al día</span></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <div class="svc-badge"><span class="dot-svc"></span> Netflix · $6,00</div>
+                  <h4 class="email">nfx.grupo3@yahoo.com</h4>
+                  <p class="clave">clave: <b>Grupo3$</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">María Rivas</span><span class="st ok">Al día</span></div>
+              </div>
+            </article>
+            <div class="divider">Spotify · 1</div>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <div class="svc-badge"><span class="dot-svc"></span> Spotify · $5,00</div>
+                  <h4 class="email">musica.vzla@gmail.com</h4>
+                  <p class="clave">clave: <b>Spot#11</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">José Medina</span><span class="st ok">Al día</span></div>
+              </div>
+            </article>
+            <div class="divider">Disney+ · 1</div>
+            <article class="card">
+              <div class="card-top">
+                <div>
+                  <div class="svc-badge"><span class="dot-svc"></span> Disney+ · $7,00</div>
+                  <h4 class="email">disney.familia@gmail.com</h4>
+                  <p class="clave">clave: <b>Dplus99</b></p>
+                </div>
+                <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+              </div>
+              <div class="people">
+                <div class="person"><span class="name">Sofía Blanco</span><span class="st bad">Debe</span></div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 UN SOLO SERVICIO -->
+    <section class="design" id="d5">
+      <div class="num">Diseño 5</div>
+      <h2>Cuando filtras un solo servicio</h2>
+      <p class="why">
+        Si eliges solo Netflix, la etiqueta en cada tarjeta sobra. Aquí el correo manda y
+        el servicio queda en el filtro (o un renglón liviano arriba).
+      </p>
+      <div class="tags">
+        <span class="good">Sin repetición innecesaria</span>
+        <span>Misma tarjeta, menos chrome</span>
+      </div>
+      <div class="frame">
+        <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="label">Cuentas · Solo Netflix</span></div>
+        <div class="screen">
+          <div class="filterbar">
+            <span class="pill">Servicio: Netflix</span>
+            <span class="pill ghost">$6,00 · Editar precio</span>
+            <span class="count">3 cuentas</span>
+          </div>
+          <div class="compare">
+            <div>
+              <div class="mini-label">Sin badge (filtro único)</div>
+              <div class="stack">
+                <article class="card">
+                  <div class="card-top">
+                    <div>
+                      <h4 class="email">familia.norte@gmail.com</h4>
+                      <p class="clave">clave: <b>Netflix2024!</b></p>
+                    </div>
+                    <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+                  </div>
+                  <div class="people">
+                    <div class="person"><span class="name">Ana Torres</span><span class="st ok">Al día</span></div>
+                  </div>
+                </article>
+                <article class="card">
+                  <div class="card-top">
+                    <div>
+                      <h4 class="email">premium.caracas@outlook.com</h4>
+                      <p class="clave">clave: <b>Prem#88</b></p>
+                    </div>
+                    <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+                  </div>
+                  <div class="people">
+                    <div class="person"><span class="name">Carla Díaz</span><span class="st ok">Al día</span></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+            <div>
+              <div class="mini-label">Alternativa: eyebrow liviano</div>
+              <div class="stack">
+                <article class="card">
+                  <div class="card-top">
+                    <div>
+                      <p class="svc-eyebrow">Netflix · $6,00</p>
+                      <h4 class="email">familia.norte@gmail.com</h4>
+                      <p class="clave">clave: <b>Netflix2024!</b></p>
+                    </div>
+                    <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+                  </div>
+                  <div class="people">
+                    <div class="person"><span class="name">Ana Torres</span><span class="st ok">Al día</span></div>
+                  </div>
+                </article>
+                <article class="card">
+                  <div class="card-top">
+                    <div>
+                      <p class="svc-eyebrow">Netflix · $6,00</p>
+                      <h4 class="email">premium.caracas@outlook.com</h4>
+                      <p class="clave">clave: <b>Prem#88</b></p>
+                    </div>
+                    <div class="btns"><button class="btn btn-ghost">Editar</button><button class="btn btn-primary">+ Persona</button></div>
+                  </div>
+                  <div class="people">
+                    <div class="person"><span class="name">Carla Díaz</span><span class="st ok">Al día</span></div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="lead" style="margin-top:8px">
+      Mi voto: <strong>Diseño 3</strong> para “Todos” (y filtros mixtos). Si prefieres un poco más de
+      estructura, <strong>Diseño 4</strong>. Dime cuál implementamos.
+    </p>
+  </div>
+</body>
+</html>

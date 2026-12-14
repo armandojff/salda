@@ -1,4 +1,4 @@
-export type WhatsAppProviderName = "green-api" | "meta" | "wa-me";
+export type WhatsAppProviderName = "green-api" | "meta" | "wa-me" | "mock";
 
 export type SendWhatsAppInput = {
   phone: string;
@@ -11,6 +11,8 @@ export type SendWhatsAppResult =
       provider: WhatsAppProviderName;
       mode: "automatic";
       messageId?: string;
+      /** true cuando aún no hay API real: simula envío exitoso para demos. */
+      mocked?: boolean;
     }
   | {
       ok: true;

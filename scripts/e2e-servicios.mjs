@@ -90,18 +90,29 @@ try {
   });
   check("login ok tras activar", r.body?.ok, r.body?.error);
 
-  // CASO 1
+  // CASO 1: primero el servicio base, luego la cuenta
   r = await biz.req("/api/accounts", {
     method: "POST",
     body: JSON.stringify({ service: "Netflix", email: "cuenta@netflix.test", password: "ClaveVieja1" }),
   });
-  check("caso 1: sin costo => rechazado", r.status === 400, r.body?.error);
+  check("caso 1: cuenta sin servicio base => rechazada", r.status === 400, r.body?.error);
+  r = await biz.req("/api/services", {
+    method: "POST",
+    body: JSON.stringify({ name: "Netflix", price: "5" }),
+  });
+  check("caso 1: servicio base creado", r.body?.ok && r.body.service?.price === 5, r.body);
+  const serviceId = r.body?.service?.id;
+  r = await biz.req("/api/services", {
+    method: "POST",
+    body: JSON.stringify({ name: "netflix", price: "6" }),
+  });
+  check("caso 1: servicio duplicado rechazado", r.status === 409, r.body?.error);
   r = await biz.req("/api/accounts", {
     method: "POST",
-    body: JSON.stringify({ service: "Netflix", price: "5", email: "cuenta@netflix.test", password: "ClaveVieja1" }),
+    body: JSON.stringify({ service: "Netflix", email: "cuenta@netflix.test", password: "ClaveVieja1" }),
   });
-  check("caso 1: nombre libre + costo USD", r.body?.ok && r.body.account.price === 5, r.body);
-  check("caso 1: servicio creado", r.body?.ok, r.body);
+  check("caso 1: cuenta usa el precio del servicio", r.body?.ok && r.body.account.price === 5, r.body);
+  check("caso 1: cuenta creada", r.body?.ok, r.body);
   const accountId = r.body?.account?.id;
 
   const mk = async (name, phone, due, amount = "") => {
@@ -130,30 +141,32 @@ try {
   check("el monto de cada persona es el costo del servicio", members.every((m) => m.amount === 5));
   check("lista de nombres de servicios", r.body?.serviceNames?.includes("Netflix"), r.body?.serviceNames);
 
-  // PRECIO por servicio
-  r = await biz.req(`/api/accounts/${accountId}`, { method: "PATCH", body: JSON.stringify({ price: "7.5" }) });
-  check("editar costo del servicio", r.body?.ok && r.body.account.price === 7.5 && r.body.credentialsChanged === false, r.body);
-  r = await biz.req(`/api/accounts/${accountId}`, { method: "PATCH", body: JSON.stringify({ price: "0" }) });
+  // PRECIO por servicio (solo desde /api/services)
+  r = await biz.req(`/api/services/${serviceId}`, { method: "PATCH", body: JSON.stringify({ price: "7.5" }) });
+  check("editar costo del servicio base", r.body?.ok && r.body.service.price === 7.5, r.body);
+  r = await biz.req(`/api/services/${serviceId}`, { method: "PATCH", body: JSON.stringify({ price: "0" }) });
   check("costo 0 rechazado", r.status === 400);
   r = await biz.req("/api/accounts?all=1");
-  check("todas las personas heredan el nuevo costo", r.body.accounts[0].members.every((m) => m.amount === 7.5));
-  await biz.req(`/api/accounts/${accountId}`, { method: "PATCH", body: JSON.stringify({ price: "5" }) });
+  check("todas las cuentas/personas heredan el nuevo costo", r.body.accounts.every((a) => a.price === 7.5) && r.body.accounts[0].members.every((m) => m.amount === 7.5));
+  r = await biz.req(`/api/accounts/${accountId}`, { method: "PATCH", body: JSON.stringify({ price: "9" }) });
+  check("editar cuenta no cambia el precio", r.body?.ok && r.body.account.price === 7.5 && r.body.credentialsChanged === false, r.body);
+  await biz.req(`/api/services/${serviceId}`, { method: "PATCH", body: JSON.stringify({ price: "5" }) });
 
-  // AGRUPAR por nombre: otra cuenta "netflix" se une a "Netflix" y comparten costo
+  // AGRUPAR: otra cuenta del mismo servicio base
   r = await biz.req("/api/accounts", {
     method: "POST",
-    body: JSON.stringify({ service: "netflix", price: "6", email: "otra@netflix.test", password: "Otra123" }),
+    body: JSON.stringify({ service: "netflix", email: "otra@netflix.test", password: "Otra123" }),
   });
-  check("grupo: la 2.ª cuenta usa el nombre existente", r.body?.account?.service === "Netflix", r.body?.account);
+  check("grupo: la 2.ª cuenta usa el nombre existente", r.body?.account?.service === "Netflix" && r.body.account.price === 5, r.body?.account);
   const acc2 = r.body?.account?.id;
   r = await biz.req("/api/accounts?all=1");
-  check("grupo: ambas cuentas comparten el costo nuevo", r.body.accounts.length === 2 && r.body.accounts.every((a) => a.price === 6), r.body.accounts.map((a) => a.price));
+  check("grupo: ambas cuentas comparten el costo", r.body.accounts.length === 2 && r.body.accounts.every((a) => a.price === 5), r.body.accounts.map((a) => a.price));
   check("grupo: un solo nombre en el filtro", r.body.serviceNames.length === 1, r.body.serviceNames);
-  r = await biz.req(`/api/accounts/${acc2}`, { method: "PATCH", body: JSON.stringify({ price: "5" }) });
+  r = await biz.req(`/api/services/${serviceId}`, { method: "PATCH", body: JSON.stringify({ price: "6" }) });
   r = await biz.req("/api/accounts?all=1");
-  check("grupo: editar el costo en una cuenta actualiza todas", r.body.accounts.every((a) => a.price === 5), r.body.accounts.map((a) => a.price));
+  check("grupo: editar el costo del servicio actualiza todas las cuentas", r.body.accounts.every((a) => a.price === 6), r.body.accounts.map((a) => a.price));
+  await biz.req(`/api/services/${serviceId}`, { method: "PATCH", body: JSON.stringify({ price: "5" }) });
   await biz.req(`/api/accounts/${acc2}`, { method: "DELETE" });
-
   // TASA
   r = await biz.req("/api/rate");
   check("tasa: por defecto Dólar BCV con valor", r.body?.rate?.type === "usd_bcv" && r.body.rate.value > 0, r.body);
@@ -224,9 +237,11 @@ try {
     method: "POST",
     body: JSON.stringify({ memberId: pedro.id }),
   });
-  check("credenciales: renovado recibe link wa.me", r.body?.ok && (r.body.waMeUrl || r.body.mode === "automatic"), { mode: r.body?.mode });
-  const waUrl = r.body?.waMeUrl ?? "";
-  check("credenciales: mensaje incluye clave vigente", decodeURIComponent(waUrl).includes("ClaveNueva2"));
+  check(
+    "credenciales: renovado envío automático/mock (sin WhatsApp Web)",
+    r.body?.ok && r.body.mode === "automatic",
+    { mode: r.body?.mode, mocked: r.body?.mocked, provider: r.body?.provider },
+  );
 
   const quota2 = (await biz.req("/api/workspace")).body?.waUsed;
   check("cupo: 1 persona = 1 envío", quota2 === quota1 + 1, { quota1, quota2 });
@@ -303,7 +318,7 @@ try {
   r = await nuevo.req("/api/rate");
   check("aislamiento: comercio nuevo con tasa BCV USD", r.body?.rate?.type === "usd_bcv", r.body?.rate);
   r = await nuevo.req("/api/accounts", { method: "POST", body: JSON.stringify({ service: "Netflix", email: "x@x.test", password: "Clave123" }) });
-  check("aislamiento: Netflix del otro comercio no existe aquí (pide costo)", r.status === 400, r.body?.error);
+  check("aislamiento: Netflix del otro comercio no existe aquí", r.status === 400, r.body?.error);
   await prisma.business.delete({ where: { id: nuevoId } }).catch(() => undefined);
 } catch (e) {
   console.error("ERROR en el test:", e);
