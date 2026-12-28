@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
+import { daysUntil, isOnTrial } from "@/lib/membership";
 import { getPlan } from "@/lib/plans";
 import { getBusinessRate } from "@/lib/rates";
 import { getBusinessQuota } from "@/lib/wa-quota-db";
@@ -38,6 +39,11 @@ export async function GET() {
     businessEmail: auth.business.email,
     status: auth.business.status,
     membershipExpiresAt: auth.business.membershipExpiresAt?.toISOString() ?? null,
+    onTrial: isOnTrial(auth.business),
+    daysLeft: daysUntil(auth.business.membershipExpiresAt),
+    activateUrl: getSupportWaMeUrl(
+      `Hola Salda, soy ${auth.business.name} (${auth.business.email}). Quiero activar mi plan ${plan.name}.`,
+    ),
   });
 }
 

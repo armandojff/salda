@@ -19,7 +19,7 @@ export function AuthShell({
       <div className="relative mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
         <div className="mb-8 flex items-center justify-between">
           <Link href="/" className="font-display text-xl font-semibold">
-            Salda<span className="text-accent">.</span>
+            Salda<span className="text-danger">.</span>
           </Link>
           <ThemeToggle />
         </div>

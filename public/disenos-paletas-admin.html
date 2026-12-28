@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Salda · Laboratorio de paletas del módulo administrativo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+body{font:14px/1.45 "Source Sans 3",system-ui,sans-serif;background:#0e0f11;color:#e8e8ea;min-height:100vh}
+
+/* ── Barra del laboratorio ── */
+.lab{max-width:1320px;margin:0 auto;padding:18px 16px 40px}
+.lab-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+.lab-head h1{font:600 20px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.01em}
+.lab-head p{color:#9a9ba3;font-size:13px;margin-top:3px;max-width:78ch}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid #ffffff1f;border-radius:999px;padding:3px;gap:2px;background:#ffffff08}
+.seg button{border-radius:999px;padding:6px 13px;font-size:12.5px;color:#b9bac2;display:inline-flex;gap:6px;align-items:center}
+.seg button.on{background:#f1f1f3;color:#111;font-weight:700}
+.palettes{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
+.pal{flex:0 0 auto;width:176px;text-align:left;border:1px solid #ffffff1c;background:#ffffff07;border-radius:14px;padding:10px 11px;transition:.15s}
+.pal:hover{border-color:#ffffff55}
+.pal.on{border-color:#f1f1f3;background:#ffffff14;box-shadow:0 0 0 1px #f1f1f3}
+.pal b{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#f1f1f3}
+.pal b em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#111;background:#f1f1f3;border-radius:999px;padding:2px 7px}
+.pal b em.ref{background:#ffffff22;color:#ddd}
+.pal small{display:block;color:#8e8f97;font-size:11.5px;margin-top:3px;line-height:1.3;min-height:30px}
+.sw{display:flex;margin-top:8px;border-radius:8px;overflow:hidden;height:22px;border:1px solid #ffffff1a}
+.sw i{flex:1}
+.sw i.red{flex:.7}
+.info{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.info span{font-size:12px;color:#b9bac2;background:#ffffff08;border:1px solid #ffffff14;border-radius:999px;padding:5px 11px}
+.info span b{color:#f1f1f3}
+
+/* ── Marco ── */
+.frame{width:var(--fw,100%);max-width:100%;height:min(84vh,920px);min-height:600px;margin:0 auto;border-radius:20px;overflow:hidden;border:1px solid #ffffff22;box-shadow:0 30px 80px -30px #000;container-type:inline-size;transition:width .3s ease}
+
+/* ── App simulada (todo sale de variables) ── */
+.app{height:100%;display:flex;background:var(--bg);color:var(--fg);font-family:var(--ff);transition:background .25s,color .25s}
+.app *{transition:background-color .25s,border-color .25s,color .25s}
+.side{width:224px;flex:none;border-right:1px solid var(--line);padding:20px 16px;display:flex;flex-direction:column;gap:18px;background:var(--side)}
+.logo{font:700 21px/1 var(--fd);letter-spacing:-.02em}
+.logo span{color:var(--brand)}
+.quota{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;align-self:flex-start;background:var(--card)}
+.quota b{color:var(--fg)}
+.nav{display:grid;gap:2px}
+.nav button{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;color:var(--muted);font-size:13.5px;text-align:left;position:relative}
+.nav button:hover{background:var(--asoft);color:var(--fg)}
+.nav button.on{background:var(--navOn);color:var(--fg);font-weight:600}
+.nav button.on::before{content:"";position:absolute;left:0;top:50%;height:18px;width:2px;border-radius:2px;background:var(--fg);transform:translateY(-50%)}
+.nav .cnt{margin-left:auto;font-size:10.5px;font-weight:700;background:var(--danger);color:var(--dfg);border-radius:999px;padding:1px 7px}
+.side-foot{margin-top:auto;display:flex;gap:6px}
+.icbtn{display:inline-grid;place-items:center;height:36px;min-width:36px;padding:0 11px;gap:6px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:12.5px;grid-auto-flow:column}
+.icbtn:hover{color:var(--fg);border-color:var(--fg)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.mtop{display:none;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.scroll{flex:1;overflow:auto;padding:24px 26px 40px;scrollbar-width:thin}
+.bnav{display:none;border-top:1px solid var(--line);background:var(--side);grid-template-columns:repeat(5,1fr)}
+.bnav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0;font-size:10.5px;color:var(--muted);position:relative}
+.bnav button.on{color:var(--fg);font-weight:700}
+.bnav .cnt{position:absolute;top:4px;left:calc(50% + 6px);font-size:9px;font-weight:700;background:var(--danger);color:var(--dfg);border-radius:999px;padding:0 5px}
+@container (max-width:760px){
+  .side{display:none}.mtop{display:flex}.bnav{display:grid}
+  .scroll{padding:18px 14px 30px}
+  .g4{grid-template-columns:1fr 1fr!important}
+  .g2,.fgrid{grid-template-columns:1fr!important}
+  .row{grid-template-columns:1fr auto!important}
+  .row .hide-m{display:none}
+  .thead{display:none!important}
+}
+
+/* Tipografía y piezas */
+h2.t{font:600 26px/1.15 var(--fd);letter-spacing:-.02em}
+.sub{color:var(--muted);margin-top:4px}
+h3.s{font:600 16px/1.2 var(--fd)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.pad{padding:16px 18px}
+.stack{display:grid;gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.g2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+.lbl{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.kpi .v{font:600 30px/1.1 var(--fd);margin-top:6px;letter-spacing:-.02em}
+.kpi .h{font-size:12px;color:var(--muted);margin-top:4px}
+.kpi.risk{border-color:var(--dline);background:var(--dcard)}
+.kpi.risk .v{color:var(--danger)}
+.kpi.warnk .v{color:var(--warn)}
+.money{font-variant-numeric:tabular-nums}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:600;border:1px solid var(--line);white-space:nowrap;line-height:1}
+.b:hover{border-color:var(--fg)}
+.b-p{background:var(--primary);color:var(--pfg);border-color:transparent}
+.b-p:hover{filter:brightness(1.12);border-color:transparent}
+.b-d{background:var(--danger);color:var(--dfg);border-color:transparent}
+.b-dg{color:var(--danger);border-color:var(--dline)}
+.b-dg:hover{background:var(--dsoft);border-color:var(--danger)}
+.b-s{padding:6px 11px;font-size:12px}
+.sq{width:34px;height:34px;padding:0;border-radius:10px}
+
+.alert{display:flex;gap:12px;align-items:center;border:1px solid var(--dline);background:var(--dsoft);border-radius:var(--r);padding:13px 16px}
+.alert .ai{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--danger);color:var(--dfg)}
+.alert b{color:var(--danger)}
+.alert p{flex:1;min-width:0}
+.alert p small{display:block;color:var(--muted);font-size:12px}
+.note{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 13px;font-size:12.5px;color:var(--muted)}
+
+.list{display:grid}
+.li{display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}
+.av{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--surface);color:var(--fg);flex:none}
+.li .grow{flex:1;min-width:0}
+.li .n{font-weight:600}
+.li .m{font-size:12px;color:var(--muted)}
+.late{color:var(--danger);font-weight:700;font-size:12px}
+.amt-d{color:var(--danger);font-weight:700}
+
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.badge .dt{width:6px;height:6px;border-radius:50%;background:currentColor}
+.st-debe{background:var(--dsoft);color:var(--danger)}
+.st-pronto{background:var(--wsoft);color:var(--warn)}
+.st-ok{background:var(--osoft);color:var(--ok)}
+.neutral{background:var(--surface);color:var(--muted)}
+.svc{background:var(--surface);color:var(--fg)}
+
+.tabs{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.tabs button{padding:7px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted)}
+.tabs button.on{background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
+.field{display:grid;gap:5px;min-width:0}
+.field.full{grid-column:1/-1}
+.inp{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--input);border-radius:12px;padding:9px 12px;color:var(--muted);min-height:40px;font-size:13.5px}
+.inp.val{color:var(--fg);font-weight:600}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--input);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:600}
+.pill .dt{width:7px;height:7px;border-radius:50%}
+.pill.on{background:var(--primary);color:var(--pfg);border-color:transparent}
+.dt.d{background:var(--danger)}.dt.w{background:var(--warn)}.dt.o{background:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.xchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 6px 4px 11px;font-size:12px;font-weight:600}
+.xchip i{font-style:normal;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+
+.acc-top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start}
+.email{font:600 16px/1.2 var(--fd)}
+.pw{font-size:13px;color:var(--muted);margin-top:3px}
+.pw b{color:var(--fg)}
+.tbl{margin-top:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.thead,.row{display:grid;grid-template-columns:1.1fr 1.3fr .7fr .9fr auto;gap:10px;align-items:center;padding:10px 14px}
+.thead{background:var(--surface);font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.row{border-top:1px solid var(--line);position:relative}
+.row.debe{background:var(--dcard)}
+.row.debe::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--danger)}
+.phone{font-weight:600;font-variant-numeric:tabular-nums;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.ring{position:relative;width:38px;height:38px}
+.ring svg{transform:rotate(-90deg)}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-size:10.5px;font-weight:700}
+.acc-foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.pend{font-size:12.5px;color:var(--danger);font-weight:600;display:flex;align-items:center;gap:6px}
+
+.dtbl .row{grid-template-columns:1.4fr 1fr .8fr .9fr auto}
+.dtbl .thead{grid-template-columns:1.4fr 1fr .8fr .9fr auto}
+
+.msg{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--input);font-size:13px;line-height:1.5;color:var(--fg)}
+.msg .meta{font-size:11.5px;color:var(--muted);margin-top:6px}
+.qbar{height:8px;border-radius:999px;background:var(--surface);overflow:hidden;margin-top:8px}
+.qbar i{display:block;height:100%;background:var(--fg);opacity:.75;border-radius:999px}
+
+.opt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:var(--input)}
+.opt.on{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.radio{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);flex:none;display:grid;place-items:center}
+.opt.on .radio{border-color:var(--fg)}
+.opt.on .radio::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--fg)}
+.opt .grow{flex:1}
+.opt small{display:block;color:var(--muted);font-size:11.5px}
+.conn{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ok)}
+.conn i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+
+.ic{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic.sm{width:14px;height:14px}
+.muted{color:var(--muted)}
+.right{margin-left:auto}
+.flex{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4ZM22 2 11 13"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3ZM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="m22 17-8.5-8.5-5 5L2 7M16 17h6v-6"/></symbol>
+</svg>
+
+<div class="lab">
+  <div class="lab-head">
+    <div>
+      <h1>Paletas del módulo administrativo</h1>
+      <p>Idea: colores sobrios y neutros para todo lo que es navegación y botones, y el rojo reservado solo para lo que significa pérdida (vencidos, deudas, alertas). Elige una paleta arriba y navega por las pantallas dentro del marco.</p>
+    </div>
+    <div class="ctrls">
+      <div class="seg" id="mode">
+        <button data-mode="light" class="on"><svg class="ic sm"><use href="#i-sun"/></svg>Claro</button>
+        <button data-mode="dark"><svg class="ic sm"><use href="#i-moon"/></svg>Oscuro</button>
+      </div>
+      <div class="seg" id="width">
+        <button data-w="100%" class="on">Escritorio</button>
+        <button data-w="400px">Móvil</button>
+      </div>
+    </div>
+  </div>
+  <div class="palettes" id="palettes"></div>
+  <div class="info" id="info"></div>
+
+  <div class="frame" id="frame">
+    <div class="app" id="app">
+      <aside class="side">
+        <div class="logo">Salda<span>.</span></div>
+        <div class="quota">WhatsApp <b>42/300</b></div>
+        <nav class="nav" id="nav">
+          <button data-s="dash" class="on"><svg class="ic"><use href="#i-dash"/></svg>Dashboard</button>
+          <button data-s="serv"><svg class="ic"><use href="#i-key"/></svg>Servicios<span class="cnt">7</span></button>
+          <button data-s="deu"><svg class="ic"><use href="#i-users"/></svg>Deudores<span class="cnt">5</span></button>
+          <button data-s="avi"><svg class="ic"><use href="#i-msg"/></svg>Avisos</button>
+          <button data-s="cue"><svg class="ic"><use href="#i-bell"/></svg>Cuenta</button>
+        </nav>
+        <div class="side-foot">
+          <span class="icbtn"><svg class="ic sm"><use href="#i-moon"/></svg></span>
+          <span class="icbtn"><svg class="ic sm"><use href="#i-out"/></svg>Salir</span>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="mtop">
+          <div class="logo" style="font-size:18px">Salda<span>.</span></div>
+          <div class="quota">WA <b>42/300</b></div>
+        </header>
+
+        <div class="scroll">
+
+          <!-- DASHBOARD -->
+          <section data-screen="dash" class="stack">
+            <div>
+              <h2 class="t">Dashboard</h2>
+              <p class="sub">Modo Servicios · $15/mes · cupo WhatsApp 42/300</p>
+            </div>
+
+            <div class="alert">
+              <span class="ai"><svg class="ic"><use href="#i-alert"/></svg></span>
+              <p><b>7 personas vencidas · $35 en riesgo</b> este mes.
+                <small>Si no se avisa hoy, es plata que probablemente no entra.</small></p>
+              <button class="b b-d b-s">Avisar ahora</button>
+            </div>
+
+            <div class="g4">
+              <div class="card pad kpi risk">
+                <div class="lbl">Vencido</div>
+                <div class="v money">7</div>
+                <div class="h"><span class="amt-d">$35</span> por cobrar</div>
+              </div>
+              <div class="card pad kpi warnk">
+                <div class="lbl">Por vencer</div>
+                <div class="v money">4</div>
+                <div class="h">en los próximos 3 días</div>
+              </div>
+              <div class="card pad kpi">
+                <div class="lbl">Al día</div>
+                <div class="v money">31</div>
+                <div class="h">sin acción necesaria</div>
+              </div>
+              <div class="card pad kpi">
+                <div class="lbl">Cupo WhatsApp</div>
+                <div class="v money">258</div>
+                <div class="h">avisos disponibles</div>
+              </div>
+            </div>
+
+            <div class="g2">
+              <div class="card">
+                <div class="between pad" style="border-bottom:1px solid var(--line)">
+                  <h3 class="s">Urgentes</h3>
+                  <span class="muted" style="font-size:12.5px">Ordenado por días de atraso</span>
+                </div>
+                <div class="list">
+                  <div class="li"><span class="av">AP</span><div class="grow"><div class="n">Ana Pérez</div><div class="m">Netflix · 0424-555-0184</div></div><span class="late">Hace 6 días</span><span class="amt-d money">$5</span><button class="b b-p b-s">Avisar</button></div>
+                  <div class="li"><span class="av">LR</span><div class="grow"><div class="n">Luis Rojas</div><div class="m">Spotify · 0412-555-0021</div></div><span class="late">Hace 4 días</span><span class="amt-d money">$3</span><button class="b b-p b-s">Avisar</button></div>
+                  <div class="li"><span class="av">MC</span><div class="grow"><div class="n">María Castillo</div><div class="m">Disney+ · 0414-555-0099</div></div><span class="late">Hace 2 días</span><span class="amt-d money">$4</span><button class="b b-p b-s">Avisar</button></div>
+                  <div class="li"><span class="av">JG</span><div class="grow"><div class="n">José Gómez</div><div class="m">Netflix · 0426-555-0140</div></div><span class="late">Vence hoy</span><span class="amt-d money">$5</span><button class="b b-p b-s">Avisar</button></div>
+                </div>
+              </div>
+              <div class="stack">
+                <div class="card pad">
+                  <div class="lbl">Cobrado este mes</div>
+                  <div class="flex" style="margin-top:6px"><span style="font:600 26px/1 var(--fd)" class="money">$155</span><span class="badge neutral"><svg class="ic sm"><use href="#i-trend"/></svg>+12%</span></div>
+                  <p class="muted" style="font-size:12.5px;margin-top:6px">De $190 esperados. Faltan <b class="amt-d">$35</b>.</p>
+                </div>
+                <div class="card pad">
+                  <div class="between"><div class="lbl">Cuentas</div><span class="muted" style="font-size:12px">12 en total</span></div>
+                  <div class="list" style="margin-top:6px">
+                    <div class="li" style="padding:9px 0"><div class="grow"><div class="n" style="font-size:13px">netflix.familia3@…</div><div class="m">Credenciales cambiadas</div></div><span class="badge st-debe"><span class="dt"></span>Caída</span></div>
+                    <div class="li" style="padding:9px 0"><div class="grow"><div class="n" style="font-size:13px">spotify.duo@…</div><div class="m">5/5 cupos</div></div><span class="badge neutral">Llena</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SERVICIOS -->
+          <section data-screen="serv" class="stack" hidden>
+            <div class="between">
+              <div>
+                <h2 class="t">Servicios</h2>
+                <p class="sub">Busca cuentas, gestiona personas y envía credenciales.</p>
+              </div>
+              <button class="b b-p"><svg class="ic sm"><use href="#i-plus"/></svg>Agregar cuenta</button>
+            </div>
+            <div><div class="tabs"><button>Catálogo</button><button class="on">Cuentas</button></div></div>
+
+            <div class="card pad">
+              <div class="fgrid">
+                <div class="field"><span class="lbl">Servicio</span><div class="inp val">Netflix</div></div>
+                <div class="field"><span class="lbl">Correo</span><div class="inp"><svg class="ic sm"><use href="#i-mail"/></svg>Correo de la cuenta</div></div>
+                <div class="field"><span class="lbl">Teléfono</span><div class="inp"><svg class="ic sm"><use href="#i-phone"/></svg>Ej. 0424… o 57…</div></div>
+                <div class="field"><span class="lbl">Persona</span><div class="inp"><svg class="ic sm"><use href="#i-user"/></svg>Nombre de la persona</div></div>
+                <div class="field"><span class="lbl">Vence entre</span><div class="inp"><svg class="ic sm"><use href="#i-cal"/></svg>Cualquier fecha</div></div>
+                <div class="field"><span class="lbl">Estado y cupos</span>
+                  <div class="pills">
+                    <span class="pill on"><span class="dt d"></span>Vencido</span>
+                    <span class="pill"><span class="dt w"></span>Por vencer</span>
+                    <span class="pill"><span class="dt o"></span>Activo</span>
+                    <span class="pill">Cupo libre</span>
+                  </div>
+                </div>
+              </div>
+              <div class="chips">
+                <span class="xchip">Servicio: Netflix <i>×</i></span>
+                <span class="xchip">Vencido <i>×</i></span>
+                <span class="b b-s">Limpiar filtros</span>
+                <span class="b b-s right">Ver todos los registros</span>
+              </div>
+            </div>
+
+            <p class="muted" style="font-size:12px">1 servicio · 2 cuentas · 9 personas</p>
+
+            <div class="card pad">
+              <div class="acc-top">
+                <div>
+                  <div class="flex" style="margin-bottom:6px">
+                    <span class="badge svc">Netflix · $5 (Bs 4.697,79)</span>
+                    <span class="badge neutral">6/25 cupos · 19 libres</span>
+                  </div>
+                  <div class="flex"><span class="email">cuenta1.netflix@prueba.test</span><span class="b sq" style="width:28px;height:28px"><svg class="ic sm"><use href="#i-copy"/></svg></span></div>
+                  <div class="pw">clave: <b>Netflix#2026</b></div>
+                </div>
+                <div class="flex">
+                  <button class="b b-s">Editar cuenta</button>
+                  <button class="b b-p b-s"><svg class="ic sm"><use href="#i-plus"/></svg>Agregar persona</button>
+                </div>
+              </div>
+              <p class="muted" style="font-size:12px;margin-top:14px">Personas · 6 en total · <b style="color:var(--danger)">2 vencidas</b> · 4 al día</p>
+              <div class="tbl">
+                <div class="thead"><span>Teléfono</span><span>Nombre</span><span>Vence</span><span>Estado</span><span></span></div>
+                <div class="row debe"><span class="phone">4245550184</span><span class="hide-m">Ana Pérez</span><span class="hide-m" data-ring="debe" data-d="-6"></span><span class="hide-m"><span class="badge st-debe"><span class="dt"></span>Vencido</span></span><span class="acts"><button class="b sq b-dg" title="Renovar"><svg class="ic sm"><use href="#i-refresh"/></svg></button><button class="b sq"><svg class="ic sm"><use href="#i-pen"/></svg></button><button class="b sq b-dg"><svg class="ic sm"><use href="#i-trash"/></svg></button></span></div>
+                <div class="row debe"><span class="phone">4265550140</span><span class="hide-m">José Gómez</span><span class="hide-m" data-ring="debe" data-d="0"></span><span class="hide-m"><span class="badge st-debe"><span class="dt"></span>Vencido</span></span><span class="acts"><button class="b sq b-dg" title="Renovar"><svg class="ic sm"><use href="#i-refresh"/></svg></button><button class="b sq"><svg class="ic sm"><use href="#i-pen"/></svg></button><button class="b sq b-dg"><svg class="ic sm"><use href="#i-trash"/></svg></button></span></div>
+                <div class="row"><span class="phone">4263000148</span><span class="hide-m">Felipe Ortega</span><span class="hide-m" data-ring="pronto" data-d="1"></span><span class="hide-m"><span class="badge st-pronto"><span class="dt"></span>Por vencer</span></span><span class="acts"><button class="b sq"><svg class="ic sm"><use href="#i-pen"/></svg></button><button class="b sq b-dg"><svg class="ic sm"><use href="#i-trash"/></svg></button></span></div>
+                <div class="row"><span class="phone">4123000037</span><span class="hide-m">Natalia Salazar</span><span class="hide-m" data-ring="ok" data-d="6"></span><span class="hide-m"><span class="badge st-ok"><span class="dt"></span>Activo</span></span><span class="acts"><button class="b sq"><svg class="ic sm"><use href="#i-pen"/></svg></button><button class="b sq b-dg"><svg class="ic sm"><use href="#i-trash"/></svg></button></span></div>
+                <div class="row"><span class="phone">4263000222</span><span class="hide-m">Rafael Silva</span><span class="hide-m" data-ring="ok" data-d="20"></span><span class="hide-m"><span class="badge st-ok"><span class="dt"></span>Activo</span></span><span class="acts"><button class="b sq"><svg class="ic sm"><use href="#i-pen"/></svg></button><button class="b sq b-dg"><svg class="ic sm"><use href="#i-trash"/></svg></button></span></div>
+              </div>
+              <div class="acc-foot">
+                <span class="pend"><svg class="ic sm"><use href="#i-alert"/></svg>2 personas sin avisar</span>
+                <button class="b b-p"><svg class="ic sm"><use href="#i-send"/></svg>Enviar notificaciones</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- DEUDORES -->
+          <section data-screen="deu" class="stack" hidden>
+            <div class="between">
+              <div>
+                <h2 class="t">Deudores</h2>
+                <p class="sub">Modo Simple · personas que te deben y cuándo vencen.</p>
+              </div>
+              <button class="b b-p"><svg class="ic sm"><use href="#i-plus"/></svg>Agregar deudor</button>
+            </div>
+            <div class="g4">
+              <div class="card pad kpi risk"><div class="lbl">Total vencido</div><div class="v money">$240</div><div class="h">5 personas</div></div>
+              <div class="card pad kpi warnk"><div class="lbl">Por vencer</div><div class="v money">$90</div><div class="h">3 personas</div></div>
+              <div class="card pad kpi"><div class="lbl">Al día</div><div class="v money">$610</div><div class="h">14 personas</div></div>
+              <div class="card pad kpi"><div class="lbl">Recuperado</div><div class="v money">$320</div><div class="h">este mes</div></div>
+            </div>
+            <div class="card pad">
+              <div class="flex">
+                <div class="inp" style="flex:1;min-width:200px"><svg class="ic sm"><use href="#i-search"/></svg>Buscar por nombre o teléfono</div>
+                <span class="pill on"><span class="dt d"></span>Vencido</span>
+                <span class="pill"><span class="dt w"></span>Por vencer</span>
+                <span class="pill"><span class="dt o"></span>Al día</span>
+              </div>
+              <div class="tbl dtbl">
+                <div class="thead"><span>Nombre</span><span>Teléfono</span><span>Monto</span><span>Estado</span><span></span></div>
+                <div class="row debe"><span><b>Carlos Méndez</b><br><span class="late">Hace 12 días</span></span><span class="phone hide-m">4145550111</span><span class="amt-d money hide-m">$80</span><span class="hide-m"><span class="badge st-debe"><span class="dt"></span>Vencido</span></span><span class="acts"><button class="b b-p b-s">Avisar</button></span></div>
+                <div class="row debe"><span><b>Paola Ruiz</b><br><span class="late">Hace 5 días</span></span><span class="phone hide-m">4245550133</span><span class="amt-d money hide-m">$60</span><span class="hide-m"><span class="badge st-debe"><span class="dt"></span>Vencido</span></span><span class="acts"><button class="b b-p b-s">Avisar</button></span></div>
+                <div class="row debe"><span><b>Andrés León</b><br><span class="late">Hace 1 día</span></span><span class="phone hide-m">4125550190</span><span class="amt-d money hide-m">$100</span><span class="hide-m"><span class="badge st-debe"><span class="dt"></span>Vencido</span></span><span class="acts"><button class="b b-p b-s">Avisar</button></span></div>
+                <div class="row"><span><b>Sofía Vargas</b><br><span class="muted" style="font-size:12px">Vence en 2 días</span></span><span class="phone hide-m">4165550177</span><span class="money hide-m">$45</span><span class="hide-m"><span class="badge st-pronto"><span class="dt"></span>Por vencer</span></span><span class="acts"><button class="b b-s">Recordar</button></span></div>
+                <div class="row"><span><b>Diego Paredes</b><br><span class="muted" style="font-size:12px">Vence en 18 días</span></span><span class="phone hide-m">4265550155</span><span class="money hide-m">$30</span><span class="hide-m"><span class="badge st-ok"><span class="dt"></span>Al día</span></span><span class="acts"><button class="b sq"><svg class="ic sm"><use href="#i-pen"/></svg></button></span></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- AVISOS -->
+          <section data-screen="avi" class="stack" hidden>
+            <div>
+              <h2 class="t">Avisos</h2>
+              <p class="sub">Mensajes de cobro listos para enviar por WhatsApp.</p>
+            </div>
+            <div class="g2">
+              <div class="card">
+                <div class="between pad" style="border-bottom:1px solid var(--line)">
+                  <h3 class="s">Pendientes de enviar</h3>
+                  <button class="b b-p b-s"><svg class="ic sm"><use href="#i-send"/></svg>Enviar todos (4)</button>
+                </div>
+                <div class="list">
+                  <div class="li"><span class="av">AP</span><div class="grow"><div class="n">Ana Pérez</div><div class="m">Netflix · <span class="late">vencido hace 6 días</span></div></div><span class="amt-d money">$5</span><button class="b b-s">Enviar</button></div>
+                  <div class="li"><span class="av">LR</span><div class="grow"><div class="n">Luis Rojas</div><div class="m">Spotify · <span class="late">vencido hace 4 días</span></div></div><span class="amt-d money">$3</span><button class="b b-s">Enviar</button></div>
+                  <div class="li"><span class="av">JG</span><div class="grow"><div class="n">José Gómez</div><div class="m">Netflix · <span class="late">vence hoy</span></div></div><span class="amt-d money">$5</span><button class="b b-s">Enviar</button></div>
+                  <div class="li"><span class="av">FO</span><div class="grow"><div class="n">Felipe Ortega</div><div class="m">Netflix · vence mañana</div></div><span class="money">$5</span><button class="b b-s">Enviar</button></div>
+                </div>
+              </div>
+              <div class="stack">
+                <div class="card pad">
+                  <div class="lbl">Vista previa</div>
+                  <div class="msg" style="margin-top:8px">Hola Ana 👋, tu pago de <b>Netflix</b> por <b>$5 (Bs 4.697,79)</b> venció el 22/12. ¿Me confirmas cuando lo hagas? ¡Gracias!
+                    <div class="meta">Se envía desde tu WhatsApp conectado</div>
+                  </div>
+                </div>
+                <div class="card pad">
+                  <div class="between"><div class="lbl">Cupo de WhatsApp</div><span class="muted" style="font-size:12px">42 / 300</span></div>
+                  <div class="qbar"><i style="width:14%"></i></div>
+                  <p class="muted" style="font-size:12px;margin-top:8px">Se reinicia el 1 de enero.</p>
+                </div>
+                <div class="note"><svg class="ic sm"><use href="#i-bell"/></svg>Enviados hoy: 9 · Respondieron: 3</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- CUENTA -->
+          <section data-screen="cue" class="stack" hidden>
+            <div>
+              <h2 class="t">Cuenta</h2>
+              <p class="sub">Plan, tasa de cambio y conexión de WhatsApp.</p>
+            </div>
+            <div class="g2">
+              <div class="stack">
+                <div class="card pad">
+                  <div class="between"><h3 class="s">Tasa USD → Bs</h3><span class="badge neutral">Actualizada hoy 9:00</span></div>
+                  <div class="stack" style="gap:8px;margin-top:12px">
+                    <div class="opt on"><span class="radio"></span><div class="grow"><b>Dólar BCV</b><small>Bs 939,56</small></div></div>
+                    <div class="opt"><span class="radio"></span><div class="grow"><b>Euro BCV</b><small>Bs 1.021,30</small></div></div>
+                    <div class="opt"><span class="radio"></span><div class="grow"><b>Binance (USDT)</b><small>Bs 1.104,80</small></div></div>
+                    <div class="opt"><span class="radio"></span><div class="grow"><b>Personalizada</b><small>Pon tu propia tasa</small></div></div>
+                  </div>
+                </div>
+                <div class="card pad">
+                  <h3 class="s">Datos del comercio</h3>
+                  <div class="fgrid" style="margin-top:12px">
+                    <div class="field"><span class="lbl">Nombre</span><div class="inp val">Streaming Kanit</div></div>
+                    <div class="field"><span class="lbl">Correo</span><div class="inp val">kanit@correo.com</div></div>
+                  </div>
+                  <div class="flex" style="margin-top:14px;justify-content:flex-end"><button class="b">Cancelar</button><button class="b b-p">Guardar</button></div>
+                </div>
+              </div>
+              <div class="stack">
+                <div class="card pad">
+                  <div class="lbl">Plan actual</div>
+                  <div style="font:600 22px/1.2 var(--fd);margin-top:6px">Servicios</div>
+                  <p class="muted" style="font-size:12.5px;margin-top:4px">$15/mes · 300 avisos WhatsApp</p>
+                  <p style="font-size:12.5px;margin-top:10px">Membresía activa hasta <b>15/01/2027</b></p>
+                </div>
+                <div class="card pad">
+                  <div class="between"><div class="lbl">WhatsApp</div><span class="conn"><i></i>Conectado</span></div>
+                  <p style="font-size:13px;margin-top:8px">+58 424 555 0000</p>
+                  <button class="b b-s" style="margin-top:10px">Reconectar</button>
+                </div>
+                <div class="card pad" style="border-color:var(--dline)">
+                  <div class="lbl" style="color:var(--danger)">Zona de riesgo</div>
+                  <p class="muted" style="font-size:12.5px;margin-top:6px">Borrar el comercio elimina todas las cuentas y personas.</p>
+                  <button class="b b-dg b-s" style="margin-top:10px"><svg class="ic sm"><use href="#i-trash"/></svg>Eliminar comercio</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <nav class="bnav" id="bnav">
+          <button data-s="dash" class="on"><svg class="ic"><use href="#i-dash"/></svg>Inicio</button>
+          <button data-s="serv"><svg class="ic"><use href="#i-key"/></svg>Servicios<span class="cnt">7</span></button>
+          <button data-s="deu"><svg class="ic"><use href="#i-users"/></svg>Deudores<span class="cnt">5</span></button>
+          <button data-s="avi"><svg class="ic"><use href="#i-msg"/></svg>Avisos</button>
+          <button data-s="cue"><svg class="ic"><use href="#i-bell"/></svg>Cuenta</button>
+        </nav>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/*
+  Cada paleta define modo claro y oscuro. Reglas comunes:
+  - primary (botones) y navegación: neutros, nunca rojos.
+  - danger: el único color saturado de la interfaz.
+  - ok (al día): apagado, para que no compita.
+*/
+const P = [
+  { id: "grafito", name: "Grafito", rec: true,
+    note: "Grises neutros y botones tinta. El rojo es lo único con color.",
+    light: { bg:"#f6f6f5", side:"#f6f6f5", card:"#ffffff", surface:"#f0f0ee", input:"#ffffff", fg:"#18181b", muted:"#6b6b73", line:"rgba(24,24,27,.10)", primary:"#18181b", pfg:"#fafafa", brand:"#d92d20", navOn:"rgba(24,24,27,.07)", asoft:"rgba(24,24,27,.05)", danger:"#d92d20", dfg:"#fff", dsoft:"rgba(217,45,32,.08)", dline:"rgba(217,45,32,.28)", dcard:"rgba(217,45,32,.035)", warn:"#a86a12", wsoft:"rgba(168,106,18,.11)", ok:"#5b7565", osoft:"rgba(91,117,101,.11)" },
+    dark:  { bg:"#111113", side:"#111113", card:"#18181b", surface:"#212125", input:"#1c1c1f", fg:"#f4f4f5", muted:"#a1a1aa", line:"rgba(244,244,245,.09)", primary:"#f4f4f5", pfg:"#18181b", brand:"#f97066", navOn:"rgba(244,244,245,.08)", asoft:"rgba(244,244,245,.05)", danger:"#f97066", dfg:"#1a0605", dsoft:"rgba(249,112,102,.12)", dline:"rgba(249,112,102,.35)", dcard:"rgba(249,112,102,.05)", warn:"#e0b25a", wsoft:"rgba(224,178,90,.12)", ok:"#8fb09c", osoft:"rgba(143,176,156,.11)" } },
+
+  { id: "navy", name: "Navy sobrio",
+    note: "Conserva el navy y crema de Salda, pero sin coral.",
+    light: { bg:"#f5f1e8", side:"#f5f1e8", card:"#fffdf8", surface:"#ede7da", input:"#fffdf8", fg:"#14213d", muted:"#5c6578", line:"rgba(20,33,61,.11)", primary:"#14213d", pfg:"#f5f1e8", brand:"#c8322a", navOn:"rgba(20,33,61,.08)", asoft:"rgba(20,33,61,.05)", danger:"#c8322a", dfg:"#fff", dsoft:"rgba(200,50,42,.09)", dline:"rgba(200,50,42,.30)", dcard:"rgba(200,50,42,.04)", warn:"#a8670f", wsoft:"rgba(168,103,15,.12)", ok:"#4f7468", osoft:"rgba(79,116,104,.12)" },
+    dark:  { bg:"#0b1322", side:"#0b1322", card:"#121d33", surface:"#18243d", input:"#0f1a2e", fg:"#efe9dc", muted:"#9ea7b8", line:"rgba(239,233,220,.10)", primary:"#efe9dc", pfg:"#14213d", brand:"#ff7a6e", navOn:"rgba(239,233,220,.08)", asoft:"rgba(239,233,220,.05)", danger:"#ff7a6e", dfg:"#1d0806", dsoft:"rgba(255,122,110,.13)", dline:"rgba(255,122,110,.36)", dcard:"rgba(255,122,110,.05)", warn:"#e6b45e", wsoft:"rgba(230,180,94,.12)", ok:"#8db5a6", osoft:"rgba(141,181,166,.11)" } },
+
+  { id: "pizarra", name: "Pizarra",
+    note: "Gris azulado frío, muy corporativo y tranquilo.",
+    light: { bg:"#f4f6f8", side:"#eef1f4", card:"#ffffff", surface:"#eef1f4", input:"#ffffff", fg:"#1e293b", muted:"#64748b", line:"rgba(30,41,59,.10)", primary:"#334155", pfg:"#f8fafc", brand:"#dc2626", navOn:"rgba(51,65,85,.09)", asoft:"rgba(51,65,85,.05)", danger:"#dc2626", dfg:"#fff", dsoft:"rgba(220,38,38,.08)", dline:"rgba(220,38,38,.28)", dcard:"rgba(220,38,38,.035)", warn:"#b45309", wsoft:"rgba(180,83,9,.10)", ok:"#4d7c6f", osoft:"rgba(77,124,111,.10)" },
+    dark:  { bg:"#0f141b", side:"#0c1117", card:"#161d27", surface:"#1d2531", input:"#131a23", fg:"#e2e8f0", muted:"#94a3b8", line:"rgba(226,232,240,.09)", primary:"#cbd5e1", pfg:"#0f172a", brand:"#f87171", navOn:"rgba(226,232,240,.08)", asoft:"rgba(226,232,240,.05)", danger:"#f87171", dfg:"#1c0505", dsoft:"rgba(248,113,113,.12)", dline:"rgba(248,113,113,.35)", dcard:"rgba(248,113,113,.05)", warn:"#fbbf24", wsoft:"rgba(251,191,36,.11)", ok:"#86b3a5", osoft:"rgba(134,179,165,.10)" } },
+
+  { id: "marfil", name: "Marfil y carbón",
+    note: "Fondo cálido marfil con texto carbón. Elegante, tipo papel.",
+    light: { bg:"#f8f5ef", side:"#f3efe6", card:"#fffdf9", surface:"#f0ebe1", input:"#fffdf9", fg:"#26231f", muted:"#77706a", line:"rgba(38,35,31,.11)", primary:"#26231f", pfg:"#f8f5ef", brand:"#b42318", navOn:"rgba(38,35,31,.07)", asoft:"rgba(38,35,31,.05)", danger:"#b42318", dfg:"#fff", dsoft:"rgba(180,35,24,.08)", dline:"rgba(180,35,24,.28)", dcard:"rgba(180,35,24,.035)", warn:"#9a6412", wsoft:"rgba(154,100,18,.11)", ok:"#5e7461", osoft:"rgba(94,116,97,.11)" },
+    dark:  { bg:"#151311", side:"#121110", card:"#1d1a17", surface:"#26221e", input:"#1a1815", fg:"#f1ece4", muted:"#a9a197", line:"rgba(241,236,228,.09)", primary:"#f1ece4", pfg:"#26231f", brand:"#f2786b", navOn:"rgba(241,236,228,.08)", asoft:"rgba(241,236,228,.05)", danger:"#f2786b", dfg:"#1d0805", dsoft:"rgba(242,120,107,.12)", dline:"rgba(242,120,107,.34)", dcard:"rgba(242,120,107,.05)", warn:"#ddb066", wsoft:"rgba(221,176,102,.12)", ok:"#9fb59f", osoft:"rgba(159,181,159,.11)" } },
+
+  { id: "carbon", name: "Carbón minimal",
+    note: "Blanco y negro puros, estilo herramienta profesional.",
+    fd: "Inter, system-ui, sans-serif", ff: "Inter, system-ui, sans-serif",
+    light: { bg:"#ffffff", side:"#fafafa", card:"#ffffff", surface:"#f5f5f5", input:"#ffffff", fg:"#0a0a0a", muted:"#737373", line:"#e5e5e5", primary:"#0a0a0a", pfg:"#ffffff", brand:"#0a0a0a", navOn:"#f0f0f0", asoft:"#f5f5f5", danger:"#e5484d", dfg:"#fff", dsoft:"rgba(229,72,77,.08)", dline:"rgba(229,72,77,.30)", dcard:"rgba(229,72,77,.03)", warn:"#b26b00", wsoft:"rgba(178,107,0,.09)", ok:"#5f6f64", osoft:"rgba(95,111,100,.09)" },
+    dark:  { bg:"#0a0a0a", side:"#0a0a0a", card:"#111111", surface:"#1a1a1a", input:"#111111", fg:"#ededed", muted:"#8f8f8f", line:"#262626", primary:"#ededed", pfg:"#0a0a0a", brand:"#ededed", navOn:"#1c1c1c", asoft:"#161616", danger:"#ff6369", dfg:"#1a0405", dsoft:"rgba(255,99,105,.12)", dline:"rgba(255,99,105,.35)", dcard:"rgba(255,99,105,.045)", warn:"#f1a10d", wsoft:"rgba(241,161,13,.11)", ok:"#8fa596", osoft:"rgba(143,165,150,.10)" } },
+
+  { id: "piedra", name: "Piedra",
+    note: "Gris topo cálido. Sobrio, cercano, nada llamativo.",
+    light: { bg:"#f5f3f0", side:"#efece8", card:"#ffffff", surface:"#eeebe6", input:"#ffffff", fg:"#292524", muted:"#78716c", line:"rgba(41,37,36,.10)", primary:"#44403c", pfg:"#fafaf9", brand:"#c2410c", navOn:"rgba(68,64,60,.08)", asoft:"rgba(68,64,60,.05)", danger:"#c62828", dfg:"#fff", dsoft:"rgba(198,40,40,.08)", dline:"rgba(198,40,40,.28)", dcard:"rgba(198,40,40,.035)", warn:"#a16207", wsoft:"rgba(161,98,7,.11)", ok:"#607562", osoft:"rgba(96,117,98,.11)" },
+    dark:  { bg:"#141210", side:"#110f0e", card:"#1c1917", surface:"#262220", input:"#191715", fg:"#f5f5f4", muted:"#a8a29e", line:"rgba(245,245,244,.09)", primary:"#e7e5e4", pfg:"#1c1917", brand:"#fb923c", navOn:"rgba(245,245,244,.08)", asoft:"rgba(245,245,244,.05)", danger:"#f47171", dfg:"#1c0505", dsoft:"rgba(244,113,113,.12)", dline:"rgba(244,113,113,.35)", dcard:"rgba(244,113,113,.05)", warn:"#e5b450", wsoft:"rgba(229,180,80,.12)", ok:"#9cb39f", osoft:"rgba(156,179,159,.10)" } },
+
+  { id: "acero", name: "Niebla acero",
+    note: "Azul acero muy apagado. Limpio y fresco sin distraer.",
+    light: { bg:"#f3f5f7", side:"#ebeff3", card:"#ffffff", surface:"#e9eef2", input:"#ffffff", fg:"#1b2a38", muted:"#5d6d7c", line:"rgba(27,42,56,.10)", primary:"#2c4a63", pfg:"#f3f7fa", brand:"#d23a2f", navOn:"rgba(44,74,99,.09)", asoft:"rgba(44,74,99,.05)", danger:"#d23a2f", dfg:"#fff", dsoft:"rgba(210,58,47,.08)", dline:"rgba(210,58,47,.28)", dcard:"rgba(210,58,47,.035)", warn:"#a5670d", wsoft:"rgba(165,103,13,.11)", ok:"#4f7770", osoft:"rgba(79,119,112,.10)" },
+    dark:  { bg:"#0d1319", side:"#0b1015", card:"#141c24", surface:"#1b2530", input:"#111920", fg:"#e3eaf0", muted:"#93a3b2", line:"rgba(227,234,240,.09)", primary:"#b9cddd", pfg:"#0d1a26", brand:"#ff7b70", navOn:"rgba(185,205,221,.09)", asoft:"rgba(185,205,221,.05)", danger:"#ff7b70", dfg:"#1d0705", dsoft:"rgba(255,123,112,.12)", dline:"rgba(255,123,112,.35)", dcard:"rgba(255,123,112,.05)", warn:"#e8b75c", wsoft:"rgba(232,183,92,.11)", ok:"#8bb5ad", osoft:"rgba(139,181,173,.10)" } },
+
+  { id: "salvia", name: "Salvia gris",
+    note: "Neutro con un leve tono verde. Calma, transmite orden.",
+    light: { bg:"#f3f4f1", side:"#ecede8", card:"#ffffff", surface:"#ebece6", input:"#ffffff", fg:"#1f2a24", muted:"#66716a", line:"rgba(31,42,36,.10)", primary:"#2f3d35", pfg:"#f4f6f3", brand:"#cc3a2e", navOn:"rgba(47,61,53,.08)", asoft:"rgba(47,61,53,.05)", danger:"#cc3a2e", dfg:"#fff", dsoft:"rgba(204,58,46,.08)", dline:"rgba(204,58,46,.28)", dcard:"rgba(204,58,46,.035)", warn:"#9f6610", wsoft:"rgba(159,102,16,.11)", ok:"#5e7a68", osoft:"rgba(94,122,104,.11)" },
+    dark:  { bg:"#10130f", side:"#0e110d", card:"#171b16", surface:"#20251f", input:"#141813", fg:"#e9ede6", muted:"#9ca69d", line:"rgba(233,237,230,.09)", primary:"#d5ddd4", pfg:"#1a211c", brand:"#f47a6c", navOn:"rgba(233,237,230,.08)", asoft:"rgba(233,237,230,.05)", danger:"#f47a6c", dfg:"#1d0805", dsoft:"rgba(244,122,108,.12)", dline:"rgba(244,122,108,.35)", dcard:"rgba(244,122,108,.05)", warn:"#dcb062", wsoft:"rgba(220,176,98,.12)", ok:"#9ab9a4", osoft:"rgba(154,185,164,.10)" } },
+
+  { id: "tinta", name: "Tinta y oro",
+    note: "Tinta profunda con detalle dorado discreto. Premium.",
+    light: { bg:"#f7f6f2", side:"#f1efe9", card:"#ffffff", surface:"#efede6", input:"#ffffff", fg:"#1a1d29", muted:"#6a6d7a", line:"rgba(26,29,41,.10)", primary:"#1a1d29", pfg:"#f7f6f2", brand:"#a67c2e", navOn:"rgba(26,29,41,.07)", asoft:"rgba(26,29,41,.05)", danger:"#cf2e2e", dfg:"#fff", dsoft:"rgba(207,46,46,.08)", dline:"rgba(207,46,46,.28)", dcard:"rgba(207,46,46,.035)", warn:"#9a6a10", wsoft:"rgba(154,106,16,.11)", ok:"#5c7466", osoft:"rgba(92,116,102,.11)" },
+    dark:  { bg:"#0e0f15", side:"#0c0d12", card:"#15161f", surface:"#1d1f2a", input:"#12131b", fg:"#ecebe6", muted:"#9c9daa", line:"rgba(236,235,230,.09)", primary:"#e6d3a8", pfg:"#1a1d29", brand:"#d4b06a", navOn:"rgba(230,211,168,.09)", asoft:"rgba(236,235,230,.05)", danger:"#f6726a", dfg:"#1d0706", dsoft:"rgba(246,114,106,.12)", dline:"rgba(246,114,106,.35)", dcard:"rgba(246,114,106,.05)", warn:"#e3b65e", wsoft:"rgba(227,182,94,.11)", ok:"#94b2a0", osoft:"rgba(148,178,160,.10)" } },
+
+  { id: "actual", name: "Actual (referencia)", ref: true,
+    note: "La paleta de hoy, para comparar: coral compite con el rojo.",
+    light: { bg:"#f4ede0", side:"#f4ede0", card:"#fffaf3", surface:"#ebe3d4", input:"#f4ede0", fg:"#14213d", muted:"#5c6578", line:"rgba(20,33,61,.10)", primary:"#ff6b5b", pfg:"#2a0f0c", brand:"#ff6b5b", navOn:"rgba(255,107,91,.16)", asoft:"rgba(255,107,91,.10)", danger:"#e04545", dfg:"#fff", dsoft:"rgba(224,69,69,.12)", dline:"rgba(224,69,69,.30)", dcard:"rgba(224,69,69,.04)", warn:"#d97706", wsoft:"rgba(217,119,6,.14)", ok:"#0f8f7f", osoft:"rgba(15,143,127,.14)" },
+    dark:  { bg:"#0c1424", side:"#0c1424", card:"#14213d", surface:"#101a2e", input:"#101a2e", fg:"#f4ede0", muted:"#a8b0c0", line:"rgba(244,237,224,.10)", primary:"#ff6b5b", pfg:"#2a0f0c", brand:"#ff6b5b", navOn:"rgba(255,107,91,.16)", asoft:"rgba(255,107,91,.10)", danger:"#ff8a7a", dfg:"#2a0f0c", dsoft:"rgba(255,138,122,.14)", dline:"rgba(255,138,122,.35)", dcard:"rgba(255,138,122,.05)", warn:"#fbbf24", wsoft:"rgba(251,191,36,.14)", ok:"#2dd4bf", osoft:"rgba(45,212,191,.14)" } },
+];
+
+const app = document.getElementById("app");
+const palBox = document.getElementById("palettes");
+const info = document.getElementById("info");
+const state = {
+  pal: localStorage.getItem("lab-pal") || "grafito",
+  mode: localStorage.getItem("lab-mode") || "light",
+  screen: localStorage.getItem("lab-screen") || "dash",
+};
+if (!P.some((p) => p.id === state.pal)) state.pal = "grafito";
+
+function renderPalettes() {
+  palBox.innerHTML = P.map((p) => {
+    const c = p[state.mode];
+    const tag = p.rec ? '<em>Recomendada</em>' : p.ref ? '<em class="ref">Hoy</em>' : "";
+    return `<button class="pal ${p.id === state.pal ? "on" : ""}" data-pal="${p.id}">
+      <b>${p.name}${tag}</b>
+      <small>${p.note}</small>
+      <span class="sw"><i style="background:${c.bg}"></i><i style="background:${c.card}"></i><i style="background:${c.surface}"></i><i style="background:${c.primary}"></i><i style="background:${c.fg}"></i><i class="red" style="background:${c.danger}"></i></span>
+    </button>`;
+  }).join("");
+}
+
+function apply() {
+  const p = P.find((x) => x.id === state.pal);
+  const c = p[state.mode];
+  const dark = state.mode === "dark";
+  const vars = {
+    ...c,
+    ff: p.ff || '"Source Sans 3", system-ui, sans-serif',
+    fd: p.fd || 'Fraunces, Georgia, serif',
+    r: "16px",
+    shadow: dark ? "none" : "0 1px 2px rgba(0,0,0,.04)",
+  };
+  for (const [k, v] of Object.entries(vars)) app.style.setProperty(`--${k}`, v);
+  info.innerHTML = `
+    <span>Paleta: <b>${p.name}</b></span>
+    <span>Botones: <b>${c.primary}</b></span>
+    <span>Rojo de pérdidas: <b style="color:${c.danger}">${c.danger}</b></span>
+    <span>Al día: <b>${c.ok}</b> (apagado a propósito)</span>`;
+  renderRings();
+  renderPalettes();
+}
+
+function renderRings() {
+  const css = getComputedStyle(app);
+  const col = { debe: css.getPropertyValue("--danger"), pronto: css.getPropertyValue("--warn"), ok: css.getPropertyValue("--ok") };
+  const track = css.getPropertyValue("--surface");
+  document.querySelectorAll("[data-ring]").forEach((el) => {
+    const st = el.dataset.ring;
+    const d = Number(el.dataset.d);
+    const frac = st === "debe" ? 1 : Math.max(0.06, Math.min(1, d / 30));
+    const C = 2 * Math.PI * 15;
+    const label = d < 0 ? `${d}d` : d === 0 ? "hoy" : `${d}d`;
+    el.innerHTML = `<span class="ring"><svg width="38" height="38"><circle cx="19" cy="19" r="15" stroke="${track}" stroke-width="4" fill="none"/><circle cx="19" cy="19" r="15" stroke="${col[st]}" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="${C * frac} ${C}"/></svg><span style="color:${st === "debe" ? col.debe : "inherit"}">${label}</span></span>`;
+  });
+}
+
+function show(screen) {
+  state.screen = screen;
+  localStorage.setItem("lab-screen", screen);
+  document.querySelectorAll("[data-screen]").forEach((s) => (s.hidden = s.dataset.screen !== screen));
+  document.querySelectorAll("#nav button, #bnav button").forEach((b) => b.classList.toggle("on", b.dataset.s === screen));
+  app.querySelector(".scroll").scrollTop = 0;
+}
+
+palBox.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pal]");
+  if (!b) return;
+  state.pal = b.dataset.pal;
+  localStorage.setItem("lab-pal", state.pal);
+  apply();
+});
+document.getElementById("mode").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-mode]");
+  if (!b) return;
+  state.mode = b.dataset.mode;
+  localStorage.setItem("lab-mode", state.mode);
+  document.querySelectorAll("#mode button").forEach((x) => x.classList.toggle("on", x === b));
+  apply();
+});
+document.getElementById("width").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-w]");
+  if (!b) return;
+  document.getElementById("frame").style.setProperty("--fw", b.dataset.w);
+  document.querySelectorAll("#width button").forEach((x) => x.classList.toggle("on", x === b));
+});
+document.querySelectorAll("#nav, #bnav").forEach((n) =>
+  n.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-s]");
+    if (b) show(b.dataset.s);
+  }),
+);
+
+document.querySelectorAll("#mode button").forEach((x) => x.classList.toggle("on", x.dataset.mode === state.mode));
+apply();
+show(state.screen);
+</script>
+</body>
+</html>

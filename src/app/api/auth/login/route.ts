@@ -44,7 +44,9 @@ export async function POST(request: Request) {
           error: gate.error,
           code: gate.code,
           supportUrl: getSupportWaMeUrl(
-            `Hola Salda, soy ${business.email}. Necesito ayuda con mi cuenta (${gate.code}).`,
+            gate.code === "trial_ended" || gate.code === "expired"
+              ? `Hola Salda, soy ${business.name} (${business.email}). Quiero activar mi plan.`
+              : `Hola Salda, soy ${business.email}. Necesito ayuda con mi cuenta (${gate.code}).`,
           ),
         },
         { status: 403 },

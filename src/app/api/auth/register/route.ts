@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { hashPassword } from "@/lib/auth";
+import { createSession, hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { isPlanId } from "@/lib/plans";
+import { addMembershipDays } from "@/lib/membership";
+import { isPlanId, TRIAL_DAYS } from "@/lib/plans";
 import { validatePassword } from "@/lib/password-policy";
 import { assertRateLimit, clientKey, recordFailedAttempt } from "@/lib/rate-limit";
-import { getSupportWaMeUrl } from "@/lib/support";
 
 export async function POST(request: Request) {
   try {
@@ -50,22 +50,31 @@ export async function POST(request: Request) {
       );
     }
 
+    // Mes gratis: entra activo de inmediato; al terminar, el admin carga los días pagados.
+    const now = new Date();
+    const trialEndsAt = addMembershipDays(now, TRIAL_DAYS);
     const business = await prisma.business.create({
       data: {
         name,
         email,
         passwordHash: await hashPassword(password),
         plan: planId,
-        status: "pending",
+        status: "active",
+        activatedAt: now,
+        membershipExpiresAt: trialEndsAt,
+        trialEndsAt,
       },
+    });
+
+    await createSession({
+      businessId: business.id,
+      email: business.email,
+      plan: business.plan,
     });
 
     return NextResponse.json({
       ok: true,
-      pending: true,
-      supportUrl: getSupportWaMeUrl(
-        `Hola Salda, me registré como ${business.name} (${business.email}), plan ${planId}. Ya pagué / quiero activar.`,
-      ),
+      trialEndsAt: trialEndsAt.toISOString(),
       business: {
         id: business.id,
         name: business.name,

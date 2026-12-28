@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { MembershipBanner } from "@/components/app/membership-banner";
 import { PageTransition } from "@/components/app/page-transition";
 import { QuotaBadge } from "@/components/app/quota-badge";
 import { WorkspaceProvider, useWorkspace } from "@/components/app/workspace-provider";
@@ -38,7 +39,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
             href="/"
             className="font-display text-xl font-semibold transition-opacity duration-300 hover:opacity-80"
           >
-            Salda<span className="text-accent">.</span>
+            Salda<span className="text-danger">.</span>
           </Link>
           <div className="mt-4">
             <QuotaBadge />
@@ -96,7 +97,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-between gap-3 border-b border-card-border px-4 py-3 md:hidden">
             <Link href="/" className="font-display text-lg font-semibold">
-              Salda<span className="text-accent">.</span>
+              Salda<span className="text-danger">.</span>
             </Link>
             <div className="flex items-center gap-2">
               <QuotaBadge />
@@ -105,6 +106,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </header>
 
           <main className="flex-1 px-4 py-6 sm:px-6">
+            <MembershipBanner />
             <PageTransition>{children}</PageTransition>
           </main>
 

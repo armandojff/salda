@@ -29,10 +29,9 @@ export async function PATCH(request: Request, ctx: Ctx) {
   const now = new Date();
 
   if (body.action === "activate" || body.action === "extend") {
+    // Los días pagados se suman al final de lo vigente (incluido el mes gratis).
     const base =
-      body.action === "extend" &&
-      existing.membershipExpiresAt &&
-      existing.membershipExpiresAt > now
+      existing.membershipExpiresAt && existing.membershipExpiresAt > now
         ? existing.membershipExpiresAt
         : now;
 

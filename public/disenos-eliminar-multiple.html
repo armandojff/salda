@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Salda · Eliminar varios clientes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f6f5; --fg: #18181b; --muted: #6b6b73; --card: #fff;
+      --border: rgba(24,24,27,.1); --surface: #f0f0ee;
+      --accent: #18181b; --accent-fg: #fafafa; --soft: rgba(24,24,27,.06);
+      --success: #5b7565; --warning: #a86a12; --danger: #d92d20;
+      --shadow: 0 18px 50px -30px rgba(24,24,27,.35);
+      --body: "Source Sans 3", system-ui, sans-serif;
+      --display: "Outfit", system-ui, sans-serif;
+    }
+    body.dark {
+      --bg: #111113; --fg: #f4f4f5; --muted: #a1a1aa; --card: #18181b;
+      --border: rgba(244,244,245,.09); --surface: #1f1f23;
+      --accent: #f4f4f5; --accent-fg: #18181b; --soft: rgba(244,244,245,.07);
+      --success: #8fb09c; --warning: #e0b25a; --danger: #f97066;
+      --shadow: 0 18px 50px -30px rgba(0,0,0,.8);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--body); background: var(--bg); color: var(--fg); line-height: 1.45; transition: background .2s, color .2s; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 18px 100px; }
+    .top { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+    h1 { font-family: var(--display); font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 6px; letter-spacing: -.02em; }
+    h1 .dot { color: var(--danger); }
+    .lead { color: var(--muted); max-width: 70ch; margin: 0 0 18px; }
+    .switches { display: flex; gap: 8px; }
+    .sw { border: 1px solid var(--border); background: var(--card); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; }
+    .sw.on { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+    .toc a { text-decoration: none; color: var(--fg); border: 1px solid var(--border); background: var(--card); padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .toc a.rec { border-color: var(--fg); }
+
+    .design { margin-bottom: 60px; scroll-margin-top: 16px; }
+    .num { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .num b { color: var(--danger); }
+    .design h2 { font-family: var(--display); font-size: 1.35rem; margin: 4px 0 6px; }
+    .why { color: var(--muted); margin: 0 0 8px; max-width: 74ch; font-size: 14.5px; }
+    .how { margin: 0 0 12px; padding-left: 18px; color: var(--muted); font-size: 14px; max-width: 74ch; }
+    .how li { margin: 2px 0; }
+    .how b { color: var(--fg); }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .tags span { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface); color: var(--muted); }
+    .tags .good { color: var(--success); }
+    .tags .bad { color: var(--danger); }
+    .tags .pick { background: var(--accent); color: var(--accent-fg); }
+
+    .frame { position: relative; border: 1px solid var(--border); border-radius: 22px; background: var(--card); box-shadow: var(--shadow); overflow: clip; margin: 0 auto; transition: max-width .25s; }
+    body.mobile .frame { max-width: 400px; }
+    .chrome { display: flex; gap: 7px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .chrome i { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
+    .chrome span { margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .chrome .reset { margin-left: auto; border: 1px solid var(--border); background: var(--card); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600; color: var(--muted); }
+    .screen { padding: 16px; background: var(--bg); min-height: 420px; container-type: inline-size; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); margin-bottom: 12px; }
+    .toolbar .lbl { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 600; background: var(--bg); }
+    .pill.on { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+    .sd { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .sd.debe { background: var(--danger); } .sd.pronto { background: var(--warning); } .sd.ok { background: var(--success); }
+    .grow { flex: 1; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .btn.ink { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+    .btn.danger { background: var(--danger); color: #fff; border-color: transparent; }
+    .btn.danger-o { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+    .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    .acc { border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 12px 14px; margin-bottom: 10px; }
+    .acc-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .acc-h .svc { font-family: var(--display); font-weight: 600; font-size: 15px; }
+    .acc-h .mail { color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .acc-h .seats { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface); color: var(--muted); }
+    .rows { list-style: none; margin: 10px 0 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .row { display: grid; grid-template-columns: auto 1.1fr 1fr 1.2fr auto auto; gap: 12px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--border); font-size: 13.5px; transition: background .12s; }
+    .row:first-child { border-top: 0; }
+    .row.selectable { cursor: pointer; }
+    .row.selectable:hover { background: var(--soft); }
+    .row.checked { background: color-mix(in srgb, var(--danger) 7%, transparent); }
+    .row .ph { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .row .nm { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row .due { font-size: 12.5px; color: var(--muted); }
+    .row .due.debe { color: var(--danger); font-weight: 600; }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .badge.debe { background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger); }
+    .badge.pronto { background: color-mix(in srgb, var(--warning) 15%, transparent); color: var(--warning); }
+    .badge.ok { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+    .acts { display: flex; gap: 6px; }
+    .ib { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 13px; }
+    .ib.del { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 30%, transparent); }
+    .ib.ren { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+    .cb { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--muted); display: grid; place-items: center; flex: none; background: var(--card); transition: all .12s; }
+    .cb.on { background: var(--fg); border-color: var(--fg); }
+    .cb.on::after { content: ""; width: 9px; height: 5px; border-left: 2px solid var(--bg); border-bottom: 2px solid var(--bg); transform: rotate(-45deg) translate(1px, -1px); }
+    .cb.mixed { background: var(--fg); border-color: var(--fg); }
+    .cb.mixed::after { content: ""; width: 8px; height: 2px; background: var(--bg); }
+    .spacer { width: 0; }
+
+    @container (max-width: 560px) {
+      .row { grid-template-columns: auto 1fr auto; row-gap: 4px; }
+      .row .nm { grid-column: 2 / 3; grid-row: 2; }
+      .row .due { grid-column: 2 / 3; grid-row: 3; }
+      .row .st { grid-column: 3; grid-row: 1; justify-self: end; }
+      .row .acts { grid-column: 3; grid-row: 2 / 4; justify-self: end; align-self: end; }
+      .row .lead-cell { grid-row: 1 / 4; align-self: start; padding-top: 2px; }
+    }
+
+    .acc-foot { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .notice { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--fg); }
+    .notice b { color: var(--warning); }
+
+    .fbar { position: sticky; bottom: 14px; z-index: 5; margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px 10px 16px; border-radius: 16px; background: var(--accent); color: var(--accent-fg); box-shadow: 0 16px 40px -18px rgba(0,0,0,.55); animation: up .18s ease-out; }
+    .fbar .count { font-weight: 700; font-size: 14px; }
+    .fbar .sub { font-size: 12px; opacity: .7; }
+    .fbar .btn { background: transparent; color: var(--accent-fg); border-color: color-mix(in srgb, var(--accent-fg) 25%, transparent); }
+    .fbar .btn.danger { background: var(--danger); color: #fff; border-color: transparent; }
+    @keyframes up { from { transform: translateY(10px); opacity: 0; } }
+
+    .overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(10,10,12,.45); backdrop-filter: blur(2px); animation: fade .15s; }
+    @keyframes fade { from { opacity: 0; } }
+    .modal { width: min(460px, 100%); max-height: calc(100% - 20px); overflow: auto; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 18px; box-shadow: var(--shadow); }
+    .modal h3 { font-family: var(--display); margin: 0 0 6px; font-size: 1.15rem; }
+    .modal p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    .modal .grp { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+    .modal .grp-h { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; font-size: 13.5px; }
+    .modal .grp-h span { color: var(--danger); }
+    .modal .grp-l { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .modal .warn { font-size: 12.5px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--warning) 12%, transparent); margin: 10px 0 14px; }
+    .modal .foot { display: flex; justify-content: flex-end; gap: 8px; }
+    .modal .seg { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface); margin-bottom: 12px; }
+    .modal .seg button { flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 6px 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .modal .seg button.on { background: var(--card); color: var(--fg); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+    .pick { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-top: 1px solid var(--border); cursor: pointer; font-size: 13px; }
+    .pick:first-of-type { border-top: 0; }
+    .pick .grow { min-width: 0; }
+    .pick .d { color: var(--danger); font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+    .stepper { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    .dots { display: flex; gap: 5px; }
+    .dots i { width: 22px; height: 4px; border-radius: 4px; background: var(--surface); }
+    .dots i.done { background: var(--success); }
+    .dots i.cur { background: var(--fg); }
+    .dots i.skip { background: var(--warning); }
+    .steps3 { margin: 0 0 12px; padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+    .steps3 li { margin: 3px 0; }
+    .steps3 b { color: var(--fg); }
+    .fld { display: grid; gap: 5px; margin-bottom: 10px; }
+    .fld span { font-size: 12px; font-weight: 700; }
+    .inp { width: 100%; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--fg); padding: 10px 12px; font: inherit; font-size: 14px; outline: none; }
+    .inp:focus { border-color: var(--fg); }
+    .err { color: var(--danger); font-size: 12.5px; margin: -4px 0 10px; }
+    .who { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+    .who-h { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .who-l { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: var(--surface); }
+    .chip.sent { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+    .chip.sending { outline: 1.5px dashed var(--muted); }
+    .who-n { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .quota { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .quota b { color: var(--fg); }
+    .big-ok { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); margin-bottom: 10px; }
+    .res { font-size: 13.5px; padding: 8px 0; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 10px; }
+    .res span:last-child { color: var(--muted); text-align: right; }
+    .res .warnc { color: var(--warning); font-weight: 600; }
+    .modal .foot.split { justify-content: space-between; flex-wrap: wrap; }
+
+    .toast { position: sticky; bottom: 14px; margin-top: 12px; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 13.5px; animation: up .18s ease-out; }
+    .empty { text-align: center; padding: 30px 12px; border: 1px dashed var(--border); border-radius: 16px; color: var(--muted); background: var(--card); }
+    .compare { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .compare th, .compare td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+    .compare th { background: var(--surface); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-top: 0; }
+  </style>
+</head>
+<body class="dark">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Eliminar varios clientes<span class="dot">.</span></h1>
+        <p class="lead">Tres formas de borrar a varias personas de Servicios de un solo golpe. Todo es interactivo: marca, filtra, elimina y prueba los avisos de "cambiar clave". Cada pantalla tiene su botón para restaurar los datos.</p>
+      </div>
+      <div class="switches">
+        <button class="sw on" id="tgTheme">Modo oscuro</button>
+        <button class="sw" id="tgMobile">Vista teléfono</button>
+      </div>
+    </div>
+    <nav class="toc">
+      <a href="#a" class="rec">A · Modo Seleccionar + barra flotante (recomendado)</a>
+      <a href="#b">B · Selección dentro de cada cuenta</a>
+      <a href="#c">C · Limpieza de vencidos</a>
+      <a href="#cmp">Comparación</a>
+    </nav>
+
+    <section class="design" id="a">
+      <div class="num"><b>A</b> · Recomendado</div>
+      <h2>Modo Seleccionar + barra flotante</h2>
+      <p class="why">Un botón "Seleccionar" arriba activa casillas en todas las personas. Abajo aparece una barra con el conteo y el botón rojo. Funciona con los filtros de estado: filtras "Vencido" y eliges "Seleccionar visibles". Al eliminar, Salda te guía cuenta por cuenta para cambiar la clave y enviarla a quienes siguen.</p>
+      <ul class="how">
+        <li>Prueba: activa <b>Vencido</b>, luego <b>Seleccionar</b> → <b>Seleccionar visibles</b> → <b>Eliminar</b>.</li>
+        <li>Después elige <b>Cambiar claves ahora</b>: escribe una clave nueva en cada cuenta y mira el envío a los vigentes. Prueba también <b>Omitir esta cuenta</b> o <b>Más tarde</b>: queda el aviso "Cambia la clave" en esa cuenta.</li>
+        <li>La clave solo se envía a quienes están <b>al día o por vencer</b>; a los que deben no. Cada envío usa un aviso del cupo WhatsApp.</li>
+      </ul>
+      <div class="tags"><span class="pick">Mi elección</span><span class="good">Sirve entre varias cuentas</span><span class="good">Respeta los filtros</span><span class="good">Borrar + cambiar clave + avisar en un solo recorrido</span><span class="bad">Un paso extra para entrar al modo</span></div>
+      <div class="frame" id="vA"></div>
+    </section>
+
+    <section class="design" id="b">
+      <div class="num"><b>B</b></div>
+      <h2>Selección dentro de cada cuenta</h2>
+      <p class="why">Cada cuenta tiene su propio "Seleccionar". Las acciones aparecen al pie de esa misma cuenta. Más acotado: nunca borras de dos cuentas a la vez.</p>
+      <ul class="how">
+        <li>Prueba: en Netflix toca <b>Seleccionar</b> → <b>Solo vencidos</b> → <b>Eliminar</b>.</li>
+      </ul>
+      <div class="tags"><span class="good">Muy claro qué cuenta tocas</span><span class="good">Ideal para vaciar una cuenta</span><span class="bad">Para limpiar 5 cuentas lo repites 5 veces</span><span class="bad">No aprovecha los filtros</span></div>
+      <div class="frame" id="vB"></div>
+    </section>
+
+    <section class="design" id="c">
+      <div class="num"><b>C</b></div>
+      <h2>Limpieza de vencidos</h2>
+      <p class="why">Un botón "Limpiar vencidos" abre una ventana con todos los que deben, agrupados por cuenta y ya marcados. Eliges desde cuántos días de atraso y desmarcas a quien quieras conservar.</p>
+      <ul class="how">
+        <li>Prueba: toca <b>Limpiar vencidos</b>, cambia a <b>+15 días</b> y elimina.</li>
+      </ul>
+      <div class="tags"><span class="good">El caso más común en 2 toques</span><span class="good">No cambia la tabla</span><span class="bad">Solo sirve para vencidos</span><span class="bad">Para borrar a alguien al día sigue siendo uno por uno</span></div>
+      <div class="frame" id="vC"></div>
+    </section>
+
+    <section class="design" id="cmp">
+      <div class="num">Resumen</div>
+      <h2>Comparación</h2>
+      <table class="compare">
+        <tr><th></th><th>A · Seleccionar</th><th>B · Por cuenta</th><th>C · Limpieza</th></tr>
+        <tr><td>Borrar de varias cuentas</td><td>Sí</td><td>No</td><td>Sí (solo vencidos)</td></tr>
+        <tr><td>Borrar personas al día</td><td>Sí</td><td>Sí</td><td>No</td></tr>
+        <tr><td>Usa los filtros actuales</td><td>Sí</td><td>No</td><td>Tiene su propio filtro de días</td></tr>
+        <tr><td>Riesgo de borrar sin querer</td><td>Bajo (modo aparte + confirmación)</td><td>Bajo</td><td>Medio (viene todo marcado)</td></tr>
+        <tr><td>Combinable</td><td colspan="3">A + el atajo de C ("Solo vencidos") ya está incluido en A, así que A cubre casi todo.</td></tr>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const BASE = [
+      { id: "a1", service: "Netflix", email: "cuenta3.netflix@prueba.test", pass: "Netflix2024*", seats: 5, members: [
+        { id: "m1", phone: "58 412 555 0101", name: "María Rivas", days: 18 },
+        { id: "m2", phone: "58 414 555 0102", name: "Carlos Díaz", days: 6 },
+        { id: "m3", phone: "58 424 555 0103", name: "Ana Pérez", days: -2 },
+        { id: "m4", phone: "58 416 555 0104", name: "José León", days: -14 },
+        { id: "m5", phone: "58 412 555 0105", name: "Luisa Mora", days: 34 },
+      ]},
+      { id: "a2", service: "Spotify", email: "cuenta1.spotify@prueba.test", pass: "Spoti#881", seats: 6, members: [
+        { id: "m6", phone: "58 414 555 0201", name: "Pedro Gil", days: 9 },
+        { id: "m7", phone: "58 412 555 0202", name: "Rosa Toro", days: -20 },
+        { id: "m8", phone: "58 426 555 0203", name: "Iván Sosa", days: 2 },
+        { id: "m9", phone: "58 424 555 0204", name: "Elena Paz", days: -4 },
+      ]},
+      { id: "a3", service: "Disney+", email: "cuenta2.disney@prueba.test", pass: "Mickey.2025", seats: 4, members: [
+        { id: "m10", phone: "58 416 555 0301", name: "Diego Ruiz", days: -25 },
+        { id: "m11", phone: "58 412 555 0302", name: "Sofía Lara", days: 41 },
+        { id: "m12", phone: "58 414 555 0303", name: "Hugo Vera", days: -9 },
+      ]},
+    ];
+    const clone = () => JSON.parse(JSON.stringify(BASE));
+    const status = (m) => (m.days > 0 ? "debe" : m.days >= -5 ? "pronto" : "ok");
+    const LABEL = { debe: "Vencido", pronto: "Por vencer", ok: "Al día" };
+    const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+    const due = (m) => {
+      const st = status(m);
+      if (st === "debe") return `Vencido hace ${plural(m.days, "día", "días")}`;
+      if (st === "pronto") return m.days === 0 ? "Vence hoy" : `Vence en ${plural(-m.days, "día", "días")}`;
+      return `Al día · ${plural(-m.days, "día", "días")}`;
+    };
+    const cb = (state) => `<span class="cb ${state || ""}"></span>`;
+
+    function chrome(label) {
+      return `<div class="chrome"><i></i><i></i><i></i><span>${label}</span><button class="reset" data-act="reset">Restaurar datos</button></div>`;
+    }
+    function row(accId, m, { selecting, checked }) {
+      const st = status(m);
+      const lead = selecting ? `<span class="lead-cell">${cb(checked ? "on" : "")}</span>` : `<span class="spacer lead-cell"></span>`;
+      const acts = selecting ? `<span class="acts"></span>` : `<span class="acts">
+          ${st === "debe" ? `<button class="ib ren" title="Renovar">↻</button>` : ""}
+          <button class="ib" title="Editar">✎</button>
+          <button class="ib del" title="Eliminar" data-act="one" data-acc="${accId}" data-id="${m.id}">🗑</button>
+        </span>`;
+      return `<li class="row ${selecting ? "selectable" : ""} ${checked ? "checked" : ""}" ${selecting ? `data-act="toggle" data-acc="${accId}" data-id="${m.id}"` : ""}>
+        ${lead}
+        <span class="ph">${m.phone}</span>
+        <span class="nm">${m.name}</span>
+        <span class="due ${st}">${due(m)}</span>
+        <span class="st"><span class="badge ${st}">${LABEL[st]}</span></span>
+        ${acts}
+      </li>`;
+    }
+    function noticeHTML(n) {
+      return `<div class="notice">🔑 <span><b>Cambia la clave</b> · eliminaste ${plural(n.count, "persona", "personas")} de esta cuenta</span><button class="btn ghost" data-act="dismiss" data-acc="${n.acc}">Ya la cambié</button></div>`;
+    }
+    function summaryModal(data, sel, { title, confirm }) {
+      const groups = data.map((a) => ({ a, ms: a.members.filter((m) => sel.has(m.id)) })).filter((g) => g.ms.length);
+      const total = groups.reduce((s, g) => s + g.ms.length, 0);
+      return `<div class="overlay" data-act="close-bg"><div class="modal">
+        <h3>${title || `Eliminar ${plural(total, "persona", "personas")}`}</h3>
+        <p>Se quitarán de sus cuentas y no se puede deshacer.</p>
+        ${groups.map((g) => `<div class="grp"><div class="grp-h">${g.a.service} · ${g.a.email.split("@")[0]}<span>${g.ms.length}</span></div><div class="grp-l">${g.ms.map((m) => m.name).join(", ")}</div></div>`).join("")}
+        <div class="warn">🔑 Después te recordamos cambiar la clave de ${plural(groups.length, "cuenta", "cuentas")}, para que quienes salieron no sigan entrando.</div>
+        <div class="foot"><button class="btn" data-act="close">Cancelar</button><button class="btn danger" data-act="${confirm || "confirm"}">Eliminar ${total}</button></div>
+      </div></div>`;
+    }
+    function applyDelete(s, sel) {
+      let total = 0;
+      for (const a of s.data) {
+        const before = a.members.length;
+        a.members = a.members.filter((m) => !sel.has(m.id));
+        const removed = before - a.members.length;
+        if (removed) {
+          total += removed;
+          const ex = s.notices.find((n) => n.acc === a.id);
+          if (ex) ex.count += removed; else s.notices.push({ acc: a.id, count: removed });
+        }
+      }
+      return total;
+    }
+    function singleDelete(s, accId, id) {
+      const a = s.data.find((x) => x.id === accId);
+      const m = a && a.members.find((x) => x.id === id);
+      if (m && confirm(`¿Eliminar a ${m.name}?`)) {
+        applyDelete(s, new Set([id]));
+        return true;
+      }
+      return false;
+    }
+
+    /* ---------- A · Modo Seleccionar + barra flotante ---------- */
+    function variantA(root) {
+      let s;
+      const init = () => (s = { data: clone(), filters: new Set(), selecting: false, sel: new Set(), modal: false, notices: [], toast: "", wiz: null, wa: { used: 37, limit: 250 }, scroll: false });
+      init();
+      const vigentes = (a) => a.members.filter((m) => status(m) !== "debe");
+      const startWizard = (accs, removed) => {
+        s.wiz = { accs, i: removed ? -1 : 0, removed, pass: "", err: "", sending: null, results: [] };
+        s.scroll = true;
+      };
+      function nextStep() {
+        const w = s.wiz;
+        w.i += 1; w.pass = ""; w.err = ""; w.sending = null;
+        if (w.i >= w.accs.length) w.i = "done";
+        s.scroll = true;
+        render();
+      }
+      function wizardHTML() {
+        const w = s.wiz;
+        const left = s.wa.limit - s.wa.used;
+        if (w.i === -1) {
+          const total = w.accs.reduce((t, id) => t + vigentes(s.data.find((a) => a.id === id)).length, 0);
+          return `<div class="overlay"><div class="modal">
+            <div class="big-ok">✓</div>
+            <h3>Eliminaste ${plural(w.removed, "persona", "personas")}</h3>
+            <p>Quienes sacaste todavía conocen la clave de ${w.accs.length === 1 ? "esta cuenta" : `estas ${w.accs.length} cuentas`}. Cámbiala ahora y Salda le envía la nueva a ${plural(total, "persona que sigue", "personas que siguen")} pagando.</p>
+            ${w.accs.map((id) => { const a = s.data.find((x) => x.id === id); return `<div class="res"><span>${a.service} · ${a.email.split("@")[0]}</span><span>${plural(vigentes(a).length, "vigente", "vigentes")}</span></div>`; }).join("")}
+            <div class="foot split" style="margin-top:14px"><button class="btn" data-act="wiz-later">Más tarde</button><button class="btn ink" data-act="wiz-start">Cambiar claves ahora →</button></div>
+          </div></div>`;
+        }
+        if (w.i === "done") {
+          const sent = w.results.reduce((t, r) => t + (r.sent || 0), 0);
+          const changed = w.results.filter((r) => !r.skipped).length;
+          return `<div class="overlay"><div class="modal">
+            <div class="big-ok">✓</div>
+            <h3>Listo</h3>
+            <p>${plural(changed, "clave actualizada", "claves actualizadas")} · ${plural(sent, "persona recibió", "personas recibieron")} la nueva${sent ? ` (usó ${plural(sent, "aviso", "avisos")})` : ""}.</p>
+            ${w.results.map((r) => { const a = s.data.find((x) => x.id === r.acc); return `<div class="res"><span>${a.service} · ${a.email.split("@")[0]}</span>${r.skipped ? `<span class="warnc">Pendiente · queda el aviso</span>` : `<span>${r.sent ? `Enviada a ${r.sent}` : "Guardada, sin envíos"}</span>`}</div>`; }).join("")}
+            <div class="quota" style="margin-top:10px">Cupo WhatsApp: te quedan <b>${left}</b> de ${s.wa.limit}.</div>
+            <div class="foot"><button class="btn ink" data-act="wiz-close">Cerrar</button></div>
+          </div></div>`;
+        }
+        const a = s.data.find((x) => x.id === w.accs[w.i]);
+        const vig = vigentes(a);
+        const debe = a.members.length - vig.length;
+        const dots = w.accs.map((id, k) => {
+          const r = w.results.find((x) => x.acc === id);
+          return `<i class="${r ? (r.skipped ? "skip" : "done") : k === w.i ? "cur" : ""}"></i>`;
+        }).join("");
+        const sending = w.sending;
+        const chips = vig.map((m) => {
+          const st = sending ? (sending.done.includes(m.id) ? "sent" : sending.cur === m.id ? "sending" : "") : "";
+          return `<span class="chip ${st}">${st === "sent" ? "✓" : `<span class="sd ${status(m)}"></span>`} ${m.name}</span>`;
+        }).join("");
+        const busy = Boolean(sending);
+        return `<div class="overlay"><div class="modal">
+          <div class="stepper"><span>Cambiar claves · ${w.i + 1} de ${w.accs.length}</span><span class="dots">${dots}</span></div>
+          <h3>${a.service} · ${a.email}</h3>
+          <ol class="steps3">
+            <li>Entra a <b>${a.service}</b> y cambia la clave de esta cuenta.</li>
+            <li>Escribe aquí la clave nueva.</li>
+            <li>Salda se la envía por WhatsApp a quienes siguen.</li>
+          </ol>
+          <label class="fld"><span>Clave nueva</span><input class="inp" data-wiz-pass value="${w.pass.replace(/"/g, "&quot;")}" placeholder="Clave actual: ${a.pass}" ${busy ? "disabled" : ""} autocomplete="off" /></label>
+          ${w.err ? `<div class="err">${w.err}</div>` : ""}
+          <div class="who">
+            <div class="who-h">${vig.length ? `Recibirán la clave nueva (${vig.length})` : "Nadie vigente en esta cuenta"}</div>
+            ${vig.length ? `<div class="who-l">${chips}</div>` : `<div class="who-n">Solo se guarda la clave; no se envía nada.</div>`}
+            ${debe ? `<div class="who-n">No se envía a ${plural(debe, "persona que debe", "personas que deben")}.</div>` : ""}
+          </div>
+          ${vig.length ? `<div class="quota">Usa <b>${plural(vig.length, "aviso", "avisos")}</b> · te quedan ${left} de ${s.wa.limit}.</div>` : ""}
+          <div class="foot split">
+            <button class="btn ghost" data-act="wiz-later" ${busy ? "disabled" : ""}>Más tarde</button>
+            <span style="display:flex;gap:8px">
+              <button class="btn" data-act="wiz-skip" ${busy ? "disabled" : ""}>Omitir esta cuenta</button>
+              <button class="btn ink" data-act="wiz-save" ${busy ? "disabled" : ""}>${busy ? `Enviando ${sending.done.length}/${vig.length}…` : vig.length ? `Guardar y enviar a ${vig.length}` : "Guardar clave"}</button>
+            </span>
+          </div>
+        </div></div>`;
+      }
+      function saveStep() {
+        const w = s.wiz;
+        const a = s.data.find((x) => x.id === w.accs[w.i]);
+        const pass = w.pass.trim();
+        if (pass.length < 4) { w.err = "Escribe la clave nueva (mínimo 4 caracteres)."; render(); return; }
+        if (pass === a.pass) { w.err = "Es la misma clave de antes. Cámbiala primero en " + a.service + "."; render(); return; }
+        a.pass = pass;
+        const vig = vigentes(a);
+        const finish = () => {
+          w.results.push({ acc: a.id, sent: vig.length });
+          s.notices = s.notices.filter((n) => n.acc !== a.id);
+          setTimeout(nextStep, vig.length ? 500 : 0);
+        };
+        if (!vig.length) { finish(); return; }
+        w.sending = { done: [], cur: vig[0].id };
+        render();
+        let k = 0;
+        const tick = () => {
+          w.sending.done.push(vig[k].id);
+          s.wa.used += 1;
+          k += 1;
+          w.sending.cur = vig[k] ? vig[k].id : null;
+          render();
+          if (k < vig.length) setTimeout(tick, 380); else finish();
+        };
+        setTimeout(tick, 380);
+      }
+      const visible = () => s.data
+        .map((a) => ({ ...a, members: a.members.filter((m) => !s.filters.size || s.filters.has(status(m))) }))
+        .filter((a) => a.members.length || s.notices.some((n) => n.acc === a.id));
+      function render() {
+        const vis = visible();
+        const visIds = vis.flatMap((a) => a.members.map((m) => m.id));
+        const debeIds = vis.flatMap((a) => a.members.filter((m) => status(m) === "debe").map((m) => m.id));
+        const allVisSel = visIds.length && visIds.every((id) => s.sel.has(id));
+        const pills = ["debe", "pronto", "ok"].map((k) => `<button class="pill ${s.filters.has(k) ? "on" : ""}" data-act="filter" data-k="${k}"><span class="sd ${k}"></span>${LABEL[k]}</button>`).join("");
+        const right = s.selecting
+          ? `<button class="btn" data-act="sel-visible">${allVisSel ? "Quitar selección" : `Seleccionar visibles (${visIds.length})`}</button>
+             <button class="btn danger-o" data-act="sel-debe" ${debeIds.length ? "" : "disabled"}>Solo vencidos (${debeIds.length})</button>
+             <button class="btn ghost" data-act="cancel">Cancelar</button>`
+          : `<button class="btn ink" data-act="start">☑ Seleccionar</button>`;
+        const accs = vis.map((a) => {
+          const full = BASE.find((b) => b.id === a.id);
+          const ids = a.members.map((m) => m.id);
+          const n = ids.filter((id) => s.sel.has(id)).length;
+          const hState = n === 0 ? "" : n === ids.length ? "on" : "mixed";
+          const real = s.data.find((x) => x.id === a.id);
+          const notice = s.notices.find((x) => x.acc === a.id);
+          return `<div class="acc">
+            <div class="acc-h">
+              ${s.selecting ? `<button class="btn ghost" style="padding:0" data-act="toggle-acc" data-acc="${a.id}" title="Todos de esta cuenta">${cb(hState)}</button>` : ""}
+              <span class="svc">${a.service}</span><span class="mail">${a.email}</span>
+              <span class="seats">${real.members.length}/${full.seats}</span>
+              ${s.selecting && n ? `<span class="badge debe">${n} marcad${n === 1 ? "a" : "as"}</span>` : ""}
+            </div>
+            ${a.members.length ? `<ul class="rows">${a.members.map((m) => row(a.id, m, { selecting: s.selecting, checked: s.sel.has(m.id) })).join("")}</ul>` : `<div class="empty" style="margin-top:10px;padding:14px">Nadie con este filtro en esta cuenta.</div>`}
+            ${notice ? `<div class="acc-foot"><div class="notice">🔑 <span><b>Cambia la clave</b> · eliminaste ${plural(notice.count, "persona", "personas")} de esta cuenta</span><button class="btn" data-act="wiz-one" data-acc="${a.id}">Cambiar ahora</button></div></div>` : ""}
+          </div>`;
+        }).join("");
+        const nSel = s.sel.size;
+        const nAcc = s.data.filter((a) => a.members.some((m) => s.sel.has(m.id))).length;
+        const bar = s.selecting ? `<div class="fbar">
+            <div><div class="count">${nSel ? plural(nSel, "seleccionada", "seleccionadas") : "Toca a las personas para marcarlas"}</div>${nSel ? `<div class="sub">en ${plural(nAcc, "cuenta", "cuentas")}</div>` : ""}</div>
+            <span class="grow"></span>
+            <button class="btn" data-act="cancel">Cancelar</button>
+            <button class="btn danger" data-act="ask" ${nSel ? "" : "disabled"}>🗑 Eliminar${nSel ? ` ${nSel}` : ""}</button>
+          </div>` : s.toast ? `<div class="toast">✓ ${s.toast}<span class="grow"></span><button class="btn ghost" data-act="toast-x">Cerrar</button></div>` : "";
+        root.innerHTML = chrome("Servicios · variante A") + `<div class="screen">
+          <div class="toolbar"><span class="lbl">Estado</span>${pills}<span class="grow"></span>${right}</div>
+          ${accs || `<div class="empty">No hay personas con este filtro.</div>`}
+          ${bar}
+        </div>` + (s.modal ? summaryModal(s.data, s.sel, {}) : "") + (s.wiz ? wizardHTML() : "");
+        const inp = root.querySelector("[data-wiz-pass]");
+        if (inp && !inp.disabled) { inp.focus({ preventScroll: true }); inp.setSelectionRange(inp.value.length, inp.value.length); }
+        if (s.scroll) {
+          s.scroll = false;
+          root.querySelector(".modal")?.scrollIntoView({ block: "center", behavior: "smooth" });
+        }
+      }
+      root.addEventListener("input", (e) => {
+        if (e.target.matches("[data-wiz-pass]")) { s.wiz.pass = e.target.value; s.wiz.err = ""; }
+      });
+      root.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && e.target.matches("[data-wiz-pass]")) { e.preventDefault(); saveStep(); }
+      });
+      root.addEventListener("click", (e) => {
+        const t = e.target.closest("[data-act]");
+        if (!t || !root.contains(t)) return;
+        const act = t.dataset.act;
+        if (act === "close-bg" && e.target !== t) return;
+        if (act === "reset") init();
+        if (act === "filter") {
+          const k = t.dataset.k;
+          s.filters.has(k) ? s.filters.delete(k) : s.filters.add(k);
+          const vis = new Set(visible().flatMap((a) => a.members.map((m) => m.id)));
+          s.sel = new Set([...s.sel].filter((id) => vis.has(id)));
+        }
+        if (act === "start") { s.selecting = true; s.toast = ""; }
+        if (act === "cancel") { s.selecting = false; s.sel.clear(); }
+        if (act === "toggle") { const id = t.dataset.id; s.sel.has(id) ? s.sel.delete(id) : s.sel.add(id); }
+        if (act === "toggle-acc") {
+          const a = visible().find((x) => x.id === t.dataset.acc);
+          const ids = a.members.map((m) => m.id);
+          const all = ids.every((id) => s.sel.has(id));
+          ids.forEach((id) => (all ? s.sel.delete(id) : s.sel.add(id)));
+        }
+        if (act === "sel-visible") {
+          const ids = visible().flatMap((a) => a.members.map((m) => m.id));
+          const all = ids.every((id) => s.sel.has(id));
+          ids.forEach((id) => (all ? s.sel.delete(id) : s.sel.add(id)));
+        }
+        if (act === "sel-debe") { s.sel = new Set(visible().flatMap((a) => a.members.filter((m) => status(m) === "debe").map((m) => m.id))); }
+        if (act === "ask") { s.modal = true; s.scroll = true; }
+        if (act === "close" || act === "close-bg") s.modal = false;
+        if (act === "confirm") {
+          const affected = s.data.filter((a) => a.members.some((m) => s.sel.has(m.id))).map((a) => a.id);
+          const n = applyDelete(s, s.sel);
+          s.modal = false; s.selecting = false; s.sel.clear();
+          startWizard(affected, n);
+        }
+        if (act === "wiz-start") { s.wiz.i = 0; s.scroll = true; }
+        if (act === "wiz-save") { saveStep(); return; }
+        if (act === "wiz-skip") { s.wiz.results.push({ acc: s.wiz.accs[s.wiz.i], skipped: true }); nextStep(); return; }
+        if (act === "wiz-later") {
+          const pend = s.notices.length;
+          s.wiz = null;
+          s.toast = pend ? `Te dejamos el aviso "Cambia la clave" en ${plural(pend, "cuenta", "cuentas")}.` : "";
+        }
+        if (act === "wiz-close") {
+          const pend = s.notices.length;
+          s.wiz = null;
+          s.toast = pend ? `Queda pendiente cambiar la clave de ${plural(pend, "cuenta", "cuentas")}.` : "Claves actualizadas y enviadas.";
+        }
+        if (act === "wiz-one") startWizard([t.dataset.acc], 0);
+        if (act === "toast-x") s.toast = "";
+        if (act === "one") {
+          const acc = t.dataset.acc;
+          if (singleDelete(s, acc, t.dataset.id)) startWizard([acc], 1);
+        }
+        if (act === "dismiss") s.notices = s.notices.filter((n) => n.acc !== t.dataset.acc);
+        render();
+      });
+      render();
+    }
+
+    /* ---------- B · Selección dentro de cada cuenta ---------- */
+    function variantB(root) {
+      let s;
+      const init = () => (s = { data: clone(), selAcc: null, sel: new Set(), modal: false, notices: [] });
+      init();
+      function render() {
+        const accs = s.data.map((a) => {
+          const full = BASE.find((b) => b.id === a.id);
+          const on = s.selAcc === a.id;
+          const n = a.members.filter((m) => s.sel.has(m.id)).length;
+          const debe = a.members.filter((m) => status(m) === "debe").length;
+          const notice = s.notices.find((x) => x.acc === a.id);
+          const allSel = a.members.length && n === a.members.length;
+          const foot = on
+            ? `<div class="acc-foot">
+                <button class="btn" data-act="all" data-acc="${a.id}">${allSel ? "Quitar todos" : "Todos"}</button>
+                <button class="btn danger-o" data-act="debe" data-acc="${a.id}" ${debe ? "" : "disabled"}>Solo vencidos (${debe})</button>
+                <span class="grow"></span>
+                <button class="btn ghost" data-act="cancel">Cancelar</button>
+                <button class="btn danger" data-act="ask" ${n ? "" : "disabled"}>Eliminar ${n || ""}</button>
+              </div>`
+            : notice ? `<div class="acc-foot">${noticeHTML(notice)}</div>` : "";
+          return `<div class="acc" style="${s.selAcc && !on ? "opacity:.55" : ""}">
+            <div class="acc-h">
+              <span class="svc">${a.service}</span><span class="mail">${a.email}</span>
+              <span class="seats">${a.members.length}/${full.seats}</span>
+              <span class="grow"></span>
+              ${!on && a.members.length ? `<button class="btn" data-act="start" data-acc="${a.id}">☑ Seleccionar</button>` : ""}
+            </div>
+            ${a.members.length ? `<ul class="rows">${a.members.map((m) => row(a.id, m, { selecting: on, checked: s.sel.has(m.id) })).join("")}</ul>` : `<div class="empty" style="margin-top:10px">Cuenta vacía · 0/${full.seats}</div>`}
+            ${foot}
+          </div>`;
+        }).join("");
+        root.innerHTML = chrome("Servicios · variante B") + `<div class="screen">
+          <div class="toolbar"><span class="lbl">Estado</span>${["debe", "pronto", "ok"].map((k) => `<span class="pill"><span class="sd ${k}"></span>${LABEL[k]}</span>`).join("")}</div>
+          ${accs}
+        </div>` + (s.modal ? summaryModal(s.data, s.sel, {}) : "");
+      }
+      root.addEventListener("click", (e) => {
+        const t = e.target.closest("[data-act]");
+        if (!t || !root.contains(t)) return;
+        const act = t.dataset.act;
+        if (act === "close-bg" && e.target !== t) return;
+        const acc = s.data.find((a) => a.id === t.dataset.acc);
+        if (act === "reset") init();
+        if (act === "start") { s.selAcc = acc.id; s.sel.clear(); }
+        if (act === "cancel") { s.selAcc = null; s.sel.clear(); }
+        if (act === "toggle") { const id = t.dataset.id; s.sel.has(id) ? s.sel.delete(id) : s.sel.add(id); }
+        if (act === "all") { const all = acc.members.every((m) => s.sel.has(m.id)); s.sel = all ? new Set() : new Set(acc.members.map((m) => m.id)); }
+        if (act === "debe") s.sel = new Set(acc.members.filter((m) => status(m) === "debe").map((m) => m.id));
+        if (act === "ask") s.modal = true;
+        if (act === "close" || act === "close-bg") s.modal = false;
+        if (act === "confirm") { applyDelete(s, s.sel); s.modal = false; s.selAcc = null; s.sel.clear(); }
+        if (act === "one") singleDelete(s, t.dataset.acc, t.dataset.id);
+        if (act === "dismiss") s.notices = s.notices.filter((n) => n.acc !== t.dataset.acc);
+        render();
+      });
+      render();
+    }
+
+    /* ---------- C · Limpieza de vencidos ---------- */
+    function variantC(root) {
+      let s;
+      const init = () => (s = { data: clone(), open: false, min: 0, sel: new Set(), notices: [], toast: "" });
+      init();
+      const candidates = () => s.data.map((a) => ({ a, ms: a.members.filter((m) => status(m) === "debe" && m.days > s.min) })).filter((g) => g.ms.length);
+      const selectAllCandidates = () => (s.sel = new Set(candidates().flatMap((g) => g.ms.map((m) => m.id))));
+      function modal() {
+        const groups = candidates();
+        const n = s.sel.size;
+        return `<div class="overlay" data-act="close-bg"><div class="modal">
+          <h3>Limpiar vencidos</h3>
+          <p>Personas que no renovaron. Desmarca a quien quieras conservar.</p>
+          <div class="seg">${[[0, "Todos"], [7, "+7 días"], [15, "+15 días"], [30, "+30 días"]].map(([v, l]) => `<button class="${s.min === v ? "on" : ""}" data-act="min" data-v="${v}">${l}</button>`).join("")}</div>
+          ${groups.length ? groups.map((g) => `<div class="grp"><div class="grp-h">${g.a.service} · ${g.a.email.split("@")[0]}<span>${g.ms.filter((m) => s.sel.has(m.id)).length}/${g.ms.length}</span></div>
+            ${g.ms.map((m) => `<div class="pick" data-act="toggle" data-id="${m.id}">${cb(s.sel.has(m.id) ? "on" : "")}<span class="grow"><b>${m.name}</b> <span style="color:var(--muted)">${m.phone}</span></span><span class="d">hace ${plural(m.days, "día", "días")}</span></div>`).join("")}
+          </div>`).join("") : `<div class="empty">Nadie lleva tanto tiempo vencido.</div>`}
+          <div class="warn">🔑 Después te recordamos cambiar la clave de cada cuenta afectada.</div>
+          <div class="foot"><button class="btn" data-act="close">Cancelar</button><button class="btn danger" data-act="confirm" ${n ? "" : "disabled"}>Eliminar ${plural(n, "persona", "personas")}</button></div>
+        </div></div>`;
+      }
+      function render() {
+        const nDebe = s.data.reduce((t, a) => t + a.members.filter((m) => status(m) === "debe").length, 0);
+        const accs = s.data.map((a) => {
+          const full = BASE.find((b) => b.id === a.id);
+          const notice = s.notices.find((x) => x.acc === a.id);
+          return `<div class="acc">
+            <div class="acc-h"><span class="svc">${a.service}</span><span class="mail">${a.email}</span><span class="seats">${a.members.length}/${full.seats}</span></div>
+            ${a.members.length ? `<ul class="rows">${a.members.map((m) => row(a.id, m, { selecting: false })).join("")}</ul>` : `<div class="empty" style="margin-top:10px">Cuenta vacía · 0/${full.seats}</div>`}
+            ${notice ? `<div class="acc-foot">${noticeHTML(notice)}</div>` : ""}
+          </div>`;
+        }).join("");
+        root.innerHTML = chrome("Servicios · variante C") + `<div class="screen">
+          <div class="toolbar"><span class="lbl">Estado</span>${["debe", "pronto", "ok"].map((k) => `<span class="pill"><span class="sd ${k}"></span>${LABEL[k]}</span>`).join("")}<span class="grow"></span>
+            <button class="btn danger-o" data-act="open" ${nDebe ? "" : "disabled"}>🧹 Limpiar vencidos (${nDebe})</button></div>
+          ${accs}
+          ${s.toast ? `<div class="toast">✓ ${s.toast}<span class="grow"></span><button class="btn ghost" data-act="toast-x">Cerrar</button></div>` : ""}
+        </div>` + (s.open ? modal() : "");
+      }
+      root.addEventListener("click", (e) => {
+        const t = e.target.closest("[data-act]");
+        if (!t || !root.contains(t)) return;
+        const act = t.dataset.act;
+        if (act === "close-bg" && e.target !== t) return;
+        if (act === "reset") init();
+        if (act === "open") { s.open = true; s.min = 0; s.toast = ""; selectAllCandidates(); }
+        if (act === "min") { s.min = Number(t.dataset.v); selectAllCandidates(); }
+        if (act === "toggle") { const id = t.dataset.id; s.sel.has(id) ? s.sel.delete(id) : s.sel.add(id); }
+        if (act === "close" || act === "close-bg") s.open = false;
+        if (act === "confirm") { const n = applyDelete(s, s.sel); s.open = false; s.sel.clear(); s.toast = `Se eliminaron ${plural(n, "persona", "personas")}.`; }
+        if (act === "toast-x") s.toast = "";
+        if (act === "one") singleDelete(s, t.dataset.acc, t.dataset.id);
+        if (act === "dismiss") s.notices = s.notices.filter((n) => n.acc !== t.dataset.acc);
+        render();
+      });
+      render();
+    }
+
+    variantA(document.getElementById("vA"));
+    variantB(document.getElementById("vB"));
+    variantC(document.getElementById("vC"));
+
+    const tgTheme = document.getElementById("tgTheme");
+    tgTheme.onclick = () => {
+      const dark = document.body.classList.toggle("dark");
+      tgTheme.classList.toggle("on", dark);
+      tgTheme.textContent = dark ? "Modo oscuro" : "Modo claro";
+    };
+    const tgMobile = document.getElementById("tgMobile");
+    tgMobile.onclick = () => tgMobile.classList.toggle("on", document.body.classList.toggle("mobile"));
+  </script>
+</body>
+</html>

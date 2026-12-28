@@ -2,47 +2,50 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Paleta: Navy #14213D · Cream #F4EDE0 · Coral #FF6B5B */
+/*
+ * Paleta Grafito. Neutros para navegación y botones;
+ * el rojo (--danger) es el único color saturado: queda para deudas y alertas.
+ */
 :root {
-  --background: #f4ede0;
-  --foreground: #14213d;
-  --muted: #5c6578;
-  --card: #fffaf3;
-  --card-border: rgba(20, 33, 61, 0.1);
-  --surface: #ebe3d4;
-  --primary: #14213d;
-  --primary-fg: #f4ede0;
-  --accent: #ff6b5b;
-  --accent-fg: #2a0f0c;
-  --accent-soft: rgba(255, 107, 91, 0.16);
-  --success: #0f8f7f;
-  --warning: #d97706;
-  --danger: #e04545;
-  --ring: #ff6b5b;
-  --glow: rgba(255, 107, 91, 0.22);
-  --grid: rgba(20, 33, 61, 0.07);
-  --nav: rgba(244, 237, 224, 0.86);
+  --background: #f6f6f5;
+  --foreground: #18181b;
+  --muted: #6b6b73;
+  --card: #ffffff;
+  --card-border: rgba(24, 24, 27, 0.1);
+  --surface: #f0f0ee;
+  --primary: #18181b;
+  --primary-fg: #fafafa;
+  --accent: #18181b;
+  --accent-fg: #fafafa;
+  --accent-soft: rgba(24, 24, 27, 0.06);
+  --success: #5b7565;
+  --warning: #a86a12;
+  --danger: #d92d20;
+  --ring: #18181b;
+  --glow: rgba(24, 24, 27, 0.08);
+  --grid: rgba(24, 24, 27, 0.06);
+  --nav: rgba(246, 246, 245, 0.86);
 }
 
 .dark {
-  --background: #0c1424;
-  --foreground: #f4ede0;
-  --muted: #a8b0c0;
-  --card: #14213d;
-  --card-border: rgba(244, 237, 224, 0.1);
-  --surface: #101a2e;
-  --primary: #f4ede0;
-  --primary-fg: #14213d;
-  --accent: #ff6b5b;
-  --accent-fg: #2a0f0c;
-  --accent-soft: rgba(255, 107, 91, 0.16);
-  --success: #2dd4bf;
-  --warning: #fbbf24;
-  --danger: #ff8a7a;
-  --ring: #ff6b5b;
-  --glow: rgba(255, 107, 91, 0.2);
-  --grid: rgba(244, 237, 224, 0.05);
-  --nav: rgba(12, 20, 36, 0.82);
+  --background: #111113;
+  --foreground: #f4f4f5;
+  --muted: #a1a1aa;
+  --card: #18181b;
+  --card-border: rgba(244, 244, 245, 0.09);
+  --surface: #1f1f23;
+  --primary: #f4f4f5;
+  --primary-fg: #18181b;
+  --accent: #f4f4f5;
+  --accent-fg: #18181b;
+  --accent-soft: rgba(244, 244, 245, 0.07);
+  --success: #8fb09c;
+  --warning: #e0b25a;
+  --danger: #f97066;
+  --ring: #f4f4f5;
+  --glow: rgba(244, 244, 245, 0.06);
+  --grid: rgba(244, 244, 245, 0.04);
+  --nav: rgba(17, 17, 19, 0.84);
 }
 
 @theme inline {
@@ -105,15 +108,14 @@ body {
   background-color: var(--background);
   background-image:
     radial-gradient(ellipse 80% 55% at 12% -10%, var(--glow), transparent 55%),
-    radial-gradient(ellipse 60% 40% at 95% 8%, rgba(20, 33, 61, 0.18), transparent 50%),
+    radial-gradient(ellipse 60% 40% at 95% 8%, rgba(24, 24, 27, 0.05), transparent 50%),
     linear-gradient(to bottom, transparent, var(--background));
 }
 
 .dark .bg-mesh {
   background-image:
     radial-gradient(ellipse 70% 50% at 8% -5%, var(--glow), transparent 55%),
-    radial-gradient(ellipse 55% 40% at 100% 0%, rgba(20, 33, 61, 0.85), transparent 52%),
-    radial-gradient(ellipse 40% 30% at 50% 100%, rgba(255, 107, 91, 0.08), transparent 60%);
+    radial-gradient(ellipse 55% 40% at 100% 0%, rgba(244, 244, 245, 0.04), transparent 52%);
 }
 
 .bg-grid {

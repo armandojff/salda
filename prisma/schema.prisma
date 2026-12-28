@@ -45,6 +45,8 @@ model Business {
   plan                 Plan             @default(simple)
   status               MembershipStatus @default(pending)
   membershipExpiresAt  DateTime?
+  /// Fin del mes gratis. Mientras membershipExpiresAt no lo supere, el comercio está en prueba.
+  trialEndsAt          DateTime?
   activatedAt          DateTime?
   adminNotes           String?
   rateType             RateType         @default(usd_bcv)

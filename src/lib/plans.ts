@@ -1,5 +1,8 @@
 export type PlanId = "simple" | "streaming";
 
+/** Días de prueba gratis al registrarse (una sola vez por comercio). */
+export const TRIAL_DAYS = 30;
+
 export type Plan = {
   id: PlanId;
   name: string;

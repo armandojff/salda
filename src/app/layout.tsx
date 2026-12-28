@@ -18,7 +18,7 @@ const body = Source_Sans_3({
 export const metadata: Metadata = {
   title: "Salda — Cobra por WhatsApp, sin olvidos",
   description:
-    "Organiza a tus clientes, ve quién debe y avisa por WhatsApp. Membresía $5/mes para comercios pequeños en Venezuela.",
+    "Organiza a tus clientes, ve quién debe y avisa por WhatsApp. Primer mes gratis, luego desde $3/mes.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

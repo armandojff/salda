@@ -261,7 +261,7 @@ export function SendCredentialsModal({
                     className={cn(
                       "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold",
                       st === "sent" && "bg-success text-white",
-                      st === "sending" && "bg-accent-soft text-accent-fg",
+                      st === "sending" && "bg-accent-soft text-foreground",
                       st === "pending" && "bg-surface text-muted",
                       st === "error" && "bg-danger/10 text-danger",
                     )}

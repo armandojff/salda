@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/db";
-import { evaluateMembership } from "@/lib/membership";
+import { daysUntil, evaluateMembership, isOnTrial } from "@/lib/membership";
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -18,6 +18,7 @@ export async function GET() {
       plan: true,
       status: true,
       membershipExpiresAt: true,
+      trialEndsAt: true,
       activatedAt: true,
       adminNotes: true,
       createdAt: true,
@@ -31,10 +32,13 @@ export async function GET() {
       return {
         ...b,
         membershipExpiresAt: b.membershipExpiresAt?.toISOString() ?? null,
+        trialEndsAt: b.trialEndsAt?.toISOString() ?? null,
         activatedAt: b.activatedAt?.toISOString() ?? null,
         createdAt: b.createdAt.toISOString(),
         accessOk: gate.ok,
         accessCode: gate.ok ? "active" : gate.code,
+        onTrial: b.status === "active" && isOnTrial(b),
+        daysLeft: daysUntil(b.membershipExpiresAt),
       };
     }),
   });

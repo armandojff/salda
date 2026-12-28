@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getPlan } from "@/lib/plans";
+import { cn } from "@/lib/utils";
 
 type BusinessRow = {
   id: string;
@@ -13,26 +14,49 @@ type BusinessRow = {
   plan: "simple" | "streaming";
   status: "pending" | "active" | "blocked";
   membershipExpiresAt: string | null;
+  trialEndsAt: string | null;
   activatedAt: string | null;
   adminNotes: string | null;
   createdAt: string;
   accessOk: boolean;
   accessCode: string;
+  onTrial: boolean;
+  daysLeft: number;
 };
 
-const STATUS_LABEL: Record<string, string> = {
+type View = "pending" | "trial" | "active" | "expired" | "blocked";
+
+const VIEW_LABEL: Record<View, string> = {
   pending: "Pendiente",
+  trial: "En prueba",
   active: "Activo",
-  blocked: "Bloqueado",
   expired: "Vencido",
+  blocked: "Bloqueado",
 };
+
+const VIEW_BADGE: Record<View, string> = {
+  pending: "bg-warning/15 text-warning",
+  trial: "bg-surface text-foreground",
+  active: "bg-success/15 text-success",
+  expired: "bg-danger/10 text-danger",
+  blocked: "bg-surface text-muted",
+};
+
+function viewOf(b: BusinessRow): View {
+  if (b.status === "blocked") return "blocked";
+  if (b.status === "pending") return "pending";
+  if (!b.accessOk) return "expired";
+  return b.onTrial ? "trial" : "active";
+}
+
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("es-VE");
 
 export default function AdminPage() {
   const router = useRouter();
   const [rows, setRows] = useState<BusinessRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "pending" | "active" | "blocked">("all");
+  const [filter, setFilter] = useState<"all" | View>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [adminName, setAdminName] = useState("Admin");
 
@@ -70,9 +94,15 @@ export default function AdminPage() {
     void load();
   }, [load]);
 
+  const counts = useMemo(() => {
+    const c: Record<View, number> = { pending: 0, trial: 0, active: 0, expired: 0, blocked: 0 };
+    for (const r of rows) c[viewOf(r)]++;
+    return c;
+  }, [rows]);
+
   const filtered = useMemo(() => {
     if (filter === "all") return rows;
-    return rows.filter((r) => r.status === filter);
+    return rows.filter((r) => viewOf(r) === filter);
   }, [rows, filter]);
 
   async function act(
@@ -106,14 +136,15 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="pointer-events-none absolute inset-0 bg-mesh" />
       <div className="relative mx-auto max-w-5xl px-4 py-8">
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <Link href="/" className="font-display text-xl font-semibold">
-              Salda<span className="text-accent">.</span> Admin
+              Salda<span className="text-danger">.</span> Admin
             </Link>
-            <p className="mt-1 text-sm text-muted">Hola, {adminName}. Solo activación de comercios.</p>
+            <p className="mt-1 text-sm text-muted">
+              Hola, {adminName}. Comercios registrados, pruebas gratis y activaciones.
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -127,19 +158,56 @@ export default function AdminPage() {
           </div>
         </header>
 
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {(
+            [
+              { v: "trial", hint: "usando el mes gratis" },
+              { v: "expired", hint: "por cobrar o renovar" },
+              { v: "active", hint: "con plan pagado" },
+              { v: "pending", hint: "registros antiguos" },
+            ] as const
+          ).map(({ v, hint }) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setFilter(v)}
+              className={cn(
+                "rounded-2xl border bg-card p-4 text-left transition hover:border-foreground/30",
+                v === "expired" && counts.expired > 0
+                  ? "border-danger/30"
+                  : "border-card-border",
+              )}
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                {VIEW_LABEL[v]}
+              </p>
+              <p
+                className={cn(
+                  "mt-1 font-display text-3xl font-semibold",
+                  v === "expired" && counts.expired > 0 && "text-danger",
+                )}
+              >
+                {counts[v]}
+              </p>
+              <p className="text-xs text-muted">{hint}</p>
+            </button>
+          ))}
+        </div>
+
         <div className="mb-4 flex flex-wrap gap-2">
-          {(["all", "pending", "active", "blocked"] as const).map((f) => (
+          {(["all", "trial", "expired", "active", "pending", "blocked"] as const).map((f) => (
             <button
               key={f}
               type="button"
               onClick={() => setFilter(f)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              className={cn(
+                "rounded-full px-3 py-1.5 text-xs font-medium transition",
                 filter === f
                   ? "bg-accent text-accent-fg"
-                  : "border border-card-border bg-card"
-              }`}
+                  : "border border-card-border bg-card",
+              )}
             >
-              {f === "all" ? "Todos" : STATUS_LABEL[f]}
+              {f === "all" ? `Todos (${rows.length})` : `${VIEW_LABEL[f]} (${counts[f]})`}
             </button>
           ))}
         </div>
@@ -152,27 +220,57 @@ export default function AdminPage() {
         ) : (
           <div className="space-y-3">
             {filtered.map((b) => {
-              const displayStatus =
-                b.status === "active" && !b.accessOk ? "expired" : b.status;
+              const view = viewOf(b);
+              const label =
+                view === "expired" && b.accessCode === "trial_ended"
+                  ? "Prueba terminada"
+                  : VIEW_LABEL[view];
+              const timing =
+                view === "trial"
+                  ? `quedan ${b.daysLeft} día${b.daysLeft === 1 ? "" : "s"} de prueba`
+                  : view === "active" && b.membershipExpiresAt
+                    ? `vence ${fmtDate(b.membershipExpiresAt)}`
+                    : view === "expired" && b.membershipExpiresAt
+                      ? `venció ${fmtDate(b.membershipExpiresAt)}`
+                      : null;
               return (
                 <article
                   key={b.id}
-                  className="rounded-2xl border border-card-border bg-card p-4 sm:p-5"
+                  className={cn(
+                    "rounded-2xl border bg-card p-4 sm:p-5",
+                    view === "expired" ? "border-danger/30" : "border-card-border",
+                  )}
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <h2 className="font-display text-lg font-semibold">{b.name}</h2>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="font-display text-lg font-semibold">{b.name}</h2>
+                        <span
+                          className={cn(
+                            "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                            VIEW_BADGE[view],
+                          )}
+                        >
+                          {label}
+                        </span>
+                      </div>
                       <p className="text-sm text-muted">{b.email}</p>
                       <p className="mt-2 text-xs text-muted">
-                        Plan {getPlan(b.plan).name} ·{" "}
-                        <span className="font-medium text-foreground">
-                          {STATUS_LABEL[displayStatus] || displayStatus}
-                        </span>
-                        {b.membershipExpiresAt
-                          ? ` · vence ${new Date(b.membershipExpiresAt).toLocaleDateString("es-VE")}`
-                          : ""}
-                        {" · "}
-                        registrado {new Date(b.createdAt).toLocaleDateString("es-VE")}
+                        Plan {getPlan(b.plan).name}
+                        {timing ? (
+                          <>
+                            {" · "}
+                            <span
+                              className={cn(
+                                "font-medium",
+                                view === "expired" ? "text-danger" : "text-foreground",
+                              )}
+                            >
+                              {timing}
+                            </span>
+                          </>
+                        ) : null}
+                        {" · "}registrado {fmtDate(b.createdAt)}
                       </p>
                       {b.adminNotes ? (
                         <p className="mt-1 text-xs text-muted">Nota: {b.adminNotes}</p>
@@ -182,18 +280,15 @@ export default function AdminPage() {
                       <button
                         type="button"
                         disabled={busyId === b.id}
-                        onClick={() => void act(b.id, "activate", { days: 30 })}
+                        onClick={() =>
+                          void act(b.id, b.status === "active" ? "extend" : "activate", {
+                            days: 30,
+                          })
+                        }
+                        title="Suma 30 días pagados al final de lo vigente (incluido el mes gratis)"
                         className="rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg disabled:opacity-60"
                       >
-                        Activar 30d
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === b.id}
-                        onClick={() => void act(b.id, "extend", { days: 30 })}
-                        className="rounded-full border border-card-border px-3 py-1.5 text-xs disabled:opacity-60"
-                      >
-                        +30 días
+                        {view === "active" ? "+30 días" : "Activar plan (+30 días)"}
                       </button>
                       <button
                         type="button"
@@ -207,14 +302,16 @@ export default function AdminPage() {
                       >
                         Plan → {b.plan === "simple" ? "Servicios" : "Simple"}
                       </button>
-                      <button
-                        type="button"
-                        disabled={busyId === b.id}
-                        onClick={() => void act(b.id, "block")}
-                        className="rounded-full border border-danger/40 px-3 py-1.5 text-xs text-danger disabled:opacity-60"
-                      >
-                        Bloquear
-                      </button>
+                      {b.status !== "blocked" ? (
+                        <button
+                          type="button"
+                          disabled={busyId === b.id}
+                          onClick={() => void act(b.id, "block")}
+                          className="rounded-full border border-danger/40 px-3 py-1.5 text-xs text-danger disabled:opacity-60"
+                        >
+                          Bloquear
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 </article>

@@ -34,7 +34,7 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/" className="font-display text-xl font-semibold tracking-tight">
           Salda
-          <span className="text-accent">.</span>
+          <span className="text-danger">.</span>
         </Link>
 
         <nav className="hidden items-center gap-7 text-sm text-muted md:flex">
@@ -61,7 +61,7 @@ export function Navbar() {
             href="/registro"
             className="inline-flex items-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110"
           >
-            Empezar
+            Prueba gratis
           </Link>
         </div>
       </div>

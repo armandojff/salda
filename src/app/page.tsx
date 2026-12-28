@@ -11,7 +11,7 @@ import {
 import { Navbar } from "@/components/landing/navbar";
 import { ProductMock } from "@/components/landing/product-mock";
 import { Reveal } from "@/components/landing/reveal";
-import { PLAN_LIST } from "@/lib/plans";
+import { PLAN_LIST, TRIAL_DAYS } from "@/lib/plans";
 
 const steps = [
   {
@@ -58,7 +58,7 @@ const features = [
   },
   {
     title: "Estados que se entienden",
-    text: "Rojo debe, ámbar por vencer, teal al día. Sin adivinar.",
+    text: "Rojo vencido, ámbar por vencer, verde al día. Lo urgente salta a la vista.",
   },
   {
     title: "WhatsApp en 1 toque",
@@ -84,23 +84,26 @@ export default function HomePage() {
         <section className="mx-auto grid max-w-6xl gap-12 px-4 pb-20 pt-28 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-10 lg:pb-28 lg:pt-32">
           <div>
             <p className="animate-rise mb-5 inline-flex items-center gap-2 rounded-full border border-card-border bg-card/70 px-3 py-1 text-xs font-medium text-muted backdrop-blur">
-              <Zap className="h-3.5 w-3.5 text-accent" />
-              Cobranza simple para negocios pequeños
+              <Zap className="h-3.5 w-3.5 text-foreground" />
+              Primer mes gratis · sin tarjeta
             </p>
             <h1 className="animate-rise-delay-1 font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.5rem]">
               Cobra por WhatsApp,{" "}
-              <span className="text-accent">sin olvidos</span>
+              <span className="underline decoration-danger decoration-[5px] underline-offset-[10px]">
+                sin olvidos
+              </span>
             </h1>
             <p className="animate-rise-delay-2 mt-5 max-w-xl text-lg leading-relaxed text-muted">
               Salda organiza a tus clientes, te muestra quién debe y avisa por
-              WhatsApp. Cobranza simple desde $3/mes o servicios compartidos desde $5/mes.
+              WhatsApp. Pruébalo {TRIAL_DAYS} días gratis; después, cobranza simple desde $3/mes
+              o servicios compartidos desde $5/mes.
             </p>
             <div className="animate-rise-delay-3 mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 href="/registro"
                 className="btn-shimmer inline-flex items-center justify-center rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-accent-fg shadow-[0_12px_40px_-16px_var(--glow)] transition hover:brightness-110"
               >
-                Empezar desde $3/mes
+                Probar 1 mes gratis
               </Link>
               <a
                 href="#producto"
@@ -112,7 +115,7 @@ export default function HomePage() {
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-success" />
-                Sin API cara al inicio
+                1 mes gratis, sin tarjeta
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-success" />
@@ -141,7 +144,7 @@ export default function HomePage() {
               {pains.map((pain, i) => (
                 <Reveal key={pain.title} delay={i * 0.08}>
                   <article className="h-full rounded-3xl border border-card-border bg-card p-6">
-                    <div className="mb-4 h-1.5 w-10 rounded-full bg-accent" />
+                    <div className="mb-4 h-1.5 w-10 rounded-full bg-danger" />
                     <h3 className="font-display text-xl font-semibold">{pain.title}</h3>
                     <p className="mt-2 text-muted leading-relaxed">{pain.text}</p>
                   </article>
@@ -282,10 +285,11 @@ export default function HomePage() {
                 Precio
               </p>
               <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-                Dos planes. Topes claros de WhatsApp.
+                Dos planes. Primer mes gratis.
               </h2>
               <p className="mt-3 text-muted">
-                Así no se come el margen si un comercio manda demasiados avisos.
+                Usa Salda {TRIAL_DAYS} días sin pagar nada. Si te sirve, sigues con el plan que
+                elegiste; topes claros de WhatsApp para que no se coma tu margen.
               </p>
             </Reveal>
 
@@ -300,10 +304,15 @@ export default function HomePage() {
                     }`}
                   >
                     {plan.highlighted ? (
-                      <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-accent/20 blur-3xl" />
+                      <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-accent/10 blur-3xl" />
                     ) : null}
                     <div className="relative">
-                      <p className="text-sm font-medium text-accent">{plan.tagline}</p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-medium text-muted">{plan.tagline}</p>
+                        <span className="rounded-full border border-card-border bg-surface px-2.5 py-0.5 text-[11px] font-semibold">
+                          1er mes gratis
+                        </span>
+                      </div>
                       <h3 className="mt-2 font-display text-2xl font-semibold">{plan.name}</h3>
                       <div className="mt-3 flex items-end gap-1">
                         <span className="font-display text-5xl font-semibold">
@@ -311,6 +320,7 @@ export default function HomePage() {
                         </span>
                         <span className="mb-1.5 text-muted">/ mes</span>
                       </div>
+                      <p className="mt-1 text-xs text-muted">Después de los {TRIAL_DAYS} días de prueba.</p>
                       <p className="mt-2 text-sm text-muted">{plan.description}</p>
                       <ul className="mt-6 space-y-3 text-sm">
                         {plan.features.map((item) => (
@@ -324,7 +334,7 @@ export default function HomePage() {
                         href={`/registro?plan=${plan.id}`}
                         className="btn-shimmer mt-8 inline-flex w-full items-center justify-center rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-accent-fg transition hover:brightness-110"
                       >
-                        Elegir {plan.name}
+                        Empezar gratis con {plan.name}
                       </Link>
                     </div>
                   </div>
@@ -345,16 +355,16 @@ export default function HomePage() {
                       Empieza a saldar lo pendiente
                     </h2>
                     <p className="mt-3 max-w-xl text-primary-fg/75">
-                      Registra tus deudores hoy y cobra con orden. WhatsApp ya lo
-                      usan todos: Salda te ayuda a usarlo para cobrar.
+                      Registra tus deudores hoy y cobra con orden. El primer mes va por
+                      nuestra cuenta: si no te sirve, no pagas nada.
                     </p>
                   </div>
                   <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
                     <Link
                       href="/registro"
-                      className="inline-flex items-center justify-center rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-accent-fg"
+                      className="inline-flex items-center justify-center rounded-full bg-primary-fg px-6 py-3.5 text-sm font-semibold text-primary transition hover:opacity-90"
                     >
-                      Empezar ahora
+                      Probar 1 mes gratis
                     </Link>
                     <Link
                       href="/login"

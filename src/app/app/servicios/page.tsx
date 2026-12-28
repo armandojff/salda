@@ -1,12 +1,21 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
   Check,
   Copy,
   List,
+  ListChecks,
   Mail,
   Pencil,
   Phone,
@@ -19,6 +28,10 @@ import {
   X,
 } from "lucide-react";
 import { useWorkspace } from "@/components/app/workspace-provider";
+import {
+  RotateCredentialsWizard,
+  type RotateRun,
+} from "@/components/app/rotate-credentials-wizard";
 import { SendCredentialsModal } from "@/components/app/send-credentials-modal";
 import {
   DatePicker,
@@ -180,6 +193,25 @@ function DueRing({ member, onClick }: { member: Member; onClick: () => void }) {
   );
 }
 
+/** Casilla del modo selección (la fila completa es la que recibe el clic). */
+function SelectBox({ state }: { state: "on" | "off" | "mixed" }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border-[1.5px] transition",
+        state === "off" ? "border-muted bg-card" : "border-foreground bg-foreground text-background",
+      )}
+    >
+      {state === "on" ? (
+        <Check className="h-3 w-3" strokeWidth={3} />
+      ) : state === "mixed" ? (
+        <span className="h-0.5 w-2 rounded bg-background" />
+      ) : null}
+    </span>
+  );
+}
+
 function noticeContent(n: Notice) {
   const who = n.name ? <span className="font-semibold text-foreground">{n.name}</span> : null;
   switch (n.type) {
@@ -225,7 +257,7 @@ function noticeContent(n: Notice) {
         ),
         short: "Cambiar la clave",
         hint: n.name ? `Tras eliminar a ${n.name}` : "Tras eliminar a una persona",
-        action: "Editar cuenta",
+        action: "Cambiar ahora",
       };
     case "renewed":
       return {
@@ -379,6 +411,12 @@ export default function ServiciosPage() {
     /** Todas las personas del servicio (cuando la lista en pantalla está filtrada). */
     members?: Member[];
   } | null>(null);
+  /** Modo selección para eliminar varias personas de una vez. */
+  const [selecting, setSelecting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [confirmBulk, setConfirmBulk] = useState(false);
+  /** Recorrido guiado para cambiar claves tras eliminar (la `key` lo reinicia). */
+  const [rotateRun, setRotateRun] = useState<(RotateRun & { key: number }) | null>(null);
   const noticeSeq = useRef(0);
   const latestKey = useRef("");
   /** Servicios con aviso pendiente: siguen visibles aunque ya no coincidan con el filtro. */
@@ -546,8 +584,30 @@ export default function ServiciosPage() {
     return keys.size;
   }, [filtered]);
 
-  /** Abre el paso 2 en modal tras una actualización y deja el recordatorio pendiente si no se envía. */
-  function pushNotice(n: Omit<Notice, "id">) {
+  /** Personas en pantalla; la selección solo cuenta a las visibles (los filtros la recortan). */
+  const visibleMembers = useMemo(
+    () => sortedAccounts.flatMap((a) => a.members.map((m) => ({ member: m, account: a }))),
+    [sortedAccounts],
+  );
+  const selectedVisible = useMemo(
+    () => visibleMembers.filter((x) => selectedIds.has(x.member.id)),
+    [visibleMembers, selectedIds],
+  );
+  const selectedGroups = useMemo(() => {
+    const groups = new Map<string, { account: Account; names: string[] }>();
+    for (const { member, account } of selectedVisible) {
+      const g = groups.get(account.id) ?? { account, names: [] };
+      g.names.push(member.name);
+      groups.set(account.id, g);
+    }
+    return [...groups.values()];
+  }, [selectedVisible]);
+
+  /**
+   * Deja el recordatorio pendiente en la cuenta. Con `openModal` muestra además el paso 2
+   * en modal (el de "cambiar clave" lo reemplaza el recorrido guiado).
+   */
+  function pushNotice(n: Omit<Notice, "id">, openModal = true) {
     const id = ++noticeSeq.current;
     const notice: Notice = { ...n, id };
     setNotices((prev) => [
@@ -555,7 +615,75 @@ export default function ServiciosPage() {
       ...prev.filter((x) => !(x.accountId === n.accountId && x.type === n.type && x.memberId === n.memberId)),
       notice,
     ]);
-    setModalNotice(notice);
+    if (openModal) setModalNotice(notice);
+  }
+
+  function toggleSelected(ids: string[]) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      const all = ids.every((id) => next.has(id));
+      for (const id of ids) {
+        if (all) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function exitSelecting() {
+    setSelecting(false);
+    setSelectedIds(new Set());
+    setConfirmBulk(false);
+  }
+
+  function startRotate(accountIds: string[], removed: number) {
+    setRotateRun({ accountIds, removed, key: ++noticeSeq.current });
+  }
+
+  /** Elimina a las personas marcadas y abre el recorrido para cambiar las claves. */
+  async function deleteSelected() {
+    const ids = selectedVisible.map((x) => x.member.id);
+    if (ids.length === 0) return;
+    setSaving(true);
+    setFormError(null);
+    try {
+      const res = await fetch("/api/members/bulk-delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        deleted?: number;
+        accounts?: Array<{ id: string; names: string[] }>;
+      };
+      if (!data.ok || !data.accounts) {
+        setFormError(data.error || "No se pudo eliminar.");
+        return;
+      }
+      exitSelecting();
+      for (const a of data.accounts) {
+        keepIds.current.add(a.id);
+        pushNotice(
+          {
+            type: "removed",
+            accountId: a.id,
+            name: a.names.length === 1 ? a.names[0] : `${a.names.length} personas`,
+          },
+          false,
+        );
+      }
+      await load();
+      startRotate(
+        data.accounts.map((a) => a.id),
+        data.deleted ?? ids.length,
+      );
+    } catch {
+      setFormError("Error de red al eliminar.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   function dismissNotice(id: number) {
@@ -611,7 +739,7 @@ export default function ServiciosPage() {
     setModalNotice(null);
     setOpenPendingId(null);
     if (n.type === "removed") {
-      openEditAccount(n.accountId);
+      startRotate([n.accountId], 0);
     } else {
       // Mantiene el recordatorio pendiente hasta que efectivamente se envíe en el modal.
       openSend(n.accountId, n.memberId ? [n.memberId] : undefined);
@@ -915,7 +1043,7 @@ export default function ServiciosPage() {
     }
   }
 
-  // CASO 5: eliminar persona (modal de confirmación) → aviso de cambiar la clave
+  // CASO 5: eliminar persona (modal de confirmación) → recorrido para cambiar la clave
   async function deleteMember() {
     if (!confirmDelete) return;
     const { accountId, member } = confirmDelete;
@@ -932,8 +1060,9 @@ export default function ServiciosPage() {
       }
       setConfirmDelete(null);
       keepIds.current.add(accountId);
+      pushNotice({ type: "removed", accountId, name: data.removedName || member.name }, false);
       await load();
-      pushNotice({ type: "removed", accountId, name: data.removedName || member.name });
+      startRotate([accountId], 1);
     } finally {
       setSaving(false);
     }
@@ -1565,13 +1694,61 @@ export default function ServiciosPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-xs text-muted">
-            {serviceCount} servicio{serviceCount === 1 ? "" : "s"} · {filtered.length} cuenta
-            {filtered.length === 1 ? "" : "s"} ·{" "}
-            {filtered.reduce((n, a) => n + a.members.length, 0)} persona
-            {filtered.reduce((n, a) => n + a.members.length, 0) === 1 ? "" : "s"}
-            {!showAll && filtered.length >= 50 ? " (se muestran las primeras 50 cuentas)" : ""}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="mr-auto text-xs text-muted">
+              {serviceCount} servicio{serviceCount === 1 ? "" : "s"} · {filtered.length} cuenta
+              {filtered.length === 1 ? "" : "s"} · {visibleMembers.length} persona
+              {visibleMembers.length === 1 ? "" : "s"}
+              {!showAll && filtered.length >= 50 ? " (se muestran las primeras 50 cuentas)" : ""}
+            </p>
+            {selecting ? (
+              (() => {
+                const allIds = visibleMembers.map((x) => x.member.id);
+                const owingIds = visibleMembers
+                  .filter((x) => x.member.status === "debe")
+                  .map((x) => x.member.id);
+                const allOn = allIds.length > 0 && selectedVisible.length === allIds.length;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => toggleSelected(allIds)}
+                      className="rounded-full border border-card-border bg-card px-3 py-1.5 text-xs font-semibold transition hover:border-accent/40"
+                    >
+                      {allOn ? "Quitar selección" : `Seleccionar visibles (${allIds.length})`}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={owingIds.length === 0}
+                      onClick={() => setSelectedIds(new Set(owingIds))}
+                      className="rounded-full border border-danger/40 bg-card px-3 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger/10 disabled:opacity-50"
+                    >
+                      Solo vencidos ({owingIds.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={exitSelecting}
+                      className="rounded-full px-3 py-1.5 text-xs text-muted transition hover:text-foreground"
+                    >
+                      Cancelar
+                    </button>
+                  </>
+                );
+              })()
+            ) : (
+              <button
+                type="button"
+                disabled={visibleMembers.length === 0}
+                onClick={() => {
+                  setOpenPendingId(null);
+                  setSelecting(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-card-border bg-card px-3.5 py-1.5 text-xs font-semibold transition hover:border-accent/40 disabled:opacity-50"
+              >
+                <ListChecks className="h-3.5 w-3.5" /> Seleccionar
+              </button>
+            )}
+          </div>
           {sortedAccounts.map((account) => {
             const verdes = account.members.filter((m) => m.status !== "debe").length;
             const rojos = account.members.length - verdes;
@@ -1580,6 +1757,8 @@ export default function ServiciosPage() {
             const maxSeats = account.maxSeats ?? 5;
             const seatsLeft = account.seatsLeft ?? Math.max(0, maxSeats - seatsUsed);
             const isFull = seatsLeft <= 0;
+            const memberIds = account.members.map((m) => m.id);
+            const markedHere = memberIds.filter((id) => selectedIds.has(id)).length;
             return (
               <section
                 key={account.id}
@@ -1587,6 +1766,25 @@ export default function ServiciosPage() {
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 items-center gap-3">
+                    {selecting && memberIds.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleSelected(memberIds)}
+                        aria-label={`Marcar a todos los de ${account.email}`}
+                        title="Marcar a todos los de esta cuenta"
+                        className="-m-1.5 shrink-0 rounded-lg p-1.5 transition hover:bg-surface"
+                      >
+                        <SelectBox
+                          state={
+                            markedHere === 0
+                              ? "off"
+                              : markedHere === memberIds.length
+                                ? "on"
+                                : "mixed"
+                          }
+                        />
+                      </button>
+                    ) : null}
                     <div className="min-w-0">
                       <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
@@ -1598,13 +1796,18 @@ export default function ServiciosPage() {
                             "inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
                             isFull
                               ? "bg-danger/10 text-danger"
-                              : "bg-accent-soft text-accent-fg",
+                              : "bg-accent-soft text-foreground",
                           )}
                         >
                           {isFull
                             ? `Llena · ${seatsUsed}/${maxSeats}`
                             : `${seatsUsed}/${maxSeats} cupos · ${seatsLeft} libre${seatsLeft === 1 ? "" : "s"}`}
                         </span>
+                        {selecting && markedHere > 0 ? (
+                          <span className="inline-flex items-center rounded-full bg-danger/10 px-2.5 py-0.5 text-[11px] font-semibold text-danger">
+                            {markedHere} marcada{markedHere === 1 ? "" : "s"}
+                          </span>
+                        ) : null}
                       </div>
                       <div className="flex min-w-0 items-start gap-2">
                         <div className="min-w-0">
@@ -1703,28 +1906,57 @@ export default function ServiciosPage() {
                       <span />
                     </div>
                     <ul className="divide-y divide-card-border">
-                      {account.members.map((m) => (
+                      {account.members.map((m) => {
+                        const marked = selecting && selectedIds.has(m.id);
+                        return (
                         <li
                           key={m.id}
+                          {...(selecting
+                            ? {
+                                role: "checkbox",
+                                "aria-checked": marked,
+                                "aria-label": `${m.name} · ${m.phone}`,
+                                tabIndex: 0,
+                                onClick: () => toggleSelected([m.id]),
+                                onKeyDown: (e: ReactKeyboardEvent<HTMLLIElement>) => {
+                                  if (e.key === " " || e.key === "Enter") {
+                                    e.preventDefault();
+                                    toggleSelected([m.id]);
+                                  }
+                                },
+                              }
+                            : {})}
                           className={cn(
                             "flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 lg:px-4",
                             ROW_GRID,
+                            selecting &&
+                              "cursor-pointer select-none outline-none transition-colors hover:bg-surface/70 focus-visible:bg-surface",
+                            marked && "bg-danger/[0.06] hover:bg-danger/10",
                           )}
                         >
-                          <button
-                            type="button"
-                            onClick={() => setWhatsappChat({ phone: m.phone, name: m.name })}
-                            title="Abrir WhatsApp"
-                            className="order-1 min-w-0 flex-1 basis-[55%] truncate text-left text-sm font-semibold tabular-nums text-accent underline-offset-2 transition hover:underline lg:order-none lg:basis-auto"
-                          >
-                            {m.phone}
-                          </button>
+                          {selecting ? (
+                            <span className="order-1 flex min-w-0 flex-1 basis-[55%] items-center gap-3 lg:order-none lg:basis-auto">
+                              <SelectBox state={marked ? "on" : "off"} />
+                              <span className="truncate text-sm font-semibold tabular-nums">
+                                {m.phone}
+                              </span>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setWhatsappChat({ phone: m.phone, name: m.name })}
+                              title="Abrir WhatsApp"
+                              className="order-1 min-w-0 flex-1 basis-[55%] truncate text-left text-sm font-semibold tabular-nums text-accent underline-offset-2 transition hover:underline lg:order-none lg:basis-auto"
+                            >
+                              {m.phone}
+                            </button>
+                          )}
 
                           <span className="order-3 basis-full truncate text-xs text-muted lg:order-none lg:basis-auto lg:text-sm">
                             {m.name}
                           </span>
 
-                          <span className="order-2 lg:order-none">
+                          <span className={cn("order-2 lg:order-none", selecting && "pointer-events-none")}>
                             <DueRing member={m} onClick={() => openDate(account.id, m, false)} />
                           </span>
 
@@ -1736,6 +1968,9 @@ export default function ServiciosPage() {
                             </span>
                           </span>
 
+                          {selecting ? (
+                            <span className="hidden lg:block" />
+                          ) : (
                           <div className="order-5 ml-auto flex items-center gap-2 lg:order-none lg:ml-0 lg:justify-end">
                             {m.status === "debe" ? (
                               <button
@@ -1774,8 +2009,10 @@ export default function ServiciosPage() {
                               <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
+                          )}
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
                   </div>
                 )}
@@ -1887,6 +2124,41 @@ export default function ServiciosPage() {
               </section>
             );
           })}
+          {selecting ? (
+            <div className="animate-pop sticky bottom-4 z-30 flex flex-wrap items-center gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-fg shadow-[0_16px_40px_-18px_rgba(0,0,0,0.55)]">
+              <div className="mr-auto min-w-0">
+                <p className="text-sm font-semibold">
+                  {selectedVisible.length
+                    ? `${selectedVisible.length} seleccionada${selectedVisible.length === 1 ? "" : "s"}`
+                    : "Toca a las personas para marcarlas"}
+                </p>
+                {selectedVisible.length ? (
+                  <p className="text-xs opacity-70">
+                    en {selectedGroups.length} cuenta{selectedGroups.length === 1 ? "" : "s"}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={exitSelecting}
+                className="rounded-full border border-accent-fg/25 px-3.5 py-1.5 text-xs font-semibold transition hover:bg-accent-fg/10"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={selectedVisible.length === 0}
+                onClick={() => {
+                  setFormError(null);
+                  setConfirmBulk(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-danger px-3.5 py-1.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Eliminar{selectedVisible.length ? ` ${selectedVisible.length}` : ""}
+              </button>
+            </div>
+          ) : null}
         </div>
       )}
       </>
@@ -2050,7 +2322,7 @@ export default function ServiciosPage() {
             </select>
           </label>
           {svcChoice ? (
-            <p className="rounded-xl bg-accent-soft px-3 py-2 text-xs text-accent-fg">
+            <p className="rounded-xl bg-accent-soft px-3 py-2 text-xs text-foreground">
               Precio:{" "}
               {formatPrice(
                 catalog.find((s) => s.name === svcChoice)?.price ?? 0,
@@ -2091,7 +2363,7 @@ export default function ServiciosPage() {
             defaultValue={addDaysIso(todayIso(), 30)}
           />
           {addPersonAccount ? (
-            <p className="rounded-xl bg-accent-soft px-3 py-2 text-xs text-accent-fg">
+            <p className="rounded-xl bg-accent-soft px-3 py-2 text-xs text-foreground">
               Costo: {formatPrice(addPersonAccount.price, rateValue)} al mes ·{" "}
               {(addPersonAccount.seatsUsed ?? addPersonAccount.members.length) + 1}/
               {addPersonAccount.maxSeats ?? 5} cupos al guardar.
@@ -2133,7 +2405,7 @@ export default function ServiciosPage() {
       >
         {editAccount ? (
           <form onSubmit={saveCredentials} className="space-y-3">
-            <p className="rounded-xl bg-accent-soft px-3 py-2 text-xs text-accent-fg">
+            <p className="rounded-xl bg-accent-soft px-3 py-2 text-xs text-foreground">
               {editAccount.service} · {formatPrice(editAccount.price, rateValue)} / persona
             </p>
             <label className="block space-y-1.5">
@@ -2205,6 +2477,78 @@ export default function ServiciosPage() {
           </button>
         </ModalActions>
       </Modal>
+
+      {/* Eliminar varias personas: resumen por cuenta antes de borrar */}
+      <Modal
+        open={confirmBulk}
+        onClose={() => {
+          if (!saving) setConfirmBulk(false);
+        }}
+        title={`Eliminar ${selectedVisible.length} persona${selectedVisible.length === 1 ? "" : "s"}`}
+        description="Se quitarán de sus cuentas y no se puede deshacer."
+      >
+        <ul className="space-y-2">
+          {selectedGroups.map((g) => (
+            <li key={g.account.id} className="rounded-xl border border-card-border px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+                <span className="min-w-0 truncate">
+                  {g.account.service} · <span className="font-normal text-muted">{g.account.email}</span>
+                </span>
+                <span className="shrink-0 text-danger">{g.names.length}</span>
+              </div>
+              <p className="mt-0.5 text-xs text-muted">{g.names.join(", ")}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 rounded-xl bg-warning/10 px-3 py-2 text-xs leading-relaxed">
+          Después te guiamos para cambiar la clave de{" "}
+          {selectedGroups.length === 1 ? "esa cuenta" : `esas ${selectedGroups.length} cuentas`} y
+          enviarla a quienes siguen, para que los que salieron no sigan entrando.
+        </p>
+        {formError && confirmBulk ? <p className="mt-3 text-sm text-danger">{formError}</p> : null}
+        <ModalActions>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setConfirmBulk(false)}
+            className={cancelBtn}
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={saving || selectedVisible.length === 0}
+            onClick={() => void deleteSelected()}
+            className="flex-1 rounded-full bg-danger py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+          >
+            {saving ? "Eliminando…" : `Eliminar ${selectedVisible.length}`}
+          </button>
+        </ModalActions>
+      </Modal>
+
+      {/* Tras eliminar: cambiar la clave cuenta por cuenta y enviarla a los vigentes */}
+      {rotateRun ? (
+        <RotateCredentialsWizard
+          key={rotateRun.key}
+          run={rotateRun}
+          onClose={() => {
+            setRotateRun(null);
+            void load();
+          }}
+          onPasswordSaved={(accountId) => {
+            keepIds.current.add(accountId);
+            setNotices((prev) =>
+              prev.filter((n) => !(n.accountId === accountId && n.type === "removed")),
+            );
+            pushNotice({ type: "credsChanged", accountId }, false);
+          }}
+          onAllSent={(accountId) => {
+            setNotices((prev) =>
+              prev.filter((n) => !(n.accountId === accountId && n.type !== "removed")),
+            );
+          }}
+        />
+      ) : null}
 
       {/* Abrir chat de WhatsApp (no gasta cupo de avisos) */}
       <Modal
@@ -2352,7 +2696,7 @@ export default function ServiciosPage() {
                   <Check className="h-3.5 w-3.5" /> 1. {c.step1}
                 </span>
                 <span className="h-px flex-1 bg-card-border" />
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 font-semibold text-accent-fg">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 font-semibold text-foreground">
                   2. {c.step2}
                 </span>
               </div>

@@ -71,7 +71,7 @@ function RateSection() {
   return (
     <section className="rounded-2xl border border-card-border bg-card p-5">
       <div className="flex items-start gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-fg">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-foreground">
           <Coins className="size-[18px]" />
         </span>
         <div>

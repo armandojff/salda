@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useMemo, useState } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { PLAN_LIST, getPlan, isPlanId, type PlanId } from "@/lib/plans";
+import { PLAN_LIST, TRIAL_DAYS, getPlan, isPlanId, type PlanId } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 function RegistroForm() {
@@ -35,22 +35,13 @@ function RegistroForm() {
           planId,
         }),
       });
-      const data = (await res.json()) as {
-        ok: boolean;
-        error?: string;
-        pending?: boolean;
-        supportUrl?: string;
-        business?: { name?: string; email?: string };
-      };
+      const data = (await res.json()) as { ok: boolean; error?: string };
       if (!data.ok) {
         setError(data.error || "No se pudo crear la cuenta.");
         return;
       }
-      const params = new URLSearchParams();
-      if (data.business?.name) params.set("name", data.business.name);
-      if (data.business?.email) params.set("email", data.business.email);
-      if (data.supportUrl) params.set("wa", data.supportUrl);
-      router.push(`/registro/pendiente?${params.toString()}`);
+      router.push("/app");
+      router.refresh();
     } catch {
       setError("Error de red o base de datos.");
     } finally {
@@ -60,8 +51,8 @@ function RegistroForm() {
 
   return (
     <AuthShell
-      title="Crear cuenta"
-      subtitle={`Elige el plan ${plan.name} ($${plan.price}/mes). Tras registrarte activamos tu acceso cuando confirmemos el pago por WhatsApp.`}
+      title="Prueba 1 mes gratis"
+      subtitle={`Entras de inmediato, sin tarjeta. Al terminar los ${TRIAL_DAYS} días sigues con ${plan.name} a $${plan.price}/mes si te sirve.`}
       footer={
         <>
           ¿Ya tienes cuenta?{" "}
@@ -133,11 +124,10 @@ function RegistroForm() {
           disabled={loading}
           className="w-full rounded-full bg-accent py-3 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-60"
         >
-          {loading ? "Registrando…" : `Solicitar ${plan.name}`}
+          {loading ? "Creando tu cuenta…" : `Empezar gratis con ${plan.name}`}
         </button>
         <p className="text-center text-xs text-muted">
-          Incluye {plan.waLimit} avisos WhatsApp al mes. La cuenta queda pendiente hasta la
-          activación manual.
+          Incluye {plan.waLimit} avisos WhatsApp al mes. No cobramos nada durante la prueba.
         </p>
       </form>
     </AuthShell>

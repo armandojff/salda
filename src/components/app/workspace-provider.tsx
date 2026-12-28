@@ -31,6 +31,12 @@ type WorkspaceState = {
   waRemaining: number;
   businessName: string;
   businessEmail: string;
+  /** En el mes gratis (aún sin días pagados). */
+  onTrial: boolean;
+  /** Días de acceso que quedan (prueba o membresía). */
+  daysLeft: number;
+  /** WhatsApp de soporte con el mensaje para activar el plan. */
+  activateUrl: string;
   loading: boolean;
   refresh: () => Promise<void>;
   setPlan: (planId: PlanId) => Promise<{ ok: boolean; error?: string }>;
@@ -51,6 +57,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     waRemaining: 100,
     businessName: "",
     businessEmail: "",
+    onTrial: false,
+    daysLeft: 0,
+    activateUrl: "",
     loading: true,
   });
 
@@ -78,6 +87,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         businessName?: string;
         businessEmail?: string;
         rate?: WorkspaceRate;
+        onTrial?: boolean;
+        daysLeft?: number;
+        activateUrl?: string;
       };
       setState((prev) => ({
         rate: data.rate ?? prev.rate,
@@ -90,6 +102,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         waRemaining: data.waRemaining,
         businessName: data.businessName || "",
         businessEmail: data.businessEmail || "",
+        onTrial: Boolean(data.onTrial),
+        daysLeft: data.daysLeft ?? 0,
+        activateUrl: data.activateUrl || "",
         loading: false,
       }));
     } catch {
