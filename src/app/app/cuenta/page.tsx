@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 type RateKey = "usd_bcv" | "eur_bcv" | "binance" | "custom";
 
 function PasswordSection() {
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -46,6 +47,7 @@ function PasswordSection() {
         return;
       }
       formEl.reset();
+      setOpen(false);
       setMsg({ ok: true, text: "Contraseña actualizada." });
     } catch {
       setMsg({ ok: false, text: "Error de red. Inténtalo de nuevo." });
@@ -56,63 +58,90 @@ function PasswordSection() {
 
   return (
     <section className="rounded-2xl border border-card-border bg-card p-5">
-      <div className="flex items-start gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-foreground">
-          <KeyRound className="size-[18px]" />
-        </span>
-        <div>
-          <p className="font-display text-lg font-semibold">Contraseña</p>
-          <p className="mt-0.5 text-sm text-muted">
-            Mínimo 8 caracteres, con al menos una letra y un número.
-          </p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-foreground">
+            <KeyRound className="size-[18px]" />
+          </span>
+          <div>
+            <p className="font-display text-lg font-semibold">Contraseña</p>
+            <p className="mt-0.5 text-sm text-muted">
+              {open ? "Mínimo 8 caracteres, con al menos una letra y un número." : "Cámbiala cuando lo necesites."}
+            </p>
+          </div>
         </div>
-      </div>
-      <form onSubmit={onSubmit} className="mt-4 grid gap-3 sm:grid-cols-3">
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium">Actual</span>
-          <input
-            type="password"
-            name="currentPassword"
-            required
-            autoComplete="current-password"
-            className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
-          />
-        </label>
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium">Nueva</span>
-          <input
-            type="password"
-            name="newPassword"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
-          />
-        </label>
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium">Repite la nueva</span>
-          <input
-            type="password"
-            name="confirm"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
-          />
-        </label>
-        <div className="sm:col-span-3 flex flex-wrap items-center gap-3">
+        {!open ? (
           <button
-            type="submit"
-            disabled={busy}
-            className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-60"
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              setMsg(null);
+            }}
+            className="shrink-0 rounded-full border border-card-border px-3 py-1.5 text-sm font-semibold hover:border-accent/40"
           >
-            {busy ? "Guardando…" : "Cambiar contraseña"}
+            Cambiar
           </button>
-          {msg ? (
-            <p className={msg.ok ? "text-sm text-foreground" : "text-sm text-danger"}>{msg.text}</p>
-          ) : null}
-        </div>
-      </form>
+        ) : null}
+      </div>
+      {open ? (
+        <form onSubmit={onSubmit} className="mt-4 grid gap-3">
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Actual</span>
+            <input
+              type="password"
+              name="currentPassword"
+              required
+              autoComplete="current-password"
+              className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
+            />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Nueva</span>
+            <input
+              type="password"
+              name="newPassword"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
+            />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Repite la nueva</span>
+            <input
+              type="password"
+              name="confirm"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-60"
+            >
+              {busy ? "Guardando…" : "Guardar"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setOpen(false);
+                setMsg(null);
+              }}
+              className="rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent/40"
+            >
+              Cancelar
+            </button>
+            {msg && !msg.ok ? <p className="text-sm text-danger">{msg.text}</p> : null}
+          </div>
+        </form>
+      ) : msg?.ok ? (
+        <p className="mt-3 text-sm text-foreground">{msg.text}</p>
+      ) : null}
     </section>
   );
 }
