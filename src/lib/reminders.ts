@@ -1,6 +1,7 @@
 import type { ReminderKind } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { formatPrice } from "@/lib/money";
+import { DEFAULT_TEMPLATES, fillTemplate, readTemplates } from "@/lib/message-templates";
 import { getBusinessRate } from "@/lib/rates";
 import { computeMemberStatus, daysUntilDue, hourInVenezuela, todayInVenezuela } from "@/lib/payment-status";
 
@@ -32,18 +33,26 @@ export function buildPaymentReminderText(options: {
   amount?: number;
   /** Bs por 1 USD según la tasa del comercio (para mostrar el equivalente). */
   rate?: number | null;
+  template?: string;
 }) {
-  const amountPart =
+  const monto =
     options.amount && options.amount > 0
-      ? ` Monto: ${formatPrice(options.amount, options.rate ?? null)}.`
+      ? formatPrice(options.amount, options.rate ?? null)
       : "";
-  if (options.kind === "before") {
-    return `Hola ${options.name}, mañana (${options.dueDate}) vence tu servicio de ${options.service}.${amountPart} Recuerda realizar tu pago para no perder el acceso.`;
-  }
-  if (options.kind === "due") {
-    return `Hola ${options.name}, hoy vence tu servicio de ${options.service}.${amountPart} Recuerda realizar tu pago.`;
-  }
-  return `Hola ${options.name}, tu servicio de ${options.service} venció ayer (${options.dueDate}).${amountPart} Realiza tu pago para volver a tener acceso.`;
+  const template =
+    options.template ??
+    (options.kind === "before"
+      ? DEFAULT_TEMPLATES.before
+      : options.kind === "due"
+        ? DEFAULT_TEMPLATES.due
+        : DEFAULT_TEMPLATES.after);
+  return fillTemplate(template, {
+    nombre: options.name,
+    servicio: options.service,
+    fecha: options.dueDate,
+    monto,
+    monto_linea: monto ? ` Monto: ${monto}.` : "",
+  });
 }
 
 export type TodayReminder = {
@@ -70,6 +79,7 @@ export async function getTodayReminders(businessId: string, now = new Date()) {
   const available = remindersAvailableNow(now);
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId } });
   const rate = (await getBusinessRate(business)).value;
+  const templates = readTemplates(business.messageTemplates);
   const today = todayInVenezuela(now);
   const from = new Date(today);
   from.setUTCDate(from.getUTCDate() - 1);
@@ -112,6 +122,7 @@ export async function getTodayReminders(businessId: string, now = new Date()) {
         kind,
         amount,
         rate,
+        template: templates[kind],
       }),
       sent,
     });

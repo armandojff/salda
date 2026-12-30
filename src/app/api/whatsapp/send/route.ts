@@ -3,6 +3,8 @@ import { requireBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { computePaymentStatus } from "@/lib/payment-status";
 import { buildExpiringMessage } from "@/lib/notify-credentials";
+import { readTemplates } from "@/lib/message-templates";
+import { buildPaymentReminderMessage } from "@/lib/whatsapp/message";
 import { consumeBusinessQuota, getBusinessQuota } from "@/lib/wa-quota-db";
 import {
   getActiveWhatsAppProviderLabel,
@@ -48,17 +50,29 @@ export async function POST(request: Request) {
       const status = computePaymentStatus(debtor.dueDate);
       const due = debtor.dueDate.toISOString().slice(0, 10);
       const amount = Number(debtor.amount);
+      const templates = readTemplates(auth.business.messageTemplates);
 
       if (status === "pronto") {
         sends.push({
           phone: debtor.phone,
-          message: buildExpiringMessage(debtor.name, debtor.service, due, amount),
+          message: buildExpiringMessage(debtor.name, debtor.service, due, amount, templates.soon),
           markIds: { debtorId: debtor.id },
         });
       } else {
         sends.push({
           phone: debtor.phone,
-          message: `Hola ${debtor.name}, te recordamos tu pago de $${amount} por ${debtor.service}, con vencimiento el ${due}. ¿Me confirmas cuando puedas?`,
+          message: buildPaymentReminderMessage(
+            {
+              id: debtor.id,
+              name: debtor.name,
+              phone: debtor.phone,
+              service: debtor.service,
+              amount,
+              dueDate: due,
+              status,
+            },
+            templates.pay,
+          ),
           markIds: { debtorId: debtor.id },
         });
       }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
 import { decryptSecret } from "@/lib/crypto-secret";
 import { prisma } from "@/lib/db";
+import { readTemplates } from "@/lib/message-templates";
 import { buildCredentialsMessage } from "@/lib/notify-credentials";
 import { computeMemberStatus } from "@/lib/payment-status";
 import { consumeBusinessQuota, releaseBusinessQuota } from "@/lib/wa-quota-db";
@@ -64,6 +65,7 @@ export async function POST(request: Request, ctx: Ctx) {
       account.service,
       account.email,
       decryptSecret(account.passwordEnc),
+      readTemplates(auth.business.messageTemplates).credentials,
     ),
   });
 

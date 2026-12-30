@@ -1,16 +1,18 @@
+import { DEFAULT_TEMPLATES, fillTemplate } from "@/lib/message-templates";
+
 export function buildCredentialsMessage(
   memberName: string,
   service: string,
   email: string,
   password: string,
+  template = DEFAULT_TEMPLATES.credentials,
 ) {
-  return `Hola ${memberName}, estos son tus datos actualizados de ${service}:
-
-Servicio: ${service}
-Correo: ${email}
-Clave: ${password}
-
-Guárdalos. Si tienes dudas, escríbenos.`;
+  return fillTemplate(template, {
+    nombre: memberName,
+    servicio: service,
+    correo: email,
+    clave: password,
+  });
 }
 
 export function buildExpiringMessage(
@@ -18,8 +20,14 @@ export function buildExpiringMessage(
   service: string,
   dueDate: string,
   amount?: number,
+  template = DEFAULT_TEMPLATES.soon,
 ) {
-  const amountPart =
-    amount && amount > 0 ? ` Monto: $${amount}.` : "";
-  return `Hola ${memberName}, tu servicio de ${service} está por vencerse (${dueDate}).${amountPart} Renueva a tiempo para no perder el acceso.`;
+  const monto = amount && amount > 0 ? `$${amount}` : "";
+  return fillTemplate(template, {
+    nombre: memberName,
+    servicio: service,
+    fecha: dueDate,
+    monto,
+    monto_linea: monto ? ` Monto: ${monto}.` : "",
+  });
 }

@@ -34,6 +34,7 @@ export type RenewalsDashboard = {
   renewals: RenewalItem[];
   stats: { debe: number; pronto: number; ok: number };
   urgent: { id: string; name: string; service: string; amount: number }[];
+  guide: { steps: { id: string; label: string; href: string; done: boolean }[] } | null;
 };
 
 export function isMonth(value: string | null | undefined): value is string {

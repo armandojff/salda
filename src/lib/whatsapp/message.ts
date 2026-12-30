@@ -1,10 +1,19 @@
 import type { Debtor } from "@/lib/demo-data";
+import { DEFAULT_TEMPLATES, fillTemplate } from "@/lib/message-templates";
 import { normalizePhone } from "@/lib/phone";
 
 export { normalizePhone };
 
-export function buildPaymentReminderMessage(debtor: Debtor) {
-  return `Hola ${debtor.name}, te recordamos tu pago de $${debtor.amount} por ${debtor.service}, con vencimiento el ${debtor.dueDate}. ¿Me confirmas cuando puedas?`;
+export function buildPaymentReminderMessage(
+  debtor: Debtor,
+  template = DEFAULT_TEMPLATES.pay,
+) {
+  return fillTemplate(template, {
+    nombre: debtor.name,
+    servicio: debtor.service,
+    monto: `$${debtor.amount}`,
+    fecha: debtor.dueDate,
+  });
 }
 
 /** chatId de Green API / WhatsApp: 58412...@c.us */

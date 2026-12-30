@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Check, Coins, KeyRound, LogOut } from "lucide-react";
 import { logout } from "@/components/app/app-shell";
+import { MessageTemplatesSection } from "@/components/app/message-templates-section";
 import { InstallSection } from "@/components/pwa";
 import Link from "next/link";
 import { useWorkspace } from "@/components/app/workspace-provider";
@@ -300,6 +301,8 @@ export default function CuentaPage() {
       <InstallSection />
 
       <RateSection />
+
+      <MessageTemplatesSection />
 
       <section className="rounded-2xl border border-card-border bg-card p-5 transition-shadow duration-300 hover:shadow-[0_12px_40px_-28px_rgba(0,0,0,0.45)]">
         <p className="text-xs uppercase tracking-wider text-muted">Cupo este mes</p>

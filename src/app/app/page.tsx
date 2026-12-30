@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { FirstSteps } from "@/components/app/first-steps";
 import { useWorkspace } from "@/components/app/workspace-provider";
 import { formatBs, formatUsd, usdToBs } from "@/lib/money";
 import {
@@ -98,6 +99,11 @@ export default function DashboardPage() {
     );
   }, [loading, planId]);
 
+  async function dismissGuide() {
+    setData((prev) => (prev ? { ...prev, guide: null } : prev));
+    await fetch("/api/guide", { method: "POST" }).catch(() => undefined);
+  }
+
   function goTo(month: string) {
     setService(null);
     setShowAll(false);
@@ -171,6 +177,7 @@ export default function DashboardPage() {
         error ? null : <p className="text-sm text-muted">Cargando…</p>
       ) : (
         <>
+          {data.guide ? <FirstSteps guide={data.guide} onDismiss={() => void dismissGuide()} /> : null}
           <div className={cn(card, "flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 text-sm")}>
             {[
               { n: data.stats.debe, label: data.stats.debe === 1 ? "debe" : "deben", c: "text-danger" },

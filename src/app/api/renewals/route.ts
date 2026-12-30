@@ -15,6 +15,7 @@ import {
   type RenewalsDashboard,
   type ServiceSummary,
 } from "@/lib/renewals";
+import { loadGuide } from "@/lib/guide";
 import { nameKey } from "@/lib/service-catalog";
 
 const MAX_GROUPS = 6;
@@ -75,7 +76,7 @@ export async function GET(request: Request) {
   sameDay.setUTCDate(today.getUTCDate() + 1);
   const prevEnd = live && sameDay < start ? sameDay : start;
 
-  const [rows, prev, earliest, clients] = await Promise.all([
+  const [rows, prev, earliest, clients, guide] = await Promise.all([
     prisma.renewal.findMany({
       where: { businessId, paidOn: { gte: start, lt: end } },
       orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }],
@@ -90,6 +91,7 @@ export async function GET(request: Request) {
       select: { paidOn: true },
     }),
     loadClients(businessId, auth.business.plan === "streaming"),
+    loadGuide(businessId, auth.business.plan === "streaming", auth.business.guideDismissedAt),
   ]);
 
   const groups = new Map<string, ServiceSummary>();
@@ -193,6 +195,7 @@ export async function GET(request: Request) {
       .filter((c) => c.status === "debe")
       .slice(0, 4)
       .map(({ id, name, service, amount }) => ({ id, name, service, amount })),
+    guide,
   };
 
   return NextResponse.json({ ok: true, dashboard });

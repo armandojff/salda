@@ -53,6 +53,10 @@ model Business {
   customRate           Decimal?         @db.Decimal(14, 4)
   /// Último cambio de contraseña. Las sesiones emitidas antes dejan de valer.
   passwordChangedAt    DateTime?
+  /// Cuando el comercio cerró la guía de primeros pasos.
+  guideDismissedAt     DateTime?
+  /// Textos de WhatsApp del comercio. Null usa los mensajes de Salda.
+  messageTemplates     Json?
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
   debtors              Debtor[]
