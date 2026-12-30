@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { computePaymentStatus } from "@/lib/payment-status";
+import { computePaymentStatus, todayInVenezuela } from "@/lib/payment-status";
 import { validatePhone } from "@/lib/phone";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -47,17 +47,46 @@ export async function PATCH(request: Request, ctx: Ctx) {
     phone = phoneCheck.phone;
   }
 
-  const debtor = await prisma.debtor.update({
-    where: { id },
-    data: {
-      name: body.name?.trim() || existing.name,
-      phone,
-      service: body.service?.trim() || existing.service,
-      amount: body.amount !== undefined ? Number(body.amount) : existing.amount,
-      dueDate,
-      status: computePaymentStatus(dueDate),
-    },
-  });
+  const data = {
+    name: body.name?.trim() || existing.name,
+    phone,
+    service: body.service?.trim() || existing.service,
+    amount: body.amount !== undefined ? Number(body.amount) : existing.amount,
+    dueDate,
+    status: computePaymentStatus(dueDate),
+  };
+
+  const paid = Boolean(body.markPaid) && !body.dueDate;
+  const debtor = paid
+    ? await prisma.$transaction(async (tx) => {
+        // La condición sobre la fecha anterior evita cobrar dos veces con un doble envío.
+        const { count } = await tx.debtor.updateMany({
+          where: { id, dueDate: existing.dueDate },
+          data,
+        });
+        if (count === 0) return null;
+        const updated = await tx.debtor.findUniqueOrThrow({ where: { id } });
+        await tx.renewal.create({
+          data: {
+            businessId: auth.business.id,
+            clientName: updated.name,
+            service: updated.service,
+            amount: updated.amount,
+            paidOn: todayInVenezuela(),
+            previousDue: existing.dueDate,
+            newDue: dueDate,
+          },
+        });
+        return updated;
+      })
+    : await prisma.debtor.update({ where: { id }, data });
+
+  if (!debtor) {
+    return NextResponse.json(
+      { ok: false, error: "Ese pago ya se estaba registrando." },
+      { status: 409 },
+    );
+  }
 
   return NextResponse.json({
     ok: true,

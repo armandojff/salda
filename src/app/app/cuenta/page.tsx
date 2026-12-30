@@ -1,7 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Check, Coins } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Check, Coins, KeyRound, LogOut } from "lucide-react";
+import { logout } from "@/components/app/app-shell";
+import { InstallSection } from "@/components/pwa";
+import Link from "next/link";
 import { useWorkspace } from "@/components/app/workspace-provider";
 import { RATE_OPTIONS, formatBs } from "@/lib/money";
 import { PLAN_LIST } from "@/lib/plans";
@@ -9,6 +12,109 @@ import { getSupportWaMeUrl } from "@/lib/support";
 import { cn } from "@/lib/utils";
 
 type RateKey = "usd_bcv" | "eur_bcv" | "binance" | "custom";
+
+function PasswordSection() {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    const formEl = e.currentTarget;
+    const form = new FormData(formEl);
+    const currentPassword = String(form.get("currentPassword") ?? "");
+    const newPassword = String(form.get("newPassword") ?? "");
+    const confirm = String(form.get("confirm") ?? "");
+
+    if (newPassword !== confirm) {
+      setMsg({ ok: false, text: "Las contraseñas nuevas no coinciden." });
+      setBusy(false);
+      return;
+    }
+
+    try {
+      const res = await fetch("/api/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = (await res.json()) as { ok: boolean; error?: string };
+      if (!data.ok) {
+        setMsg({ ok: false, text: data.error || "No se pudo cambiar la contraseña." });
+        return;
+      }
+      formEl.reset();
+      setMsg({ ok: true, text: "Contraseña actualizada." });
+    } catch {
+      setMsg({ ok: false, text: "Error de red. Inténtalo de nuevo." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border border-card-border bg-card p-5">
+      <div className="flex items-start gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-foreground">
+          <KeyRound className="size-[18px]" />
+        </span>
+        <div>
+          <p className="font-display text-lg font-semibold">Contraseña</p>
+          <p className="mt-0.5 text-sm text-muted">
+            Mínimo 8 caracteres, con al menos una letra y un número.
+          </p>
+        </div>
+      </div>
+      <form onSubmit={onSubmit} className="mt-4 grid gap-3 sm:grid-cols-3">
+        <label className="block space-y-1.5">
+          <span className="text-sm font-medium">Actual</span>
+          <input
+            type="password"
+            name="currentPassword"
+            required
+            autoComplete="current-password"
+            className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-sm font-medium">Nueva</span>
+          <input
+            type="password"
+            name="newPassword"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-sm font-medium">Repite la nueva</span>
+          <input
+            type="password"
+            name="confirm"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
+          />
+        </label>
+        <div className="sm:col-span-3 flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-60"
+          >
+            {busy ? "Guardando…" : "Cambiar contraseña"}
+          </button>
+          {msg ? (
+            <p className={msg.ok ? "text-sm text-foreground" : "text-sm text-danger"}>{msg.text}</p>
+          ) : null}
+        </div>
+      </form>
+    </section>
+  );
+}
 
 /** Tasa de cambio USD → Bs que se usa en toda la app. */
 function RateSection() {
@@ -191,6 +297,8 @@ export default function CuentaPage() {
         </p>
       </div>
 
+      <InstallSection />
+
       <RateSection />
 
       <section className="rounded-2xl border border-card-border bg-card p-5 transition-shadow duration-300 hover:shadow-[0_12px_40px_-28px_rgba(0,0,0,0.45)]">
@@ -263,7 +371,27 @@ export default function CuentaPage() {
           {businessName || "Mi negocio"}
         </p>
         <p className="mt-1 text-sm text-muted">{businessEmail || "—"}</p>
+        <button
+          type="button"
+          onClick={logout}
+          className="mt-4 inline-flex h-10 items-center gap-2 rounded-full border border-card-border px-4 text-sm text-muted md:hidden"
+        >
+          <LogOut className="h-4 w-4" />
+          Cerrar sesión
+        </button>
       </section>
+
+      <PasswordSection />
+
+      <p className="text-center text-sm text-muted">
+        <Link href="/terminos" className="hover:text-foreground">
+          Términos y condiciones
+        </Link>
+        {" · "}
+        <Link href="/privacidad" className="hover:text-foreground">
+          Privacidad
+        </Link>
+      </p>
     </div>
   );
 }

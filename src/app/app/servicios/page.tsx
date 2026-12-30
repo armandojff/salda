@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bell,
@@ -44,7 +45,7 @@ import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Modal, ModalActions } from "@/components/ui/modal";
 import { PhoneField } from "@/components/ui/phone-field";
 import { statusClass, type DebtorStatus } from "@/lib/demo-data";
-import { formatPrice, formatBs, usdToBs } from "@/lib/money";
+import { formatPrice, formatBs, formatUsd, usdToBs } from "@/lib/money";
 import {
   PHONE_MAX_DIGITS,
   phoneKeyDownGuard,
@@ -391,6 +392,9 @@ export default function ServiciosPage() {
     member: Member;
     renew: boolean;
   } | null>(null);
+  /** Al adelantar la fecha de alguien vigente: ¿cuenta como cobro o es una corrección? */
+  const [pickedDate, setPickedDate] = useState("");
+  const [isRenewal, setIsRenewal] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState<{
     accountId: string;
     member: Member;
@@ -714,6 +718,8 @@ export default function ServiciosPage() {
 
   function openDate(accountId: string, member: Member, renew: boolean) {
     setFormError(null);
+    setPickedDate(member.dueDate);
+    setIsRenewal(true);
     setDateTarget({ accountId, member, renew });
   }
 
@@ -1084,7 +1090,10 @@ export default function ServiciosPage() {
       const res = await fetch(`/api/accounts/${accountId}/members/${member.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dueDate: form.get("dueDate") }),
+        body: JSON.stringify({
+          dueDate: form.get("dueDate"),
+          isRenewal: member.status !== "debe" && isRenewal,
+        }),
       });
       const data = (await res.json()) as {
         ok: boolean;
@@ -1224,23 +1233,31 @@ export default function ServiciosPage() {
             <Plus className="h-4 w-4" /> Crear servicio
           </button>
         ) : (
-          <button
-            type="button"
-            disabled={catalog.length === 0}
-            title={
-              catalog.length === 0
-                ? "Primero crea un servicio en la pestaña Catálogo"
-                : "Agregar una cuenta (correo y clave)"
-            }
-            onClick={() => {
-              setFormError(null);
-              setSvcChoice(catalog[0]?.name ?? "");
-              setOpenCreate(true);
-            }}
-            className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" /> Agregar cuenta
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/app/importar"
+              className="inline-flex items-center justify-center rounded-full border border-card-border px-4 py-2.5 text-sm font-semibold hover:border-accent/40"
+            >
+              Importar lista
+            </Link>
+            <button
+              type="button"
+              disabled={catalog.length === 0}
+              title={
+                catalog.length === 0
+                  ? "Primero crea un servicio en la pestaña Catálogo"
+                  : "Agregar una cuenta (correo y clave)"
+              }
+              onClick={() => {
+                setFormError(null);
+                setSvcChoice(catalog[0]?.name ?? "");
+                setOpenCreate(true);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" /> Agregar cuenta
+            </button>
+          </div>
         )}
       </div>
 
@@ -2666,7 +2683,30 @@ export default function ServiciosPage() {
               defaultValue={dateTarget.renew ? "" : dateTarget.member.dueDate}
               min={dateTarget.member.status === "debe" ? addDaysIso(todayIso(), 1) : undefined}
               autoOpen
+              onChange={setPickedDate}
             />
+            {dateTarget.member.status === "debe" ? (
+              <p className="text-sm text-muted">
+                Al renovar se suman {formatUsd(dateTarget.member.amount)} a lo cobrado este mes.
+              </p>
+            ) : pickedDate > dateTarget.member.dueDate ? (
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-card-border p-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={isRenewal}
+                  onChange={(e) => setIsRenewal(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]"
+                />
+                <span>
+                  <span className="font-semibold">Es una renovación</span>
+                  <span className="block text-muted">
+                    {isRenewal
+                      ? `Suma ${formatUsd(dateTarget.member.amount)} a lo cobrado este mes. Desmárcala si solo corriges la fecha.`
+                      : "Solo se corrige la fecha y no se suma ningún cobro."}
+                  </span>
+                </span>
+              </label>
+            ) : null}
             {formError ? <p className="text-sm text-danger">{formError}</p> : null}
             <ModalActions>
               <button type="button" onClick={() => setDateTarget(null)} className={cancelBtn}>

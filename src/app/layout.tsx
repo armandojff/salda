@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Outfit, Source_Sans_3 } from "next/font/google";
+import { PwaSetup } from "@/components/pwa";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
@@ -19,13 +20,22 @@ export const metadata: Metadata = {
   title: "Salda — Cobra por WhatsApp, sin olvidos",
   description:
     "Organiza a tus clientes, ve quién debe y avisa por WhatsApp. Primer mes gratis, luego desde $3/mes.",
+  applicationName: "Salda",
+  appleWebApp: { capable: true, title: "Salda", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#111113",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" suppressHydrationWarning className={`${display.variable} ${body.variable} h-full`}>
       <body className="min-h-full font-sans antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <PwaSetup />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

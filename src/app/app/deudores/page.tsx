@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useWorkspace } from "@/components/app/workspace-provider";
 import { PhoneField } from "@/components/ui/phone-field";
@@ -25,6 +26,7 @@ export default function DeudoresPage() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [phoneOk, setPhoneOk] = useState(false);
+  const [paying, setPaying] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -83,12 +85,21 @@ export default function DeudoresPage() {
   }
 
   async function markPaid(id: string) {
-    await fetch(`/api/debtors/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ markPaid: true }),
-    });
-    await load();
+    if (paying) return;
+    setPaying(true);
+    try {
+      const res = await fetch(`/api/debtors/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markPaid: true }),
+      });
+      await load();
+      if (!res.ok) setError("No se pudo registrar el pago. Revisa la fecha e inténtalo de nuevo.");
+    } catch {
+      setError("Error de red o base de datos.");
+    } finally {
+      setPaying(false);
+    }
   }
 
   async function remove(id: string) {
@@ -109,16 +120,24 @@ export default function DeudoresPage() {
           </h1>
           <p className="mt-1 text-muted">Clientes guardados en PostgreSQL.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setOpen((v) => !v);
-            setPhoneOk(false);
-          }}
-          className="rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg"
-        >
-          {open ? "Cerrar" : "+ Agregar cliente"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/app/importar"
+            className="rounded-full border border-card-border px-4 py-2.5 text-sm font-semibold hover:border-accent/40"
+          >
+            Importar lista
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen((v) => !v);
+              setPhoneOk(false);
+            }}
+            className="rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg"
+          >
+            {open ? "Cerrar" : "+ Agregar cliente"}
+          </button>
+        </div>
       </div>
 
       {open ? (
@@ -191,7 +210,8 @@ export default function DeudoresPage() {
                   <button
                     type="button"
                     onClick={() => markPaid(d.id)}
-                    className="rounded-full border border-card-border px-3 py-1.5 text-xs"
+                    disabled={paying}
+                    className="rounded-full border border-card-border px-3 py-1.5 text-xs disabled:opacity-50"
                   >
                     Marcar pagado
                   </button>

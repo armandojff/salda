@@ -15,8 +15,14 @@ import { MembershipBanner } from "@/components/app/membership-banner";
 import { PageTransition } from "@/components/app/page-transition";
 import { QuotaBadge } from "@/components/app/quota-badge";
 import { WorkspaceProvider, useWorkspace } from "@/components/app/workspace-provider";
+import { InstallBanner } from "@/components/pwa";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
+
+export async function logout() {
+  await fetch("/api/auth/logout", { method: "POST" });
+  window.location.href = "/login";
+}
 
 function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -82,10 +88,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
             <ThemeToggle />
             <button
               type="button"
-              onClick={async () => {
-                await fetch("/api/auth/logout", { method: "POST" });
-                window.location.href = "/login";
-              }}
+              onClick={logout}
               className="inline-flex h-10 items-center gap-2 rounded-full border border-card-border px-3 text-sm text-muted transition-all duration-300 hover:border-accent/40 hover:text-foreground"
             >
               <LogOut className="h-4 w-4" />
@@ -107,6 +110,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
           <main className="flex-1 px-4 py-6 sm:px-6">
             <MembershipBanner />
+            {pathname === "/app" ? <InstallBanner /> : null}
             <PageTransition>{children}</PageTransition>
           </main>
 

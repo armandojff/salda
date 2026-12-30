@@ -274,6 +274,16 @@ export default function HomePage() {
                 </article>
               </Reveal>
             </div>
+            <Reveal>
+              <div className="mt-6 rounded-3xl border border-card-border bg-card p-6">
+                <p className="text-sm font-medium text-accent">Tus cuentas siguen siendo tuyas</p>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Salda no entra a Netflix, Spotify ni a ninguna cuenta que cargues. El correo y
+                  la clave se usan solo para mostrártelos a ti y para enviarlos a tus clientes
+                  que siguen al día. Si alguien se va, cambias la clave y avisas a quienes quedan.
+                </p>
+              </div>
+            </Reveal>
           </div>
         </section>
 
@@ -386,7 +396,15 @@ export default function HomePage() {
             <span className="font-display font-semibold text-foreground">Salda</span>
             {" — "}Cobra por WhatsApp, sin olvidos.
           </p>
-          <p>Hecho para comercios pequeños en Venezuela.</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>Hecho para comercios pequeños en Venezuela.</span>
+            <Link href="/terminos" className="font-medium text-foreground hover:underline">
+              Términos y condiciones
+            </Link>
+            <Link href="/privacidad" className="font-medium text-foreground hover:underline">
+              Privacidad
+            </Link>
+          </p>
         </div>
       </footer>
     </div>

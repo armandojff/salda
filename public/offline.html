@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111113" />
+    <title>Sin conexión — Salda</title>
+    <style>
+      :root { --bg: #111113; --fg: #f4f4f5; --muted: #a1a1aa; --dot: #f97066; }
+      .light { --bg: #f6f6f5; --fg: #18181b; --muted: #6b6b73; --dot: #d92d20; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+        padding: 24px; background: var(--bg); color: var(--fg); text-align: center;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main { max-width: 340px; }
+      .logo { font-size: 28px; font-weight: 700; margin: 0 0 28px; }
+      .logo span { color: var(--dot); }
+      h1 { font-size: 22px; margin: 0 0 10px; }
+      p { color: var(--muted); line-height: 1.5; margin: 0 0 24px; }
+      button {
+        border: 0; border-radius: 999px; padding: 12px 24px; font: inherit; font-weight: 600;
+        background: var(--fg); color: var(--bg); cursor: pointer;
+      }
+    </style>
+    <script>
+      try {
+        var t = localStorage.getItem("theme");
+        if (t === "light" || (t === "system" && matchMedia("(prefers-color-scheme: light)").matches)) {
+          document.documentElement.className = "light";
+        }
+      } catch (e) {}
+      window.addEventListener("online", function () { location.reload(); });
+    </script>
+  </head>
+  <body>
+    <main>
+      <div class="logo">Salda<span>.</span></div>
+      <h1>Sin conexión a internet</h1>
+      <p>Revisa tus datos móviles o tu wifi. Tus clientes y cobros siguen guardados.</p>
+      <button type="button" onclick="location.reload()">Reintentar</button>
+    </main>
+  </body>
+</html>

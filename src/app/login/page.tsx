@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useState } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const search = useSearchParams();
+  const resetOk = search.get("reset") === "1";
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [supportUrl, setSupportUrl] = useState<string | null>(null);
@@ -57,6 +59,15 @@ export default function LoginPage() {
           <Link href="/registro" className="font-medium text-accent hover:underline">
             Regístrate
           </Link>
+          <span className="mt-2 block text-xs">
+            <Link href="/terminos" className="hover:text-foreground">
+              Términos y condiciones
+            </Link>
+            {" · "}
+            <Link href="/privacidad" className="hover:text-foreground">
+              Privacidad
+            </Link>
+          </span>
         </>
       }
     >
@@ -72,7 +83,12 @@ export default function LoginPage() {
           />
         </label>
         <label className="block space-y-1.5">
-          <span className="text-sm font-medium">Contraseña</span>
+          <span className="flex items-center justify-between gap-3 text-sm font-medium">
+            Contraseña
+            <Link href="/recuperar" className="font-medium text-accent hover:underline">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </span>
           <input
             type="password"
             name="password"
@@ -81,6 +97,9 @@ export default function LoginPage() {
             className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
           />
         </label>
+        {resetOk ? (
+          <p className="text-sm text-foreground">Contraseña actualizada. Ya puedes entrar.</p>
+        ) : null}
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         {supportUrl ? (
           <a
@@ -101,5 +120,13 @@ export default function LoginPage() {
         </button>
       </form>
     </AuthShell>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-sm text-muted">Cargando…</div>}>
+      <LoginForm />
+    </Suspense>
   );
 }

@@ -51,12 +51,47 @@ model Business {
   adminNotes           String?
   rateType             RateType         @default(usd_bcv)
   customRate           Decimal?         @db.Decimal(14, 4)
+  /// Último cambio de contraseña. Las sesiones emitidas antes dejan de valer.
+  passwordChangedAt    DateTime?
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
   debtors              Debtor[]
   accounts             SharedAccount[]
   serviceCatalog       ServiceCatalog[]
   waUsage              WaUsage[]
+  passwordResets       PasswordReset[]
+  renewals             Renewal[]
+}
+
+/// Renovación cobrada. Guarda una copia de los datos para que el historial
+/// sobreviva si se borra al cliente o cambia el precio.
+model Renewal {
+  id          String    @id @default(cuid())
+  businessId  String
+  business    Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  clientName  String
+  service     String
+  amount      Decimal   @db.Decimal(10, 2)
+  /// Día del cobro en hora de Venezuela.
+  paidOn      DateTime  @db.Date
+  previousDue DateTime  @db.Date
+  newDue      DateTime  @db.Date
+  createdAt   DateTime  @default(now())
+
+  @@index([businessId, paidOn])
+}
+
+/// Enlace de un solo uso para recuperar la contraseña. Solo se guarda el hash del token.
+model PasswordReset {
+  id         String    @id @default(cuid())
+  businessId String
+  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([businessId])
 }
 
 model PlatformAdmin {

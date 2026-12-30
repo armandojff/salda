@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { computeMemberStatus } from "@/lib/payment-status";
+import { computeMemberStatus, todayInVenezuela } from "@/lib/payment-status";
 import { validatePhone } from "@/lib/phone";
 
 type Ctx = { params: Promise<{ id: string; memberId: string }> };
@@ -22,6 +22,8 @@ async function loadMember(ctx: Ctx, businessId: string) {
 /**
  * Edita datos de la persona (nombre / número) o su fecha de vencimiento.
  * `renewed` es true solo cuando la persona pasa de rojo a verde.
+ * Se registra un cobro al pasar de rojo a verde, o cuando alguien vigente
+ * adelanta su fecha y el comercio lo marca como renovación (`isRenewal`).
  */
 export async function PATCH(request: Request, ctx: Ctx) {
   const auth = await requireBusiness();
@@ -39,6 +41,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
     name?: string;
     phone?: string;
     dueDate?: string;
+    isRenewal?: boolean;
   };
 
   // Fecha de vencimiento (botón propio)
@@ -54,19 +57,46 @@ export async function PATCH(request: Request, ctx: Ctx) {
     const wasRed = computeMemberStatus(member.dueDate) === "debe";
     const nextStatus = computeMemberStatus(nextDue);
 
-    const updated = await prisma.member.update({
-      where: { id: member.id },
-      data: { dueDate: nextDue, status: nextStatus },
+    const renewed = wasRed && nextStatus !== "debe";
+    const early = !wasRed && body.isRenewal === true && nextDue > member.dueDate;
+
+    const saved = await prisma.$transaction(async (tx) => {
+      // La condición sobre la fecha anterior evita cobrar dos veces con un doble envío.
+      const { count } = await tx.member.updateMany({
+        where: { id: member.id, dueDate: member.dueDate },
+        data: { dueDate: nextDue, status: nextStatus },
+      });
+      if (count === 0) return false;
+      if (renewed || early) {
+        await tx.renewal.create({
+          data: {
+            businessId: auth.business.id,
+            clientName: member.name,
+            service: found.account.service,
+            amount: found.account.price,
+            paidOn: todayInVenezuela(),
+            previousDue: member.dueDate,
+            newDue: nextDue,
+          },
+        });
+      }
+      return true;
     });
+    if (!saved) {
+      return NextResponse.json(
+        { ok: false, error: "La fecha acaba de cambiar. Recarga e inténtalo de nuevo." },
+        { status: 409 },
+      );
+    }
 
     return NextResponse.json({
       ok: true,
-      renewed: wasRed && nextStatus !== "debe",
+      renewed,
       stillOverdue: wasRed && nextStatus === "debe",
       member: {
-        id: updated.id,
-        name: updated.name,
-        dueDate: updated.dueDate.toISOString().slice(0, 10),
+        id: member.id,
+        name: member.name,
+        dueDate: nextDue.toISOString().slice(0, 10),
         status: nextStatus,
       },
     });

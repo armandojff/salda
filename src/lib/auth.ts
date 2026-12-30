@@ -23,7 +23,11 @@ export type SessionPayload = {
   businessId: string;
   email: string;
   plan: Plan;
+  /** Momento de emisión del token, en segundos. */
+  issuedAt: number;
 };
+
+export type SessionInput = Omit<SessionPayload, "issuedAt">;
 
 export async function hashPassword(password: string) {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
@@ -33,7 +37,7 @@ export async function verifyPassword(password: string, hash: string) {
   return bcrypt.compare(password, hash);
 }
 
-export async function createSession(payload: SessionPayload) {
+export async function createSession(payload: SessionInput) {
   const token = await new SignJWT({
     businessId: payload.businessId,
     email: payload.email,
@@ -71,8 +75,9 @@ export async function getSession(): Promise<SessionPayload | null> {
     const businessId = payload.businessId as string | undefined;
     const email = payload.email as string | undefined;
     const plan = payload.plan as Plan | undefined;
+    const issuedAt = typeof payload.iat === "number" ? payload.iat : 0;
     if (!businessId || !email || !plan) return null;
-    return { businessId, email, plan };
+    return { businessId, email, plan, issuedAt };
   } catch {
     return null;
   }
@@ -91,6 +96,14 @@ export async function requireBusiness() {
   if (!business) {
     await destroySession();
     return { error: "Negocio no encontrado." as const, status: 401 as const };
+  }
+
+  if (
+    business.passwordChangedAt &&
+    session.issuedAt < Math.floor(business.passwordChangedAt.getTime() / 1000)
+  ) {
+    await destroySession();
+    return { error: "No autenticado." as const, status: 401 as const };
   }
 
   const gate = evaluateMembership(business);

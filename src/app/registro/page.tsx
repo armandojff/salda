@@ -59,6 +59,15 @@ function RegistroForm() {
           <Link href="/login" className="font-medium text-accent hover:underline">
             Inicia sesión
           </Link>
+          <span className="mt-2 block text-xs">
+            <Link href="/terminos" className="hover:text-foreground">
+              Términos y condiciones
+            </Link>
+            {" · "}
+            <Link href="/privacidad" className="hover:text-foreground">
+              Privacidad
+            </Link>
+          </span>
         </>
       }
     >
@@ -119,6 +128,25 @@ function RegistroForm() {
           />
         </label>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
+        <label className="flex items-start gap-2 text-xs leading-relaxed text-muted">
+          <input
+            type="checkbox"
+            name="acepta"
+            required
+            className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]"
+          />
+          <span>
+            Acepto los{" "}
+            <Link href="/terminos" className="font-medium text-accent hover:underline">
+              términos y condiciones
+            </Link>{" "}
+            y la{" "}
+            <Link href="/privacidad" className="font-medium text-accent hover:underline">
+              política de privacidad
+            </Link>
+            .
+          </span>
+        </label>
         <button
           type="submit"
           disabled={loading}

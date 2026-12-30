@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Salda · Dashboard de cobros</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f6f5; --fg: #18181b; --muted: #6b6b73; --card: #fff;
+      --border: rgba(24,24,27,.1); --surface: #f0f0ee;
+      --accent: #18181b; --accent-fg: #fafafa; --soft: rgba(24,24,27,.06);
+      --success: #5b7565; --warning: #a86a12; --danger: #d92d20;
+      --track: rgba(24,24,27,.08); --rest: rgba(24,24,27,.2);
+      --c0: #3f5f8f; --c1: #4f8a78; --c2: #8a6aa8; --c3: #b08a4a; --c4: #6f8fa3; --c5: #8d8d95;
+      --shadow: 0 18px 50px -30px rgba(24,24,27,.35);
+      --body: "Source Sans 3", system-ui, sans-serif;
+      --display: "Outfit", system-ui, sans-serif;
+    }
+    body.dark {
+      --bg: #111113; --fg: #f4f4f5; --muted: #a1a1aa; --card: #18181b;
+      --border: rgba(244,244,245,.09); --surface: #1f1f23;
+      --accent: #f4f4f5; --accent-fg: #18181b; --soft: rgba(244,244,245,.07);
+      --success: #8fb09c; --warning: #e0b25a; --danger: #f97066;
+      --track: rgba(244,244,245,.07); --rest: rgba(244,244,245,.22);
+      --c0: #7f9fd0; --c1: #7fb8a4; --c2: #b39ad0; --c3: #cfae72; --c4: #9db8c8; --c5: #77777f;
+      --shadow: 0 18px 50px -30px rgba(0,0,0,.8);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: var(--body); background: var(--bg); color: var(--fg); line-height: 1.45; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+    p { margin: 0; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 18px 100px; }
+    .top { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; }
+    h1 { font-family: var(--display); font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 6px; letter-spacing: -.02em; }
+    h1 .dot { color: var(--danger); }
+    .lead { color: var(--muted); max-width: 70ch; margin: 0 0 18px; }
+    .switches { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sw { border: 1px solid var(--border); background: var(--card); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; }
+    .sw.on { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+    .toc a { text-decoration: none; color: var(--fg); border: 1px solid var(--border); background: var(--card); padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .toc a.rec { border-color: var(--fg); }
+
+    .design { margin-bottom: 60px; scroll-margin-top: 16px; }
+    .num { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .num b { color: var(--danger); }
+    .design > h2 { font-family: var(--display); font-size: 1.35rem; margin: 4px 0 6px; }
+    .why { color: var(--muted); margin: 0 0 8px; max-width: 76ch; font-size: 14.5px; }
+    .how { margin: 0 0 12px; padding-left: 18px; color: var(--muted); font-size: 14px; max-width: 76ch; }
+    .how b { color: var(--fg); }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .tags span { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface); color: var(--muted); }
+    .tags .good { color: var(--success); }
+    .tags .bad { color: var(--danger); }
+    .tags .pick { background: var(--accent); color: var(--accent-fg); }
+
+    .frame { border: 1px solid var(--border); border-radius: 22px; background: var(--card); box-shadow: var(--shadow); overflow: clip; margin: 0 auto; transition: max-width .25s; }
+    body.mobile .frame { max-width: 400px; }
+    .chrome { display: flex; gap: 7px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .chrome i { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
+    .chrome span { margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .chrome .reset { margin-left: auto; border: 1px solid var(--border); background: var(--card); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600; color: var(--muted); }
+    .screen { padding: 18px; background: var(--bg); container-type: inline-size; }
+    .stack { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+    .grid2 { display: grid; gap: 12px; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+    .grid2.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid2.side { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: stretch; }
+
+    .head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .head h3 { font-family: var(--display); font-size: 1.5rem; margin: 0; letter-spacing: -.02em; line-height: 1.2; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .xs { font-size: 12px; }
+    .tn { font-variant-numeric: tabular-nums; }
+    .card { border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 16px; min-width: 0; }
+    .card.flush { padding: 0; overflow: hidden; }
+    .card-h { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .flush > .card-h { padding: 12px 16px; margin: 0; border-bottom: 1px solid var(--border); }
+    .card h4 { font-family: var(--display); font-size: 1.02rem; font-weight: 600; margin: 0; }
+    .kicker { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+    .big { font-family: var(--display); font-size: 2.6rem; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .mid { font-family: var(--display); font-size: 1.6rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .row-f { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .between { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+    .up { color: var(--success); font-weight: 600; }
+    .down { color: var(--danger); font-weight: 600; }
+    .red { color: var(--danger); } .amber { color: var(--warning); } .green { color: var(--success); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--border); background: var(--card); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+    .btn.ink { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+    .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); padding: 4px 8px; }
+    .btn.ghost:hover { color: var(--fg); background: var(--soft); }
+    .month { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); padding: 2px; }
+    .month button { border: 0; background: none; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; }
+    .month button:not(:disabled):hover { background: var(--soft); }
+    .month span { min-width: 118px; text-align: center; font-size: 13.5px; font-weight: 600; }
+    .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface); }
+    .seg button { border: 0; background: transparent; border-radius: 999px; padding: 4px 11px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    .seg button.on { background: var(--card); color: var(--fg); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+    .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; font-weight: 600; background: var(--card); }
+    .pill.on { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+    .dotc { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex: none; }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .kpis .card { padding: 12px 14px; }
+    .strip { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 10px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); font-size: 13.5px; }
+    .strip b { font-family: var(--display); font-size: 1.05rem; margin-right: 4px; }
+    .strip .btn { margin-left: auto; }
+
+    .bar { display: flex; gap: 2px; height: 12px; border-radius: 999px; overflow: hidden; background: var(--track); }
+    .bar i { display: block; height: 100%; min-width: 3px; transition: width .25s; }
+    .bar.thin { height: 8px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin-top: 10px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend b { color: var(--fg); }
+
+    .svc { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 9px 8px; margin: 0; border-radius: 10px; }
+    .svc:hover { background: var(--soft); }
+    .svc.on { background: var(--soft); box-shadow: inset 0 0 0 1px var(--rest); }
+    .svc .between { margin-bottom: 6px; font-size: 14px; }
+    .svc .name { font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+    .list { margin: 0 -8px; }
+
+    .hist { list-style: none; margin: 0; padding: 0; }
+    .hist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 9px 10px 9px 16px; border-top: 1px solid var(--border); font-size: 14px; }
+    .hist li:first-child { border-top: 0; }
+    .hist .who { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist .amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .foot { padding: 10px 16px; border-top: 1px solid var(--border); text-align: center; }
+    .empty { padding: 26px 16px; text-align: center; color: var(--muted); font-size: 14px; }
+    .note { font-size: 12.5px; color: var(--muted); }
+    .toast { position: sticky; bottom: 12px; z-index: 5; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px 8px 14px; border-radius: 14px; background: var(--accent); color: var(--accent-fg); font-size: 13.5px; box-shadow: var(--shadow); }
+    .toast .btn { background: transparent; color: inherit; border-color: color-mix(in srgb, var(--accent-fg) 35%, transparent); }
+
+    /* Columnas */
+    .cols { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; height: 230px; align-items: end; }
+    .col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; border: 0; background: none; padding: 0; min-width: 0; }
+    .col .val { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+    .col.on .val, .col.on .lab { color: var(--fg); }
+    .col .pile { width: min(100%, 64px); display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 8px 8px 3px 3px; overflow: hidden; opacity: .55; transition: opacity .15s, height .25s; }
+    .col.on .pile, .col:hover .pile { opacity: 1; }
+    .col .pile i { display: block; }
+    .col .lab { font-size: 12.5px; color: var(--muted); font-weight: 600; border-top: 2px solid transparent; padding-top: 4px; width: 100%; }
+    .col.on .lab { border-top-color: var(--fg); }
+
+    /* Dona y línea */
+    .donut-wrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: center; }
+    .donut { position: relative; width: 180px; height: 180px; flex: none; }
+    .donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .donut circle.s { cursor: pointer; transition: opacity .15s, stroke-width .15s; }
+    .donut .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+    .dleg { flex: 1; min-width: 170px; }
+    .dleg button { width: 100%; display: grid; grid-template-columns: auto 1fr auto 40px; gap: 8px; align-items: center; border: 0; background: none; padding: 6px 8px; border-radius: 8px; font-size: 14px; text-align: left; }
+    .dleg button:hover, .dleg button.on { background: var(--soft); }
+    .dleg .pct { text-align: right; color: var(--muted); font-size: 13px; }
+    .line { position: relative; }
+    .line svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .line text { fill: var(--muted); font-size: 14px; font-family: var(--body); }
+    .readout { min-height: 22px; font-size: 13.5px; margin-bottom: 6px; }
+
+    /* Tarjetas por servicio */
+    .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .tile { text-align: left; border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 14px; display: grid; gap: 6px; min-width: 0; transition: border-color .15s; }
+    .tile:hover { border-color: var(--rest); }
+    .tile.on { border-color: var(--fg); }
+    .spark { display: flex; align-items: end; gap: 4px; height: 40px; margin-top: 4px; }
+    .spark i { flex: 1; background: var(--rest); border-radius: 3px 3px 1px 1px; min-height: 2px; }
+    .search { border: 1px solid var(--border); border-radius: 999px; background: var(--bg); padding: 6px 12px; font-size: 13.5px; outline: none; width: 220px; max-width: 100%; }
+    .search:focus { border-color: var(--fg); }
+    .day { padding: 6px 16px; background: var(--surface); font-size: 12px; font-weight: 700; color: var(--muted); display: flex; justify-content: space-between; }
+    .scroll { max-height: 380px; overflow: auto; }
+
+    .compare-w { overflow-x: auto; }
+    .compare { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--card); border: 1px solid var(--border); }
+    .compare th, .compare td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+    .compare th { background: var(--surface); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-top: 0; }
+
+    @container (max-width: 680px) {
+      .grid2, .grid2.even, .grid2.side { grid-template-columns: minmax(0, 1fr); }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cols { gap: 4px; height: 200px; }
+      .col .val { font-size: 11px; }
+      .big { font-size: 2.2rem; }
+      .search { width: 100%; }
+    }
+    body.mobile .screen { padding: 12px; }
+  </style>
+</head>
+<body class="dark">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Dashboard de cobros<span class="dot">.</span></h1>
+        <p class="lead">Cuatro formas de mostrar lo que el comercio cobra con sus renovaciones. Los datos son de ejemplo y suponen que hoy es 18 de diciembre. Todo se puede tocar.</p>
+      </div>
+      <div class="switches">
+        <button class="sw on" id="tgTheme">Modo oscuro</button>
+        <button class="sw" id="tgMobile">Vista teléfono</button>
+        <button class="sw" id="tgNew">Comercio en su primer mes</button>
+      </div>
+    </div>
+    <nav class="toc">
+      <a href="#a" class="rec">A · Avance del mes (recomendado)</a>
+      <a href="#b">B · Barras por mes</a>
+      <a href="#c">C · Dona y ritmo</a>
+      <a href="#d">D · Tarjetas por servicio</a>
+      <a href="#cmp">Comparación</a>
+    </nav>
+
+    <section class="design" id="a">
+      <div class="num"><b>A</b> · Recomendado</div>
+      <h2>Avance del mes</h2>
+      <p class="why">Responde tres preguntas de un vistazo: cuánto llevo cobrado, cuánto falta y qué servicio me deja más. Lo que falta sale de los vencimientos que Salda ya conoce, así que se ve completo desde el primer día.</p>
+      <ul class="how"><li>Prueba: toca un <b>servicio</b> para filtrar el historial, cambia de <b>mes</b> con las flechas o <b>anula</b> una renovación.</li></ul>
+      <div class="tags"><span class="pick">Mi elección</span><span class="good">Útil desde el primer mes</span><span class="good">Conecta lo cobrado con lo que falta</span><span class="good">Cómodo en el teléfono</span><span class="bad">No muestra la tendencia de varios meses</span></div>
+      <div class="frame" id="vA"></div>
+    </section>
+
+    <section class="design" id="b">
+      <div class="num"><b>B</b></div>
+      <h2>Barras por mes</h2>
+      <p class="why">El gráfico clásico para ver si el negocio crece. Cada barra es un mes dividido por servicio. Puedes aislar un servicio o ver cantidad de renovaciones en lugar de dólares.</p>
+      <ul class="how"><li>Prueba: toca <b>otra barra</b>, elige <b>Netflix</b> y cambia a <b>Renovaciones</b>.</li></ul>
+      <div class="tags"><span class="good">Muestra crecimiento</span><span class="good">Fácil de entender</span><span class="bad">Casi vacío los primeros meses</span><span class="bad">Con muchos servicios cuesta distinguir colores</span></div>
+      <div class="frame" id="vB"></div>
+    </section>
+
+    <section class="design" id="c">
+      <div class="num"><b>C</b></div>
+      <h2>Dona y ritmo del mes</h2>
+      <p class="why">La dona muestra qué parte del ingreso aporta cada servicio. La línea compara lo acumulado día a día contra el mes pasado, para saber si vas mejor o peor a esta fecha.</p>
+      <ul class="how"><li>Prueba: toca un <b>trozo de la dona</b> y recorre la <b>línea</b> con el cursor o el dedo.</li></ul>
+      <div class="tags"><span class="good">El más vistoso</span><span class="good">Compara de forma justa a mitad de mes</span><span class="bad">La línea necesita un mes anterior</span><span class="bad">Más trabajo para construirlo</span></div>
+      <div class="frame" id="vC"></div>
+    </section>
+
+    <section class="design" id="d">
+      <div class="num"><b>D</b></div>
+      <h2>Tarjetas por servicio e historial</h2>
+      <p class="why">Cada servicio tiene su propia tarjeta con lo cobrado, su tendencia y lo vencido. Debajo va el historial completo agrupado por día, con buscador para cuando un cliente dice que ya pagó.</p>
+      <ul class="how"><li>Prueba: toca una <b>tarjeta</b> o busca <b>"María"</b> en el historial.</li></ul>
+      <div class="tags"><span class="good">El mejor para consultar pagos</span><span class="good">Cada servicio se lee por separado</span><span class="bad">Ocupa mucho espacio con 8 o más servicios</span><span class="bad">Comparar servicios es menos directo</span></div>
+      <div class="frame" id="vD"></div>
+    </section>
+
+    <section class="design" id="cmp">
+      <div class="num">Resumen</div>
+      <h2>Comparación</h2>
+      <div class="compare-w">
+        <table class="compare">
+          <tr><th></th><th>A · Avance</th><th>B · Barras</th><th>C · Dona y ritmo</th><th>D · Tarjetas</th></tr>
+          <tr><td>Pregunta principal</td><td>¿Cómo voy este mes?</td><td>¿Estoy creciendo?</td><td>¿Voy mejor que el mes pasado?</td><td>¿Cuánto deja cada servicio y quién pagó?</td></tr>
+          <tr><td>En el primer mes</td><td>Se ve completo</td><td>Una sola barra</td><td>Dona sí, comparación no</td><td>Tarjetas sin tendencia</td></tr>
+          <tr><td>Muestra lo que falta cobrar</td><td>Sí</td><td>No</td><td>No</td><td>Solo lo vencido</td></tr>
+          <tr><td>En el teléfono</td><td>Muy bien</td><td>Bien</td><td>Bien</td><td>Largo</td></tr>
+          <tr><td>Esfuerzo</td><td>Medio</td><td>Bajo</td><td>Alto</td><td>Medio</td></tr>
+          <tr><td>Se pueden mezclar</td><td colspan="4">Por ejemplo, A con el buscador de D, y sumar las barras de B cuando haya varios meses de historial.</td></tr>
+        </table>
+      </div>
+      <p class="note" style="margin-top:10px">En el plan Simple funcionan igual: cada servicio escrito en los clientes forma un grupo. Si hay muchos, los más pequeños se juntan en "Otros".</p>
+    </section>
+  </div>
+
+  <script>
+    const TODAY = 18, CUR = 5;
+    const MONTHS = [
+      { s: "Jul", l: "Julio", d: 31 }, { s: "Ago", l: "Agosto", d: 31 }, { s: "Sep", l: "Septiembre", d: 30 },
+      { s: "Oct", l: "Octubre", d: 31 }, { s: "Nov", l: "Noviembre", d: 30 }, { s: "Dic", l: "Diciembre", d: 31 },
+    ];
+    const SVCS = [
+      { id: 0, name: "Netflix", price: 5, n: 46, g: [.55, .6, .66, .72, .8] },
+      { id: 1, name: "Disney+", price: 4, n: 30, g: [.45, .55, .6, .68, .76] },
+      { id: 2, name: "Spotify", price: 3, n: 32, g: [.65, .7, .72, .78, .82] },
+      { id: 3, name: "Max", price: 4, n: 18, g: [1, .95, .9, .85, .8] },
+      { id: 4, name: "Prime Video", price: 3, n: 14, g: [.3, .4, .5, .6, .7] },
+      { id: 5, name: "Otros", price: 2.5, n: 8, g: [.5, .6, .6, .75, .9] },
+    ];
+    const FIRST = ["María", "Carlos", "Ana", "José", "Luisa", "Pedro", "Daniela", "Luis", "Gabriela", "Andrés", "Valentina", "Miguel", "Camila", "Jorge", "Sofía", "Diego"];
+    const LAST = ["Rivas", "Díaz", "Pérez", "León", "Mora", "Silva", "Rojas", "Gómez", "Torres", "Medina", "Salazar", "Herrera", "Blanco"];
+
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const BASE = [], PEND = [];
+    let uid = 0;
+    SVCS.forEach((s) => {
+      for (let i = 0; i < s.n; i++) {
+        const name = `${FIRST[Math.floor(rnd() * FIRST.length)]} ${LAST[Math.floor(rnd() * LAST.length)]}`;
+        const r = rnd();
+        const due = r < .22 ? 1 + Math.floor(rnd() * 3) : r < .42 ? 14 + Math.floor(rnd() * 3) : 1 + Math.floor(rnd() * 30);
+        const rank = (i + .5) / s.n;
+        s.g.forEach((g, m) => { if (rank <= g) BASE.push({ id: ++uid, m, day: due, s: s.id, name, amt: s.price }); });
+        const x = rnd();
+        if (due <= TODAY) {
+          if (x < .1) PEND.push({ s: s.id, name, amt: s.price, day: due, late: true });
+          else BASE.push({ id: ++uid, m: CUR, day: due, s: s.id, name, amt: s.price });
+        } else if (due <= TODAY + 3 && x < .5) BASE.push({ id: ++uid, m: CUR, day: TODAY - Math.floor(rnd() * 2), s: s.id, name, amt: s.price });
+        else PEND.push({ s: s.id, name, amt: s.price, day: due, late: false });
+      }
+    });
+    BASE.sort((a, b) => b.m - a.m || b.day - a.day || b.id - a.id);
+
+    let isNew = false;
+    const money = (v) => "$" + (Number.isInteger(v) ? v.toLocaleString("es-VE") : v.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    const sum = (a) => a.reduce((t, r) => t + r.amt, 0);
+    const color = (s) => `var(--c${s})`;
+    const dot = (s) => `<i class="dotc" style="background:${color(s)}"></i>`;
+    const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+    const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const norm = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+    const fresh = () => ({ m: CUR, svc: null, voided: new Set(), last: null, all: false, mode: "$", q: "" });
+    const state = { A: fresh(), B: fresh(), C: fresh(), D: fresh() };
+    const first = () => (isNew ? CUR : 0);
+    const data = (st) => BASE.filter((r) => r.m >= first() && !st.voided.has(r.id));
+    const inM = (rows, m, svc = null) => rows.filter((r) => r.m === m && (svc === null || r.s === svc));
+
+    function delta(rows, m, svc = null, short = false) {
+      if (m <= first()) return `<span class="muted">${short ? "Primer mes" : "La comparación aparece el próximo mes"}</span>`;
+      const now = sum(inM(rows, m, svc));
+      const prev = sum(inM(rows, m - 1, svc).filter((r) => m < CUR || r.day <= TODAY));
+      if (!prev) return `<span class="muted">Sin datos previos</span>`;
+      const p = Math.round(((now - prev) / prev) * 100);
+      const tag = p === 0 ? `<span class="muted">= 0%</span>` : `<span class="${p > 0 ? "up" : "down"}">${p > 0 ? "▲" : "▼"} ${Math.abs(p)}%</span>`;
+      if (short) return tag;
+      const pm = MONTHS[m - 1].l.toLowerCase();
+      return `${tag} <span class="muted">frente a ${m === CUR ? pm + " a esta fecha" : pm}</span>`;
+    }
+    const bySvc = (rows) => SVCS.map((s) => { const r = rows.filter((x) => x.s === s.id); return { ...s, total: sum(r), count: r.length }; }).sort((a, b) => b.total - a.total);
+
+    const picker = (st) => `<div class="month"><button data-a="prev" aria-label="Mes anterior" ${st.m <= first() ? "disabled" : ""}>‹</button><span>${MONTHS[st.m].l} 2026</span><button data-a="next" aria-label="Mes siguiente" ${st.m >= CUR ? "disabled" : ""}>›</button></div>`;
+    const header = (st, withPicker = true) => `<div class="head"><div><h3>Dashboard</h3><p class="muted small">Modo Servicios · $5/mes</p></div>${withPicker ? picker(st) : ""}</div>`;
+    const late = PEND.filter((p) => p.late), soon = PEND.filter((p) => !p.late);
+    const strip = () => `<div class="strip"><span><b class="red">${late.length}</b>deben</span><span><b class="amber">${soon.filter((p) => p.day <= TODAY + 3).length}</b>por vencer</span><span><b class="green">${BASE.filter((r) => r.m === CUR).length + soon.filter((p) => p.day > TODAY + 3).length}</b>al día</span><span><b>164</b>avisos WA</span><span class="btn ink" style="cursor:default">Ir a avisos</span></div>`;
+
+    function item(r, withDate = true) {
+      return `<li><div><div class="who">${r.name}</div><div class="xs muted row-f" style="gap:6px">${dot(r.s)}${SVCS[r.s].name}${withDate ? " · " + r.day + " " + MONTHS[r.m].s.toLowerCase() : ""}</div></div><span class="amt">${money(r.amt)}</span><button class="btn ghost" data-a="void" data-v="${r.id}" aria-label="Anular renovación de ${r.name}">Anular</button></li>`;
+    }
+    function history(st, rows, limit = 5) {
+      const shown = st.all ? rows : rows.slice(0, limit);
+      return `<div class="card flush"><div class="card-h"><h4>${st.svc === null ? "Últimas renovaciones" : "Renovaciones de " + SVCS[st.svc].name}</h4>${st.svc === null ? `<span class="xs muted">${rows.length} en total</span>` : `<button class="btn" data-a="svc" data-v="${st.svc}">Ver todos</button>`}</div>
+        ${rows.length ? `<ul class="hist ${st.all ? "scroll" : ""}">${shown.map((r) => item(r)).join("")}</ul>` : `<div class="empty">Todavía no hay renovaciones.</div>`}
+        ${rows.length > limit ? `<div class="foot"><button class="btn ghost" data-a="all">${st.all ? "Ver menos" : "Ver historial completo"}</button></div>` : ""}</div>`;
+    }
+    const toast = (st) => st.last ? `<div class="toast"><span>Anulaste ${money(st.last.amt)} de ${st.last.name}.</span><button class="btn" data-a="undo">Deshacer</button></div>` : "";
+    const note = `<p class="note">Montos estimados: cada renovación suma el precio que tenía el servicio ese día.</p>`;
+
+    /* A */
+    function viewA(st) {
+      const rows = data(st), cur = inM(rows, st.m), total = sum(cur), live = st.m === CUR;
+      const L = sum(late), S = sum(soon), goal = total + L + S;
+      const w = (v, t) => (t ? (v / t) * 100 : 0);
+      const seg = (v, t, c) => (v > 0 ? `<i style="width:${w(v, t)}%;background:${c}"></i>` : "");
+      const list = bySvc(cur).map((s) => ({ ...s, l: live ? sum(late.filter((p) => p.s === s.id)) : 0, p: live ? sum(soon.filter((p) => p.s === s.id)) : 0 }));
+      const max = Math.max(1, ...list.map((s) => s.total + s.l + s.p));
+      return `${header(st)}${strip()}
+      <div class="card">
+        <div class="head" style="align-items:flex-end">
+          <div><p class="kicker">Cobrado en ${MONTHS[st.m].l}</p><p class="big">${money(total)}</p><p class="small">${plural(cur.length, "renovación", "renovaciones")} · ${delta(rows, st.m)}</p></div>
+          ${live ? `<div><p class="mid">${Math.round(w(total, goal))}%</p><p class="small muted">de ${money(goal)} esperados</p></div>` : ""}
+        </div>
+        ${live ? `<div class="bar" style="margin-top:14px;height:14px">${seg(total, goal, "var(--success)")}${seg(L, goal, "var(--danger)")}${seg(S, goal, "var(--rest)")}</div>
+        <div class="legend"><span><i class="dotc" style="background:var(--success)"></i>Cobrado <b>${money(total)}</b></span><span><i class="dotc" style="background:var(--danger)"></i>Vencido <b>${money(L)}</b></span><span><i class="dotc" style="background:var(--rest)"></i>Vence antes de fin de mes <b>${money(S)}</b></span></div>` : ""}
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="card-h"><h4>Por servicio</h4><span class="xs muted">Toca uno para ver el detalle</span></div>
+          <div class="list">${list.map((s) => `<button class="svc ${st.svc === s.id ? "on" : ""}" data-a="svc" data-v="${s.id}"><div class="between"><span class="name">${s.name} <span class="xs muted" style="font-weight:400">${s.count} × ${money(s.price)}</span></span><span><b class="tn">${money(s.total)}</b>${s.l ? ` <span class="xs red">· ${money(s.l)} vencido</span>` : ""}</span></div><div class="bar thin" style="background:none">${seg(s.total, max, "var(--success)")}${seg(s.l, max, "var(--danger)")}${seg(s.p, max, "var(--rest)")}</div></button>`).join("")}</div>
+        </div>
+        ${history(st, inM(rows, st.m, st.svc), 6)}
+      </div>${toast(st)}${note}`;
+    }
+
+    /* B */
+    function viewB(st) {
+      const rows = data(st), val = (a) => (st.mode === "$" ? sum(a) : a.length), fmt = (v) => (st.mode === "$" ? money(v) : String(v));
+      const cur = inM(rows, st.m, st.svc), all = inM(rows, st.m);
+      const max = Math.max(1, ...MONTHS.map((_, m) => val(inM(rows, m, st.svc))));
+      const past = MONTHS.map((_, m) => m).filter((m) => m >= first() && m < CUR);
+      const avg = past.length ? Math.round(past.reduce((t, m) => t + sum(inM(rows, m, st.svc)), 0) / past.length) : null;
+      const best = bySvc(all)[0];
+      return `${header(st, false)}
+      <div class="kpis">
+        <div class="card"><p class="kicker">Cobrado en ${MONTHS[st.m].s}</p><p class="mid green">${money(sum(cur))}</p><p class="xs">${delta(rows, st.m, st.svc, true)}</p></div>
+        <div class="card"><p class="kicker">Renovaciones</p><p class="mid">${cur.length}</p><p class="xs muted">${st.svc === null ? "Todos los servicios" : SVCS[st.svc].name}</p></div>
+        <div class="card"><p class="kicker">Promedio mensual</p><p class="mid">${avg === null ? "—" : money(avg)}</p><p class="xs muted">${avg === null ? "Falta un mes completo" : "Meses cerrados"}</p></div>
+        <div class="card"><p class="kicker">Servicio líder</p><p class="mid" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${best.name}</p><p class="xs muted">${money(best.total)} en ${MONTHS[st.m].l.toLowerCase()}</p></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h4>Últimos 6 meses</h4><div class="seg"><button class="${st.mode === "$" ? "on" : ""}" data-a="mode" data-v="$">Dólares</button><button class="${st.mode === "n" ? "on" : ""}" data-a="mode" data-v="n">Renovaciones</button></div></div>
+        <div class="row-f" style="margin-bottom:14px"><button class="pill ${st.svc === null ? "on" : ""}" data-a="clear">Todos</button>${SVCS.map((s) => `<button class="pill ${st.svc === s.id ? "on" : ""}" data-a="svc" data-v="${s.id}">${dot(s.id)}${s.name}</button>`).join("")}</div>
+        <div class="cols">${MONTHS.map((mo, m) => {
+          const r = inM(rows, m, st.svc), v = val(r);
+          return `<button class="col ${st.m === m ? "on" : ""}" data-a="month" data-v="${m}" ${m < first() ? "disabled" : ""}><span class="val">${m < first() ? "—" : fmt(v)}</span><span class="pile" style="height:${(v / max) * 76}%">${SVCS.map((s) => { const x = val(r.filter((y) => y.s === s.id)); return x ? `<i style="flex:${x};background:${color(s.id)}"></i>` : ""; }).join("")}</span><span class="lab">${mo.s}</span></button>`;
+        }).join("")}</div>
+        <p class="note" style="margin-top:10px">${isNew ? "Cada mes que pase se llenará una barra nueva." : `Diciembre va por el día ${TODAY}, por eso su barra es más baja.`}</p>
+      </div>
+      <div class="grid2 even">
+        <div class="card"><div class="card-h"><h4>${MONTHS[st.m].l} por servicio</h4></div><div class="list">${bySvc(all).map((s) => `<button class="svc ${st.svc === s.id ? "on" : ""}" data-a="svc" data-v="${s.id}"><div class="between"><span class="name">${dot(s.id)}${s.name}</span><span class="tn"><span class="xs muted">${s.count} renov.</span> &nbsp;<b>${money(s.total)}</b></span></div><div class="bar thin"><i style="width:${(s.total / Math.max(1, best.total)) * 100}%;background:${color(s.id)}"></i></div></button>`).join("")}</div></div>
+        ${history(st, cur, 6)}
+      </div>${toast(st)}${note}`;
+    }
+
+    /* C */
+    const cum = (rows, upto) => { const out = []; let t = 0; for (let d = 1; d <= upto; d++) { t += sum(rows.filter((r) => r.day === d)); out.push(t); } return out; };
+    let lineC = null;
+    function viewC(st) {
+      const rows = data(st), all = inM(rows, st.m), total = sum(all), list = bySvc(all);
+      const R = 70, C = 2 * Math.PI * R; let off = 0;
+      const arcs = list.map((s) => { const len = total ? (s.total / total) * C : 0; const a = `<circle class="s" data-a="svc" data-v="${s.id}" cx="90" cy="90" r="${R}" fill="none" stroke="${color(s.id)}" stroke-width="${st.svc === s.id ? 26 : 20}" stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-off}" opacity="${st.svc === null || st.svc === s.id ? 1 : .3}"><title>${s.name}: ${money(s.total)}</title></circle>`; off += len; return a; }).join("");
+      const sel = st.svc === null ? null : list.find((s) => s.id === st.svc);
+      const cur = inM(rows, st.m, st.svc), days = MONTHS[st.m].d, upto = st.m === CUR ? TODAY : days;
+      const now = cum(cur, upto), prev = st.m > first() ? cum(inM(rows, st.m - 1, st.svc), MONTHS[st.m - 1].d) : null;
+      const max = Math.ceil(Math.max(10, ...now, ...(prev || [])) / 20) * 20;
+      const W = 560, H = 300, x0 = 50, x1 = W - 10, y0 = H - 26, y1 = 10;
+      const X = (d) => x0 + ((d - 1) / (days - 1)) * (x1 - x0), Y = (v) => y0 - (v / max) * (y0 - y1);
+      const path = (a) => a.slice(0, days).map((v, i) => `${i ? "L" : "M"}${X(i + 1).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+      lineC = { now, prev, X, Y, x0, x1, days, W, m: st.m };
+      const stroke = st.svc === null ? "var(--fg)" : color(st.svc);
+      return `${header(st)}${strip()}
+      <div class="grid2 side">
+        <div class="card"><div class="card-h"><h4>Reparto por servicio</h4></div>
+          <div class="donut-wrap"><div class="donut"><svg viewBox="0 0 180 180">${arcs}</svg><div class="center"><span class="xs muted">${sel ? sel.name : "Total"}</span><span class="mid">${money(sel ? sel.total : total)}</span><span class="xs muted">${(sel ? sel.count : all.length)} renov.</span></div></div>
+          <div class="dleg">${list.map((s) => `<button class="${st.svc === s.id ? "on" : ""}" data-a="svc" data-v="${s.id}">${dot(s.id)}<span>${s.name}</span><b class="tn">${money(s.total)}</b><span class="pct tn">${total ? Math.round((s.total / total) * 100) : 0}%</span></button>`).join("")}</div></div>
+        </div>
+        <div class="card"><div class="card-h"><h4>Ritmo de cobro${sel ? " · " + sel.name : ""}</h4><span class="small">${delta(rows, st.m, st.svc)}</span></div>
+          <div class="readout" id="readout">${readout(upto)}</div>
+          <div class="line"><svg viewBox="0 0 ${W} ${H}" id="lineC">
+            ${[0, .5, 1].map((f) => `<line x1="${x0}" x2="${x1}" y1="${Y(max * f)}" y2="${Y(max * f)}" stroke="var(--border)"/><text x="${x0 - 8}" y="${Y(max * f) + 4}" text-anchor="end">$${max * f}</text>`).join("")}
+            ${[1, 8, 15, 22, 29].map((d) => `<text x="${X(d)}" y="${H - 6}" text-anchor="middle">${d}</text>`).join("")}
+            ${prev ? `<path d="${path(prev)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 5" opacity=".7"/>` : ""}
+            <path d="${path(now)}L${X(upto)},${y0}L${X(1)},${y0}Z" fill="${stroke}" opacity=".1"/>
+            <path d="${path(now)}" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+            <line id="guide" x1="${X(upto)}" x2="${X(upto)}" y1="${y1}" y2="${y0}" stroke="var(--rest)"/>
+            <circle id="knob" cx="${X(upto)}" cy="${Y(now[upto - 1])}" r="5" fill="${stroke}"/>
+          </svg></div>
+          <div class="legend"><span><i class="dotc" style="background:${stroke}"></i>${MONTHS[st.m].l}</span>${prev ? `<span><i class="dotc" style="background:var(--muted)"></i>${MONTHS[st.m - 1].l} (línea punteada)</span>` : ""}</div>
+          <div class="row-f" style="gap:28px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)"><div><p class="xs muted">Promedio por día</p><p class="mid">${money(Math.round((now[upto - 1] / upto) * 100) / 100)}</p></div><div><p class="xs muted">${prev ? "Cierre de " + MONTHS[st.m - 1].l.toLowerCase() : "Renovaciones"}</p><p class="mid">${prev ? money(prev[prev.length - 1]) : cur.length}</p></div></div>
+        </div>
+      </div>
+      ${history(st, cur, 4)}${toast(st)}${note}`;
+    }
+    function readout(d) {
+      const { now, prev, m } = lineC, v = now[d - 1];
+      return `Al ${d} de ${MONTHS[m].l.toLowerCase()}: <b class="tn">${money(v)}</b>${prev ? ` <span class="muted">· ${MONTHS[m - 1].l.toLowerCase()}: ${money(prev[Math.min(d, prev.length) - 1])}</span>` : ""}`;
+    }
+
+    /* D */
+    function listD(st) {
+      const q = norm(st.q.trim());
+      const rows = inM(data(st), st.m, st.svc).filter((r) => !q || norm(r.name + " " + SVCS[r.s].name).includes(q));
+      if (!rows.length) return `<div class="empty">No encontré renovaciones con esa búsqueda en ${MONTHS[st.m].l.toLowerCase()}.</div>`;
+      const days = [...new Set(rows.map((r) => r.day))];
+      return days.map((d) => { const g = rows.filter((r) => r.day === d); return `<div class="day"><span>${st.m === CUR && d === TODAY ? "Hoy" : d + " de " + MONTHS[st.m].l.toLowerCase()}</span><span class="tn">${money(sum(g))}</span></div><ul class="hist">${g.map((r) => item(r, false)).join("")}</ul>`; }).join("");
+    }
+    function viewD(st) {
+      const rows = data(st), all = inM(rows, st.m);
+      return `${header(st)}
+      <div class="card head"><div><p class="kicker">Cobrado en ${MONTHS[st.m].l}</p><div class="row-f" style="gap:12px"><p class="big">${money(sum(all))}</p><p class="small">${plural(all.length, "renovación", "renovaciones")}<br>${delta(rows, st.m)}</p></div></div><div><p class="kicker">Vencido hoy</p><p class="mid red">${money(sum(late))}</p></div></div>
+      <div class="tiles">${bySvc(all).map((s) => {
+        const series = MONTHS.map((_, m) => sum(inM(rows, m, s.id).filter((r) => st.m < CUR || r.day <= TODAY))), max = Math.max(1, ...series), l = sum(late.filter((p) => p.s === s.id));
+        return `<button class="tile ${st.svc === s.id ? "on" : ""}" data-a="svc" data-v="${s.id}"><span class="between"><span class="row-f" style="font-weight:600">${dot(s.id)}${s.name}</span><span class="xs">${delta(rows, st.m, s.id, true)}</span></span><span class="mid">${money(s.total)}</span><span class="xs muted">${s.count} × ${money(s.price)}${st.m === CUR && l ? ` · <span class="red">${money(l)} vencido</span>` : ""}</span>${isNew ? "" : `<span class="spark">${series.map((v, m) => `<i title="${MONTHS[m].l}: ${money(v)}" style="height:${(v / max) * 100}%;${m === st.m ? "background:" + color(s.id) : ""}"></i>`).join("")}</span>`}</button>`;
+      }).join("")}</div>
+      ${!isNew && st.m === CUR ? `<p class="note">Las barras comparan lo cobrado hasta el día ${TODAY} de cada mes.</p>` : ""}
+      <div class="card flush"><div class="card-h"><div class="row-f"><h4>Historial${st.svc === null ? "" : " de " + SVCS[st.svc].name}</h4>${st.svc === null ? "" : `<button class="btn" data-a="clear">Ver todos</button>`}</div><input class="search" id="qD" placeholder="Buscar cliente o servicio" aria-label="Buscar cliente o servicio" value="${esc(st.q)}"></div><div class="scroll" id="listD">${listD(st)}</div></div>
+      ${toast(st)}${note}`;
+    }
+
+    const views = { A: viewA, B: viewB, C: viewC, D: viewD };
+    function render(k) {
+      document.getElementById("v" + k).innerHTML = `<div class="chrome"><i></i><i></i><i></i><span>salda · Dashboard</span><button class="reset" data-a="reset">Restaurar</button></div><div class="screen"><div class="stack">${views[k](state[k])}</div></div>`;
+    }
+    const renderAll = () => Object.keys(views).forEach(render);
+
+    Object.keys(views).forEach((k) => {
+      const el = document.getElementById("v" + k);
+      el.addEventListener("click", (e) => {
+        const t = e.target.closest("[data-a]"); if (!t) return;
+        const st = state[k], a = t.dataset.a, v = t.dataset.v;
+        if (a === "prev") st.m--;
+        if (a === "next") st.m++;
+        if (a === "month") st.m = +v;
+        if (a === "svc") st.svc = st.svc === +v ? null : +v;
+        if (a === "clear") st.svc = null;
+        if (a === "all") st.all = !st.all;
+        if (a === "mode") st.mode = v;
+        if (a === "void") { st.voided.add(+v); st.last = BASE.find((r) => r.id === +v); }
+        if (a === "undo") { st.voided.delete(st.last.id); st.last = null; }
+        if (a === "reset") state[k] = fresh();
+        render(k);
+      });
+    });
+    document.getElementById("vD").addEventListener("input", (e) => {
+      if (e.target.id !== "qD") return;
+      state.D.q = e.target.value;
+      document.getElementById("listD").innerHTML = listD(state.D);
+    });
+    document.getElementById("vC").addEventListener("pointermove", (e) => {
+      const svg = e.target.closest("#lineC"); if (!svg) return;
+      const b = svg.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * lineC.W;
+      const d = Math.max(1, Math.min(lineC.now.length, Math.round(((x - lineC.x0) / (lineC.x1 - lineC.x0)) * (lineC.days - 1)) + 1));
+      const g = document.getElementById("guide"), kn = document.getElementById("knob");
+      g.setAttribute("x1", lineC.X(d)); g.setAttribute("x2", lineC.X(d));
+      kn.setAttribute("cx", lineC.X(d)); kn.setAttribute("cy", lineC.Y(lineC.now[d - 1]));
+      document.getElementById("readout").innerHTML = readout(d);
+    });
+
+    const toggle = (id, fn) => document.getElementById(id).addEventListener("click", (e) => { e.currentTarget.classList.toggle("on"); fn(e.currentTarget); });
+    toggle("tgTheme", (b) => { b.textContent = document.body.classList.toggle("dark") ? "Modo oscuro" : "Modo claro"; });
+    toggle("tgMobile", () => document.body.classList.toggle("mobile"));
+    toggle("tgNew", () => { isNew = !isNew; Object.keys(views).forEach((k) => (state[k] = fresh())); renderAll(); });
+    renderAll();
+  </script>
+</body>
+</html>
