@@ -6,6 +6,9 @@ import { prisma } from "@/lib/db";
 import { evaluateMembership } from "@/lib/membership";
 
 export const SESSION_COOKIE = "salda_session";
+/** Días que dura la sesión si el comercio sigue usando Salda. */
+export const SESSION_DAYS = 30;
+export const SESSION_MAX_AGE = 60 * 60 * 24 * SESSION_DAYS;
 const BCRYPT_ROUNDS = 12;
 
 function getSecret() {
@@ -46,7 +49,7 @@ export async function createSession(payload: SessionInput) {
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime(`${SESSION_DAYS}d`)
     .sign(getSecret());
 
   const jar = await cookies();
@@ -55,7 +58,7 @@ export async function createSession(payload: SessionInput) {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: SESSION_MAX_AGE,
   });
 }
 

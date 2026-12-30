@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { jwtVerify } from "jose";
+import { jwtVerify, SignJWT } from "jose";
 
 const SESSION_COOKIE = "salda_session";
 const ADMIN_SESSION_COOKIE = "salda_admin_session";
+const SESSION_DAYS = 30;
+const SESSION_MAX_AGE = 60 * 60 * 24 * SESSION_DAYS;
+const SESSION_REFRESH_AFTER = 60 * 60 * 24;
 
 function getSecret() {
   const secret = process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET;
@@ -15,20 +18,39 @@ function getSecret() {
   return new TextEncoder().encode(secret);
 }
 
-async function hasValidToken(
-  token: string | undefined,
-  expectedTyp: string,
-): Promise<boolean> {
-  if (!token) return false;
+async function readToken(token: string | undefined, expectedTyp: string) {
+  if (!token) return null;
   const secret = getSecret();
-  if (!secret) return false;
+  if (!secret) return null;
   try {
     const { payload } = await jwtVerify(token, secret);
-    if (payload.typ && payload.typ !== expectedTyp) return false;
-    return true;
+    if (payload.typ && payload.typ !== expectedTyp) return null;
+    return payload;
   } catch {
-    return false;
+    return null;
   }
+}
+
+async function hasValidToken(token: string | undefined, expectedTyp: string) {
+  return Boolean(await readToken(token, expectedTyp));
+}
+
+async function renewSession(payload: Awaited<ReturnType<typeof readToken>>) {
+  const secret = getSecret();
+  if (!payload || !secret) return null;
+  const issuedAt = typeof payload.iat === "number" ? payload.iat : 0;
+  if (Date.now() / 1000 - issuedAt < SESSION_REFRESH_AFTER) return null;
+  const businessId = payload.businessId;
+  const email = payload.email;
+  const plan = payload.plan;
+  if (typeof businessId !== "string" || typeof email !== "string" || typeof plan !== "string") {
+    return null;
+  }
+  return new SignJWT({ businessId, email, plan, typ: "business" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(`${SESSION_DAYS}d`)
+    .sign(secret);
 }
 
 function withSecurityHeaders(res: NextResponse) {
@@ -72,20 +94,32 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname.startsWith("/app")) {
-    const ok = await hasValidToken(
+    const payload = await readToken(
       request.cookies.get(SESSION_COOKIE)?.value,
       "business",
     );
-    if (!ok) {
+    if (!payload) {
       return withSecurityHeaders(
         NextResponse.redirect(new URL("/login", request.url)),
       );
     }
+    const renewed = await renewSession(payload);
+    const res = withSecurityHeaders(NextResponse.next());
+    if (renewed) {
+      res.cookies.set(SESSION_COOKIE, renewed, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: SESSION_MAX_AGE,
+      });
+    }
+    return res;
   }
 
   return withSecurityHeaders(NextResponse.next());
 }
 
 export const config = {
-  matcher: ["/app/:path*", "/admin", "/admin/:path*"],
+  matcher: ["/app", "/app/:path*", "/admin", "/admin/:path*"],
 };

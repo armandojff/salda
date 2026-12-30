@@ -60,6 +60,10 @@ export default function RecuperarPage() {
               type="email"
               name="email"
               required
+              autoComplete="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
               placeholder="tu@negocio.com"
               className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
             />

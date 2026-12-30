@@ -14,9 +14,9 @@ export function AuthShell({
   footer: ReactNode;
 }) {
   return (
-    <div className="relative min-h-screen bg-background text-foreground">
+    <div className="relative min-h-dvh bg-background text-foreground">
       <div className="pointer-events-none absolute inset-0 bg-mesh" />
-      <div className="relative mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
+      <div className="relative mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))]">
         <div className="mb-8 flex items-center justify-between">
           <Link href="/" className="font-display text-xl font-semibold">
             Salda<span className="text-danger">.</span>

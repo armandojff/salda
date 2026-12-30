@@ -82,8 +82,8 @@ export default function PrivacidadPage() {
       <section className="space-y-2">
         <h2>6. Cookies</h2>
         <p>
-          Usamos una cookie de sesión, necesaria para mantenerte dentro de tu cuenta. No
-          usamos cookies de publicidad.
+          Usamos una cookie de sesión, necesaria para mantenerte dentro de tu cuenta.
+          Dura 30 días y se renueva mientras uses Salda. No usamos cookies de publicidad.
         </p>
       </section>
 

@@ -15,7 +15,7 @@ export function LegalShell({
   return (
     <div className="relative min-h-screen bg-background text-foreground">
       <div className="pointer-events-none absolute inset-0 bg-mesh" />
-      <div className="relative mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="relative mx-auto max-w-3xl px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:px-6 sm:py-12">
         <StandaloneBack />
         <div className="mb-8 flex items-center justify-between">
           <Link href="/" className="font-display text-xl font-semibold">

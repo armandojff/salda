@@ -71,6 +71,7 @@ function NuevaContrasenaForm() {
               name="password"
               required
               minLength={8}
+              autoComplete="new-password"
               placeholder="Mín. 8 caracteres, letra y número"
               className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
             />
@@ -82,6 +83,7 @@ function NuevaContrasenaForm() {
               name="confirm"
               required
               minLength={8}
+              autoComplete="new-password"
               placeholder="••••••••"
               className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
             />

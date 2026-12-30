@@ -102,6 +102,7 @@ function RegistroForm() {
             type="text"
             name="business"
             required
+            autoComplete="organization"
             placeholder="Mi negocio"
             className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
           />
@@ -112,6 +113,10 @@ function RegistroForm() {
             type="email"
             name="email"
             required
+            autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
             placeholder="tu@negocio.com"
             className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
           />
@@ -123,6 +128,7 @@ function RegistroForm() {
             name="password"
             required
             minLength={8}
+            autoComplete="new-password"
             placeholder="Mín. 8 caracteres, letra y número"
             className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
           />

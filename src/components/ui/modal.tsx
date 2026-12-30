@@ -40,7 +40,13 @@ export function Modal({
   // que tiene animaciones y se desplaza).
   // No se cierra al clic fuera ni con Escape: solo con el icono X o el botón Cerrar.
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+    <div
+      className="fixed inset-x-0 top-0 z-[80] flex items-end justify-center p-3 sm:items-center sm:p-4"
+      style={{
+        height: "var(--vvh, 100dvh)",
+        paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))",
+      }}
+    >
       <div
         aria-hidden
         className="absolute inset-0 bg-transparent backdrop-blur-md"
@@ -49,7 +55,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          "relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-[1.5rem] border border-card-border bg-card p-5 shadow-[0_24px_60px_-36px_rgba(20,33,61,0.45)] animate-pop sm:p-6",
+          "relative z-10 max-h-[calc(var(--vvh,100dvh)-1.5rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-[1.5rem] border border-card-border bg-card p-5 shadow-[0_24px_60px_-36px_rgba(20,33,61,0.45)] animate-pop sm:max-h-[calc(var(--vvh,100dvh)-2rem)] sm:p-6",
           className,
         )}
       >

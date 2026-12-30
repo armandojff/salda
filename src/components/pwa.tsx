@@ -83,6 +83,23 @@ export function PwaSetup() {
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
 
   useEffect(() => {
+    const vv = window.visualViewport;
+    const syncKeyboard = () => {
+      if (!vv) return;
+      const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      document.documentElement.style.setProperty("--vvh", `${Math.round(vv.height)}px`);
+      document.documentElement.style.setProperty("--keyboard-inset", `${Math.round(inset)}px`);
+    };
+    const onFocus = (event: FocusEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || !target.matches("input, select, textarea")) return;
+      window.setTimeout(() => target.scrollIntoView({ block: "center", behavior: "smooth" }), 280);
+    };
+    vv?.addEventListener("resize", syncKeyboard);
+    vv?.addEventListener("scroll", syncKeyboard);
+    document.addEventListener("focusin", onFocus);
+    syncKeyboard();
+
     update(detect());
     const onPrompt = (e: Event) => {
       e.preventDefault();
@@ -99,6 +116,9 @@ export function PwaSetup() {
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
+      vv?.removeEventListener("resize", syncKeyboard);
+      vv?.removeEventListener("scroll", syncKeyboard);
+      document.removeEventListener("focusin", onFocus);
     };
   }, []);
 
