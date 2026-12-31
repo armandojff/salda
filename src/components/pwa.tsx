@@ -6,6 +6,7 @@ import { useTheme } from "next-themes";
 import { ArrowLeft, Download, EllipsisVertical, Share, Smartphone, SquarePlus, WifiOff, X } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
+import { isTouchScreen, isTypingField, revealInModal } from "@/lib/viewport";
 
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
@@ -84,20 +85,64 @@ export function PwaSetup() {
 
   useEffect(() => {
     const vv = window.visualViewport;
+    const root = document.documentElement;
+    let tallest = window.innerHeight;
+    let width = window.innerWidth;
+    let timer = 0;
+
+    const reveal = () => {
+      const field = document.activeElement;
+      if (!isTypingField(field) || !isTouchScreen()) return;
+      if (revealInModal(field)) return;
+      // Fuera de un modal solo se mueve la página si el campo quedó tapado.
+      const height = vv?.height ?? window.innerHeight;
+      const offset = vv?.offsetTop ?? 0;
+      const rect = field.getBoundingClientRect();
+      const top = offset + 72;
+      const bottom = offset + height - 24;
+      if (rect.top >= top && rect.bottom <= bottom) return;
+      const delta = rect.top + Math.min(rect.height, bottom - top) / 2 - (top + bottom) / 2;
+      window.scrollBy({ top: delta, behavior: "smooth" });
+    };
+    const revealSoon = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(reveal, 320);
+    };
     const syncKeyboard = () => {
       if (!vv) return;
-      const inset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      document.documentElement.style.setProperty("--vvh", `${Math.round(vv.height)}px`);
-      document.documentElement.style.setProperty("--keyboard-inset", `${Math.round(inset)}px`);
+      if (window.innerWidth !== width) {
+        width = window.innerWidth;
+        tallest = window.innerHeight;
+      }
+      tallest = Math.max(tallest, window.innerHeight);
+      // Con zoom de dos dedos no se reacomoda nada.
+      const zoomed = vv.scale > 1.05;
+      const shifted = !zoomed && (vv.offsetTop > 0 || window.innerHeight - vv.height > 1);
+      if (shifted) {
+        root.style.setProperty("--vvh", `${Math.round(vv.height)}px`);
+        root.style.setProperty("--vvtop", `${Math.round(vv.offsetTop)}px`);
+      } else {
+        root.style.removeProperty("--vvh");
+        root.style.removeProperty("--vvtop");
+      }
+      const keyboard = !zoomed && tallest - vv.height > 150 && isTypingField(document.activeElement);
+      if (keyboard) root.style.setProperty("--modal-pb", "0.75rem");
+      else root.style.removeProperty("--modal-pb");
+    };
+    const onResize = () => {
+      syncKeyboard();
+      revealSoon();
     };
     const onFocus = (event: FocusEvent) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement) || !target.matches("input, select, textarea")) return;
-      window.setTimeout(() => target.scrollIntoView({ block: "center", behavior: "smooth" }), 280);
+      if (!isTypingField(event.target)) return;
+      syncKeyboard();
+      revealSoon();
     };
-    vv?.addEventListener("resize", syncKeyboard);
+    const onBlur = () => window.setTimeout(syncKeyboard, 50);
+    vv?.addEventListener("resize", onResize);
     vv?.addEventListener("scroll", syncKeyboard);
     document.addEventListener("focusin", onFocus);
+    document.addEventListener("focusout", onBlur);
     syncKeyboard();
 
     update(detect());
@@ -116,9 +161,11 @@ export function PwaSetup() {
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
-      vv?.removeEventListener("resize", syncKeyboard);
+      window.clearTimeout(timer);
+      vv?.removeEventListener("resize", onResize);
       vv?.removeEventListener("scroll", syncKeyboard);
       document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("focusout", onBlur);
     };
   }, []);
 
@@ -133,7 +180,7 @@ export function PwaSetup() {
   return (
     <div
       role="status"
-      className="fixed inset-x-0 top-3 z-[90] mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-fg shadow-lg"
+      className="fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[90] mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-fg shadow-lg"
     >
       <WifiOff className="h-4 w-4 shrink-0" />
       Sin conexión. Revisa tus datos o tu wifi.

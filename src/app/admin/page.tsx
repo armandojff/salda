@@ -137,6 +137,8 @@ export default function AdminPage() {
         return;
       }
       await load();
+    } catch {
+      setError("Error de red.");
     } finally {
       setBusyId(null);
     }
@@ -278,7 +280,7 @@ export default function AdminPage() {
                           {label}
                         </span>
                       </div>
-                      <p className="text-sm text-muted">{b.email}</p>
+                      <p className="break-all text-sm text-muted">{b.email}</p>
                       <p className="mt-2 text-xs text-muted">
                         Plan {getPlan(b.plan).name}
                         {timing ? (
@@ -332,7 +334,11 @@ export default function AdminPage() {
                         <button
                           type="button"
                           disabled={busyId === b.id}
-                          onClick={() => void act(b.id, "block")}
+                          onClick={() => {
+                            if (window.confirm(`¿Bloquear a ${b.name}? Perderá el acceso a Salda.`)) {
+                              void act(b.id, "block");
+                            }
+                          }}
                           className="rounded-full border border-danger/40 px-3 py-1.5 text-xs text-danger disabled:opacity-60"
                         >
                           Bloquear

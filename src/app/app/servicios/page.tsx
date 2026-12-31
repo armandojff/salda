@@ -23,6 +23,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  SlidersHorizontal,
   Send,
   Trash2,
   User,
@@ -38,11 +39,12 @@ import {
   DatePicker,
   addDaysIso,
   daysFromToday,
+  formatLongDate,
   formatShortDate,
   todayIso,
 } from "@/components/ui/date-picker";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { Modal, ModalActions } from "@/components/ui/modal";
+import { Modal, ModalActions, ModalError } from "@/components/ui/modal";
 import { PhoneField } from "@/components/ui/phone-field";
 import { statusClass, type DebtorStatus } from "@/lib/demo-data";
 import { formatPrice, formatBs, formatUsd, usdToBs } from "@/lib/money";
@@ -52,6 +54,7 @@ import {
   sanitizePhoneInput,
   validatePhone,
 } from "@/lib/phone";
+import { clearServicesIntent, peekServicesIntent } from "@/lib/services-link";
 import { cn } from "@/lib/utils";
 import { buildWaMeUrl } from "@/lib/whatsapp/message";
 
@@ -90,6 +93,16 @@ type Notice = {
   memberId?: string;
   name?: string;
 };
+
+const NET_ERROR = "No hay conexión. Revisa tu internet e inténtalo de nuevo.";
+
+/** Evita que el teclado del teléfono corrija o ponga mayúscula en correos y claves. */
+const plainText = {
+  autoComplete: "off",
+  autoCapitalize: "none",
+  autoCorrect: "off",
+  spellCheck: false,
+} as const;
 
 const inputClass =
   "w-full rounded-xl border border-card-border bg-background px-3 py-2.5 text-sm outline-none ring-accent focus:ring-2";
@@ -153,7 +166,7 @@ function CopyButton({ value, label }: { value: string; label: string }) {
         }
       }}
       className={cn(
-        "inline-grid h-7 w-7 shrink-0 place-items-center rounded-lg border transition",
+        "tap-area inline-grid h-7 w-7 shrink-0 place-items-center rounded-lg border transition",
         copied
           ? "border-success/40 bg-success/10 text-success"
           : "border-card-border text-muted hover:border-accent/40 hover:text-foreground",
@@ -169,7 +182,7 @@ function DueRing({ member, onClick }: { member: Member; onClick: () => void }) {
   const days = daysFromToday(member.dueDate);
   const red = member.status === "debe";
   const pct = red ? 100 : Math.max(6, Math.min(100, (days / 30) * 100));
-  const text = red ? `−${Math.abs(days)}d` : `${days}d`;
+  const text = days === 0 ? "Hoy" : red ? `−${Math.abs(days)}d` : `${days}d`;
   const tip = `${formatShortDate(member.dueDate)} · ${relativeLabel(days)}`;
 
   return (
@@ -302,6 +315,7 @@ function PriceField({
           name="price"
           required
           inputMode="decimal"
+          autoComplete="off"
           value={value}
           onChange={(e) => setValue(e.target.value.replace(/[^0-9.,]/g, ""))}
           placeholder="5.00"
@@ -327,6 +341,7 @@ function SeatsField({ defaultValue = 5 }: { defaultValue?: number }) {
       <input
         name="maxSeats"
         type="number"
+        inputMode="numeric"
         required
         min={1}
         max={50}
@@ -372,6 +387,11 @@ export default function ServiciosPage() {
   /** "Ver todos": lista todos los registros sin filtros. */
   const [showAll, setShowAll] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** En el teléfono, los filtros menos usados se despliegan a pedido. */
+  const [moreFilters, setMoreFilters] = useState(false);
+  const [catalogReady, setCatalogReady] = useState(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const jumpToResults = useRef(false);
 
   /** Pestaña activa: catálogo (nombre+precio) o cuentas (operación diaria). */
   const [tab, setTab] = useState<"catalog" | "accounts">("accounts");
@@ -500,9 +520,10 @@ export default function ServiciosPage() {
       setTotal(data.total ?? null);
       setServiceNames(data.serviceNames ?? []);
       if (data.services) setCatalog(data.services);
+      setCatalogReady(true);
       setLoadedKey(searchKey);
     } catch {
-      setError("Error de red o base de datos.");
+      setError(NET_ERROR);
     }
   }, [
     searchKey,
@@ -542,6 +563,7 @@ export default function ServiciosPage() {
       .then((data: { ok?: boolean; services?: CatalogService[] } | null) => {
         if (cancelled || !data?.ok || !data.services) return;
         setCatalog(data.services);
+        setCatalogReady(true);
         setServiceNames(data.services.map((s) => s.name));
       })
       .catch(() => undefined);
@@ -558,6 +580,32 @@ export default function ServiciosPage() {
     return () => clearTimeout(t);
   }, [wsLoading, planId, load, typing, reloadTick]);
 
+  // Enlaces directos desde Importar y el Dashboard.
+  useEffect(() => {
+    const intent = peekServicesIntent();
+    if (!intent) return;
+    const t = setTimeout(() => {
+      clearServicesIntent();
+      if ("tab" in intent) {
+        setTab("catalog");
+        return;
+      }
+      const who = intent.person;
+      setTab("accounts");
+      setShowAll(false);
+      setServiceSel("");
+      setEmail("");
+      setPhone("");
+      setStatuses([]);
+      setDateFrom("");
+      setDateTo("");
+      setOnlyFreeSeats(false);
+      jumpToResults.current = true;
+      setPerson(who);
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+
   // Los servicios con aviso pendiente se mantienen en la lista.
   useEffect(() => {
     keepIds.current = new Set(notices.map((n) => n.accountId));
@@ -573,6 +621,15 @@ export default function ServiciosPage() {
     () => (searching && resultsReady ? accounts : []),
     [searching, resultsReady, accounts],
   );
+
+  // En el teléfono los resultados quedan debajo de los filtros: se llevan a la vista.
+  useEffect(() => {
+    if (!resultsReady || !searching || !jumpToResults.current) return;
+    jumpToResults.current = false;
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      resultsRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  }, [resultsReady, searching]);
 
   /** Cuentas ordenadas por servicio y luego correo (Diseño 3: lista plana con pastilla). */
   const sortedAccounts = useMemo(() => {
@@ -806,6 +863,8 @@ export default function ServiciosPage() {
       setSvcChoice(data.service.name);
       setServiceSel(data.service.name);
       setTab("catalog");
+    } catch {
+      setFormError(NET_ERROR);
     } finally {
       setSaving(false);
     }
@@ -838,6 +897,8 @@ export default function ServiciosPage() {
       );
       await refreshCatalog();
       setReloadTick((t) => t + 1);
+    } catch {
+      setFormError(NET_ERROR);
     } finally {
       setSaving(false);
     }
@@ -879,6 +940,8 @@ export default function ServiciosPage() {
         setSvcChoice(data.service.name);
       }
       setReloadTick((t) => t + 1);
+    } catch {
+      setFormError(NET_ERROR);
     } finally {
       setSaving(false);
     }
@@ -917,8 +980,12 @@ export default function ServiciosPage() {
       setStatuses([]);
       setDateFrom("");
       setDateTo("");
+      setOnlyFreeSeats(false);
+      jumpToResults.current = true;
       setServiceSel(service);
       setReloadTick((t) => t + 1);
+    } catch {
+      setFormError(NET_ERROR);
     } finally {
       setSaving(false);
     }
@@ -969,6 +1036,8 @@ export default function ServiciosPage() {
         memberId: data.member.id,
         name: data.member.name,
       });
+    } catch {
+      setFormError(NET_ERROR);
     } finally {
       setSaving(false);
     }
@@ -1008,6 +1077,8 @@ export default function ServiciosPage() {
         setNotices((prev) => prev.filter((n) => !(n.accountId === accountId && n.type === "removed")));
         pushNotice({ type: "credsChanged", accountId });
       }
+    } catch {
+      setFormError(NET_ERROR);
     } finally {
       setSaving(false);
     }
@@ -1044,6 +1115,8 @@ export default function ServiciosPage() {
       }
       setEditMember(null);
       await load();
+    } catch {
+      setFormError(NET_ERROR);
     } finally {
       setSaving(false);
     }
@@ -1069,6 +1142,8 @@ export default function ServiciosPage() {
       pushNotice({ type: "removed", accountId, name: data.removedName || member.name }, false);
       await load();
       startRotate([accountId], 1);
+    } catch {
+      setFormError(NET_ERROR);
     } finally {
       setSaving(false);
     }
@@ -1118,6 +1193,8 @@ export default function ServiciosPage() {
       if (data.renewed) {
         pushNotice({ type: "renewed", accountId, memberId: member.id, name: member.name });
       }
+    } catch {
+      setFormError(NET_ERROR);
     } finally {
       setSaving(false);
     }
@@ -1141,6 +1218,7 @@ export default function ServiciosPage() {
   /** "Ver todos": lista todos los registros sin filtros. */
   function viewAll() {
     clearFilters();
+    jumpToResults.current = true;
     setShowAll(true);
   }
 
@@ -1242,15 +1320,21 @@ export default function ServiciosPage() {
             </Link>
             <button
               type="button"
-              disabled={catalog.length === 0}
+              disabled={!catalogReady}
               title={
                 catalog.length === 0
-                  ? "Primero crea un servicio en la pestaña Catálogo"
+                  ? "Primero crea un servicio"
                   : "Agregar una cuenta (correo y clave)"
               }
               onClick={() => {
                 setFormError(null);
-                setSvcChoice(catalog[0]?.name ?? "");
+                if (catalog.length === 0) {
+                  setOpenCreateService(true);
+                  return;
+                }
+                setSvcChoice(
+                  catalog.some((s) => s.name === serviceSel) ? serviceSel : (catalog[0]?.name ?? ""),
+                );
                 setOpenCreate(true);
               }}
               className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-50"
@@ -1384,7 +1468,7 @@ export default function ServiciosPage() {
               <button
                 type="button"
                 onClick={() => setTab("accounts")}
-                className="font-semibold text-accent underline-offset-2 hover:underline"
+                className="font-semibold text-accent underline underline-offset-2"
               >
                 Ir a Cuentas
               </button>
@@ -1394,24 +1478,48 @@ export default function ServiciosPage() {
       </section>
       ) : (
       <>
-      {catalog.length === 0 ? (
+      {!catalogReady ? (
+        error ? (
+          <p role="alert" className="text-sm text-danger">
+            {error}{" "}
+            <button type="button" className="underline" onClick={() => setReloadTick((t) => t + 1)}>
+              Reintentar
+            </button>
+          </p>
+        ) : (
+          <p className="text-sm text-muted">Cargando servicios…</p>
+        )
+      ) : catalog.length === 0 ? (
         <div className="animate-pop rounded-2xl border border-dashed border-card-border px-4 py-10 text-center">
           <p className="font-display text-lg font-semibold">Primero crea un servicio</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted">
-            En Catálogo defines el nombre, el precio y los cupos. Después vuelves aquí para agregar cuentas.
+            Define el nombre, el precio y los cupos. Después le agregas cuentas con correo y clave.
           </p>
           <button
             type="button"
-            onClick={() => setTab("catalog")}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-fg transition hover:brightness-110"
+            onClick={() => {
+              setFormError(null);
+              setOpenCreateService(true);
+            }}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition hover:brightness-110"
           >
-            Ir a Catálogo
+            <Plus className="h-4 w-4" /> Crear servicio
           </button>
         </div>
       ) : (
       <>
-      <section className="relative animate-pop rounded-2xl border border-card-border bg-card p-4 sm:p-5">
-        <div className="grid gap-4 sm:grid-cols-2">
+      <section
+        className="relative animate-pop rounded-2xl border border-card-border bg-card p-4 sm:p-5"
+        onKeyDown={(e) => {
+          // "Buscar" en el teclado del teléfono lo cierra y muestra los resultados.
+          if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
+          if (!window.matchMedia("(max-width: 767px)").matches) return;
+          e.target.blur();
+          if (resultsReady) resultsRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+          else jumpToResults.current = true;
+        }}
+      >
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
           <div className="min-w-0 space-y-1.5">
             <label htmlFor="f-service" className={filterLabel}>
               Servicio
@@ -1437,7 +1545,7 @@ export default function ServiciosPage() {
             </select>
           </div>
 
-          <div className="min-w-0 space-y-1.5">
+          <div className={cn("min-w-0 space-y-1.5", !moreFilters && !email && "max-sm:hidden")}>
             <label htmlFor="f-email" className={filterLabel}>
               Correo
             </label>
@@ -1451,7 +1559,9 @@ export default function ServiciosPage() {
                   setEmail(e.target.value);
                 }}
                 placeholder="Correo de la cuenta"
-                autoComplete="off"
+                inputMode="email"
+                enterKeyHint="search"
+                {...plainText}
                 className={cn(inputClass, "pl-9", email && "pr-9")}
               />
               {email ? (
@@ -1459,15 +1569,15 @@ export default function ServiciosPage() {
                   type="button"
                   onClick={() => setEmail("")}
                   aria-label="Borrar correo"
-                  className="absolute right-2.5 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full bg-card-border/60 text-muted transition hover:bg-accent hover:text-accent-fg"
+                  className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted transition hover:bg-accent-soft hover:text-foreground"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-4 w-4" />
                 </button>
               ) : null}
             </div>
           </div>
 
-          <div className="min-w-0 space-y-1.5">
+          <div className={cn("min-w-0 space-y-1.5", !moreFilters && !phone && "max-sm:hidden")}>
             <label htmlFor="f-phone" className={filterLabel}>
               Teléfono
             </label>
@@ -1488,6 +1598,7 @@ export default function ServiciosPage() {
                 onKeyDown={phoneKeyDownGuard}
                 placeholder="Ej. 0424… o 57…"
                 inputMode="numeric"
+                enterKeyHint="search"
                 autoComplete="off"
                 maxLength={PHONE_MAX_DIGITS}
                 className={cn(inputClass, "pl-9 tabular-nums", phone && "pr-9")}
@@ -1497,9 +1608,9 @@ export default function ServiciosPage() {
                   type="button"
                   onClick={() => setPhone("")}
                   aria-label="Borrar teléfono"
-                  className="absolute right-2.5 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full bg-card-border/60 text-muted transition hover:bg-accent hover:text-accent-fg"
+                  className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted transition hover:bg-accent-soft hover:text-foreground"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-4 w-4" />
                 </button>
               ) : null}
             </div>
@@ -1519,7 +1630,9 @@ export default function ServiciosPage() {
                   setPerson(e.target.value);
                 }}
                 placeholder="Nombre de la persona"
+                enterKeyHint="search"
                 autoComplete="off"
+                autoCorrect="off"
                 className={cn(inputClass, "pl-9", person && "pr-9")}
               />
               {person ? (
@@ -1527,20 +1640,21 @@ export default function ServiciosPage() {
                   type="button"
                   onClick={() => setPerson("")}
                   aria-label="Borrar nombre"
-                  className="absolute right-2.5 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full bg-card-border/60 text-muted transition hover:bg-accent hover:text-accent-fg"
+                  className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted transition hover:bg-accent-soft hover:text-foreground"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-4 w-4" />
                 </button>
               ) : null}
             </div>
           </div>
 
-          <div className="min-w-0 space-y-1.5">
+          <div className={cn("min-w-0 space-y-1.5", !moreFilters && !dateFrom && "max-sm:hidden")}>
             <span className={filterLabel}>Vence entre</span>
             <DateRangePicker
               from={dateFrom}
               to={dateTo}
               onChange={(f, t) => {
+                jumpToResults.current = Boolean(f);
                 setShowAll(false);
                 setDateFrom(f);
                 setDateTo(t);
@@ -1594,6 +1708,16 @@ export default function ServiciosPage() {
               </button>
             </div>
           </div>
+
+          <button
+            type="button"
+            aria-expanded={moreFilters}
+            onClick={() => setMoreFilters((v) => !v)}
+            className="inline-flex items-center gap-1.5 justify-self-start py-1 text-sm font-semibold sm:hidden"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            {moreFilters ? "Menos filtros" : "Más filtros: correo, teléfono, fecha"}
+          </button>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-card-border pt-3">
@@ -1604,7 +1728,7 @@ export default function ServiciosPage() {
                 type="button"
                 onClick={() => setShowAll(false)}
                 aria-label="Quitar"
-                className="grid h-4 w-4 place-items-center rounded-full text-muted transition hover:text-foreground"
+                className="tap-area grid h-4 w-4 place-items-center rounded-full text-muted transition hover:text-foreground"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -1613,14 +1737,14 @@ export default function ServiciosPage() {
             activeFilterChips.map((c) => (
               <span
                 key={c.key}
-                className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft py-1 pl-3 pr-1.5 text-xs font-semibold"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft py-1 pl-3 pr-1.5 text-xs font-semibold"
               >
-                {c.label}
+                <span className="truncate">{c.label}</span>
                 <button
                   type="button"
                   onClick={c.remove}
                   aria-label={`Quitar ${c.label}`}
-                  className="grid h-5 w-5 place-items-center rounded-full text-muted transition hover:bg-accent hover:text-accent-fg"
+                  className="tap-area grid h-5 w-5 shrink-0 place-items-center rounded-full text-muted transition hover:bg-accent hover:text-accent-fg"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -1655,7 +1779,15 @@ export default function ServiciosPage() {
         </div>
       </section>
 
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      <div ref={resultsRef} className="-mb-6 scroll-mt-20" />
+      {error ? (
+        <p role="alert" className="text-sm text-danger">
+          {error}{" "}
+          <button type="button" className="underline" onClick={() => setReloadTick((t) => t + 1)}>
+            Reintentar
+          </button>
+        </p>
+      ) : null}
 
       {!searching ? (
         <div className="rounded-2xl border border-dashed border-card-border px-4 py-10 text-center">
@@ -1669,7 +1801,7 @@ export default function ServiciosPage() {
             {total === null
               ? ""
               : total === 0
-                ? " Aún no tienes cuentas: crea un servicio y agrega la primera."
+                ? " Aún no tienes cuentas: agrega la primera."
                 : ` Tienes ${total} cuenta${total === 1 ? "" : "s"} guardada${total === 1 ? "" : "s"}.`}
           </p>
           {total ? (
@@ -1683,7 +1815,7 @@ export default function ServiciosPage() {
           ) : null}
         </div>
       ) : !resultsReady ? (
-        <p className="text-sm text-muted">Buscando…</p>
+        error ? null : <p className="text-sm text-muted">Buscando…</p>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-card-border px-4 py-8 text-center">
           <p className="font-display text-base font-semibold">
@@ -1701,6 +1833,9 @@ export default function ServiciosPage() {
               type="button"
               onClick={() => {
                 setFormError(null);
+                setSvcChoice(
+                  catalog.some((s) => s.name === serviceSel) ? serviceSel : (catalog[0]?.name ?? ""),
+                );
                 setOpenCreate(true);
               }}
               className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-fg transition hover:brightness-110"
@@ -1835,7 +1970,7 @@ export default function ServiciosPage() {
                             clave:{" "}
                             {account.passwordError ? (
                               <span className="font-medium text-danger">
-                                no se pudo descifrar (revisa CREDENTIALS_SECRET)
+                                no se pudo leer. Toca Editar cuenta y escríbela de nuevo.
                               </span>
                             ) : (
                               <span className="select-all break-all font-medium text-foreground">
@@ -1862,7 +1997,7 @@ export default function ServiciosPage() {
                     <button
                       type="button"
                       onClick={() => openEditAccount(account.id)}
-                      className="rounded-full border border-card-border px-3 py-1.5 text-xs transition hover:border-accent/40"
+                      className="rounded-full border border-card-border px-3.5 py-2 text-xs transition hover:border-accent/40 sm:px-3 sm:py-1.5"
                     >
                       Editar cuenta
                     </button>
@@ -1877,7 +2012,7 @@ export default function ServiciosPage() {
                       <button
                         type="button"
                         onClick={() => openAddPerson(account.id)}
-                        className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition hover:brightness-110"
+                        className="inline-flex items-center gap-1 rounded-full bg-accent px-3.5 py-2 text-xs sm:px-3 sm:py-1.5 font-semibold text-accent-fg transition hover:brightness-110"
                       >
                         <Plus className="h-3.5 w-3.5" /> Agregar persona
                       </button>
@@ -1887,7 +2022,7 @@ export default function ServiciosPage() {
 
                 <p className="mt-5 text-xs text-muted">
                   {memberFiltered
-                    ? `Personas · ${account.members.length} coinciden con los filtros · ${verdes} en verde · ${rojos} en rojo`
+                    ? `Personas · ${account.members.length} ${account.members.length === 1 ? "coincide" : "coinciden"} con los filtros · ${verdes} en verde · ${rojos} en rojo`
                     : `Personas · ${account.members.length} en total · ${verdes} en verde · ${rojos} en rojo`}
                 </p>
 
@@ -1944,7 +2079,7 @@ export default function ServiciosPage() {
                               }
                             : {})}
                           className={cn(
-                            "flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 lg:px-4",
+                            "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-3 lg:px-4",
                             ROW_GRID,
                             selecting &&
                               "cursor-pointer select-none outline-none transition-colors hover:bg-surface/70 focus-visible:bg-surface",
@@ -1952,7 +2087,7 @@ export default function ServiciosPage() {
                           )}
                         >
                           {selecting ? (
-                            <span className="order-1 flex min-w-0 flex-1 basis-[55%] items-center gap-3 lg:order-none lg:basis-auto">
+                            <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-3 self-end lg:col-auto lg:row-auto lg:self-auto">
                               <SelectBox state={marked ? "on" : "off"} />
                               <span className="truncate text-sm font-semibold tabular-nums">
                                 {m.phone}
@@ -1963,41 +2098,46 @@ export default function ServiciosPage() {
                               type="button"
                               onClick={() => setWhatsappChat({ phone: m.phone, name: m.name })}
                               title="Abrir WhatsApp"
-                              className="order-1 min-w-0 flex-1 basis-[55%] truncate text-left text-sm font-semibold tabular-nums text-accent underline-offset-2 transition hover:underline lg:order-none lg:basis-auto"
+                              className="col-start-1 row-start-1 min-w-0 justify-self-start truncate self-end text-left text-sm font-semibold tabular-nums text-accent underline decoration-foreground/25 underline-offset-4 transition hover:decoration-current lg:col-auto lg:row-auto lg:self-auto lg:no-underline lg:hover:underline"
                             >
                               {m.phone}
                             </button>
                           )}
 
-                          <span className="order-3 basis-full truncate text-xs text-muted lg:order-none lg:basis-auto lg:text-sm">
+                          <span className="col-start-1 row-start-2 truncate self-start text-sm text-muted lg:col-auto lg:row-auto lg:self-auto">
                             {m.name}
                           </span>
 
-                          <span className={cn("order-2 lg:order-none", selecting && "pointer-events-none")}>
+                          <span className={cn("col-start-2 row-span-2 row-start-1 justify-self-end lg:col-auto lg:row-auto lg:row-span-1 lg:justify-self-start", selecting && "pointer-events-none")}>
                             <DueRing member={m} onClick={() => openDate(account.id, m, false)} />
                           </span>
 
-                          <span className="order-4 lg:order-none">
+                          <div className="col-span-2 mt-2 flex items-center justify-between gap-2 lg:contents">
+                          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 lg:block">
                             <span
                               className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${statusClass[m.status]}`}
                             >
                               {memberStatusLabel[m.status]}
+                            </span>
+                            <span className="text-xs text-muted lg:hidden">
+                              {formatShortDate(m.dueDate)}
                             </span>
                           </span>
 
                           {selecting ? (
                             <span className="hidden lg:block" />
                           ) : (
-                          <div className="order-5 ml-auto flex items-center gap-2 lg:order-none lg:ml-0 lg:justify-end">
+                          <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0 lg:justify-end">
                             {m.status === "debe" ? (
                               <button
                                 type="button"
                                 onClick={() => openDate(account.id, m, true)}
                                 title="Renovar"
                                 aria-label={`Renovar ${m.phone}`}
-                                className="grid h-9 w-9 place-items-center rounded-lg bg-accent text-accent-fg transition hover:brightness-110"
+                                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-semibold text-accent-fg transition hover:brightness-110 lg:w-9 lg:px-0"
                               >
                                 <RefreshCw className="h-4 w-4" />
+                                <span className="lg:hidden">Renovar</span>
                               </button>
                             ) : null}
                             <button
@@ -2027,6 +2167,7 @@ export default function ServiciosPage() {
                             </button>
                           </div>
                           )}
+                          </div>
                         </li>
                         );
                       })}
@@ -2064,7 +2205,7 @@ export default function ServiciosPage() {
                             data-pending-pop={account.id}
                             role="dialog"
                             aria-label="Pendientes de esta cuenta"
-                            className="animate-pop absolute bottom-[calc(100%+8px)] left-0 z-30 w-[min(100vw-2rem,320px)] rounded-2xl border border-card-border bg-card p-2.5 shadow-[0_18px_50px_-28px_rgba(0,0,0,0.55)]"
+                            className="animate-pop absolute bottom-[calc(100%+8px)] left-0 z-30 w-[min(calc(100vw-4.5rem),320px)] rounded-2xl border border-card-border bg-card p-2.5 shadow-[0_18px_50px_-28px_rgba(0,0,0,0.55)]"
                           >
                             <div className="mb-1.5 flex items-center justify-between gap-2 px-1.5">
                               <p className="text-xs font-semibold">
@@ -2074,7 +2215,7 @@ export default function ServiciosPage() {
                                 type="button"
                                 onClick={() => setOpenPendingId(null)}
                                 aria-label="Cerrar"
-                                className="grid size-6 place-items-center rounded-full text-muted transition hover:bg-surface hover:text-foreground"
+                                className="tap-area grid size-6 place-items-center rounded-full text-muted transition hover:bg-surface hover:text-foreground"
                               >
                                 <X className="h-3.5 w-3.5" />
                               </button>
@@ -2097,14 +2238,14 @@ export default function ServiciosPage() {
                                         <button
                                           type="button"
                                           onClick={() => runNoticeAction(n)}
-                                          className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-fg transition hover:brightness-110"
+                                          className="rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition hover:brightness-110"
                                         >
                                           {c.action}
                                         </button>
                                         <button
                                           type="button"
                                           onClick={() => dismissNotice(n.id)}
-                                          className="rounded-full border border-card-border px-2.5 py-1 text-[11px] transition hover:border-accent/40"
+                                          className="rounded-full border border-card-border px-3 py-1.5 text-xs transition hover:border-accent/40"
                                         >
                                           Omitir
                                         </button>
@@ -2142,7 +2283,7 @@ export default function ServiciosPage() {
             );
           })}
           {selecting ? (
-            <div className="animate-pop sticky bottom-4 z-30 flex flex-wrap items-center gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-fg shadow-[0_16px_40px_-18px_rgba(0,0,0,0.55)]">
+            <div className="animate-pop sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4 md:z-30 flex flex-wrap items-center gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-fg shadow-[0_16px_40px_-18px_rgba(0,0,0,0.55)]">
               <div className="mr-auto min-w-0">
                 <p className="text-sm font-semibold">
                   {selectedVisible.length
@@ -2204,7 +2345,7 @@ export default function ServiciosPage() {
           <PriceField rate={rateValue} />
           <SeatsField />
           {formError && openCreateService ? (
-            <p className="text-sm text-danger">{formError}</p>
+            <ModalError>{formError}</ModalError>
           ) : null}
           <ModalActions>
             <button
@@ -2215,7 +2356,7 @@ export default function ServiciosPage() {
               Cancelar
             </button>
             <button type="submit" disabled={saving} className={saveBtn}>
-              Crear
+              {saving ? "Creando…" : "Crear"}
             </button>
           </ModalActions>
         </form>
@@ -2243,7 +2384,7 @@ export default function ServiciosPage() {
             <PriceField defaultValue={editCatalog.price} rate={rateValue} />
             <SeatsField defaultValue={editCatalog.maxSeats} />
             {formError && editCatalogId && !confirmDeleteCatalog ? (
-              <p className="text-sm text-danger">{formError}</p>
+              <ModalError>{formError}</ModalError>
             ) : null}
             <ModalActions>
               <button
@@ -2253,9 +2394,10 @@ export default function ServiciosPage() {
                   setConfirmDeleteCatalog(editCatalog);
                   setEditCatalogId(null);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-danger/30 px-4 py-2.5 text-sm text-danger transition hover:bg-danger/10"
+                aria-label="Eliminar servicio"
+                className="inline-flex min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-danger/30 px-4 py-2.5 text-sm text-danger transition hover:bg-danger/10 sm:!px-4"
               >
-                <Trash2 className="h-4 w-4" /> Eliminar
+                <Trash2 className="h-4 w-4" /> <span className="max-sm:hidden">Eliminar</span>
               </button>
               <button
                 type="button"
@@ -2265,7 +2407,7 @@ export default function ServiciosPage() {
                 Cancelar
               </button>
               <button type="submit" disabled={saving} className={saveBtn}>
-                Guardar
+                {saving ? "Guardando…" : "Guardar"}
               </button>
             </ModalActions>
           </form>
@@ -2289,7 +2431,7 @@ export default function ServiciosPage() {
         }
       >
         {formError && confirmDeleteCatalog ? (
-          <p className="mb-3 text-sm text-danger">{formError}</p>
+          <ModalError className="mb-3">{formError}</ModalError>
         ) : null}
         <ModalActions>
           <button
@@ -2350,15 +2492,21 @@ export default function ServiciosPage() {
               cuenta. Para cambiarlo usa «Editar servicio».
             </p>
           ) : null}
-          <input name="email" required type="email" placeholder="Correo" className={inputClass} />
-          <input name="password" required placeholder="Clave" className={inputClass} />
-          {formError && openCreate ? <p className="text-sm text-danger">{formError}</p> : null}
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Correo</span>
+            <input name="email" required type="email" {...plainText} placeholder="cuenta@correo.com" className={inputClass} />
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Clave</span>
+            <input name="password" required {...plainText} placeholder="Clave de la cuenta" className={inputClass} />
+          </label>
+          {formError && openCreate ? <ModalError>{formError}</ModalError> : null}
           <ModalActions>
             <button type="button" onClick={() => setOpenCreate(false)} className={cancelBtn}>
               Cancelar
             </button>
             <button type="submit" disabled={saving || !svcChoice} className={saveBtn}>
-              Guardar
+              {saving ? "Guardando…" : "Guardar"}
             </button>
           </ModalActions>
         </form>
@@ -2372,8 +2520,11 @@ export default function ServiciosPage() {
         description={addPersonAccount ? `Se asignará a ${addPersonAccount.service}.` : undefined}
       >
         <form onSubmit={addMember} className="space-y-3">
-          <input name="name" required placeholder="Nombre" className={inputClass} />
-          <PhoneField key={addPersonFor ?? "add"} onValidityChange={setPhoneOk} />
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Nombre</span>
+            <input name="name" required autoComplete="off" autoCapitalize="words" placeholder="Ej. María Pérez" className={inputClass} />
+          </label>
+          <PhoneField key={addPersonFor ?? "add"} label="Teléfono" onValidityChange={setPhoneOk} />
           <DatePicker
             name="dueDate"
             label="Fecha de vencimiento"
@@ -2386,7 +2537,7 @@ export default function ServiciosPage() {
               {addPersonAccount.maxSeats ?? 5} cupos al guardar.
             </p>
           ) : null}
-          {formError && addPersonFor ? <p className="text-sm text-danger">{formError}</p> : null}
+          {formError && addPersonFor ? <ModalError>{formError}</ModalError> : null}
           <ModalActions>
             <button type="button" onClick={() => setAddPersonFor(null)} className={cancelBtn}>
               Cancelar
@@ -2407,7 +2558,7 @@ export default function ServiciosPage() {
               }
               className={saveBtn}
             >
-              Guardar
+              {saving ? "Guardando…" : "Guardar"}
             </button>
           </ModalActions>
         </form>
@@ -2432,6 +2583,7 @@ export default function ServiciosPage() {
                 type="email"
                 required
                 defaultValue={editAccount.email}
+                {...plainText}
                 className={inputClass}
               />
             </label>
@@ -2440,17 +2592,18 @@ export default function ServiciosPage() {
               <input
                 name="password"
                 defaultValue={editAccount.password ?? ""}
+                {...plainText}
                 placeholder="Clave"
                 className={inputClass}
               />
             </label>
-            {formError ? <p className="text-sm text-danger">{formError}</p> : null}
+            {formError ? <ModalError>{formError}</ModalError> : null}
             <ModalActions>
               <button type="button" onClick={() => setEditAccountId(null)} className={cancelBtn}>
                 Cancelar
               </button>
               <button type="submit" disabled={saving} className={saveBtn}>
-                Guardar
+                {saving ? "Guardando…" : "Guardar"}
               </button>
             </ModalActions>
           </form>
@@ -2474,7 +2627,7 @@ export default function ServiciosPage() {
           ) : undefined
         }
       >
-        {formError && confirmDelete ? <p className="mb-3 text-sm text-danger">{formError}</p> : null}
+        {formError && confirmDelete ? <ModalError className="mb-3">{formError}</ModalError> : null}
         <ModalActions>
           <button
             type="button"
@@ -2522,7 +2675,7 @@ export default function ServiciosPage() {
           {selectedGroups.length === 1 ? "esa cuenta" : `esas ${selectedGroups.length} cuentas`} y
           enviarla a quienes siguen, para que los que salieron no sigan entrando.
         </p>
-        {formError && confirmBulk ? <p className="mt-3 text-sm text-danger">{formError}</p> : null}
+        {formError && confirmBulk ? <ModalError className="mt-3">{formError}</ModalError> : null}
         <ModalActions>
           <button
             type="button"
@@ -2585,7 +2738,7 @@ export default function ServiciosPage() {
                   ({whatsappChat.name})
                 </>
               ) : null}
-              ? Se abrirá WhatsApp en otra pestaña. No usa tu cupo de avisos.
+              ? No usa tu cupo de avisos.
             </>
           ) : undefined
         }
@@ -2598,21 +2751,15 @@ export default function ServiciosPage() {
           >
             Cancelar
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (!whatsappChat) return;
-              window.open(
-                buildWaMeUrl(whatsappChat.phone),
-                "_blank",
-                "noopener,noreferrer",
-              );
-              setWhatsappChat(null);
-            }}
-            className="flex-1 rounded-full bg-[#25D366] py-2.5 text-sm font-semibold text-white transition hover:brightness-110"
+          <a
+            href={whatsappChat ? buildWaMeUrl(whatsappChat.phone) : undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setTimeout(() => setWhatsappChat(null), 300)}
+            className="flex-1 rounded-full bg-[#25D366] py-2.5 text-center text-sm font-semibold text-white transition hover:brightness-110"
           >
             Abrir chat
-          </button>
+          </a>
         </ModalActions>
       </Modal>
 
@@ -2621,7 +2768,7 @@ export default function ServiciosPage() {
         open={Boolean(editMember)}
         onClose={() => setEditMember(null)}
         title="Editar persona"
-        description="La fecha de vencimiento se cambia tocando su anillo en la tabla."
+        description="Actualiza el nombre o el número de esta persona."
       >
         {editMember ? (
           <form onSubmit={saveMember} className="space-y-3">
@@ -2631,6 +2778,8 @@ export default function ServiciosPage() {
                 name="name"
                 required
                 defaultValue={editMember.member.name}
+                autoComplete="off"
+                autoCapitalize="words"
                 className={inputClass}
               />
             </label>
@@ -2640,13 +2789,25 @@ export default function ServiciosPage() {
               defaultValue={editMember.member.phone}
               onValidityChange={setPhoneOk}
             />
-            {formError ? <p className="text-sm text-danger">{formError}</p> : null}
+            <button
+              type="button"
+              onClick={() => {
+                const { accountId, member } = editMember;
+                setEditMember(null);
+                openDate(accountId, member, false);
+              }}
+              className="flex w-full items-center justify-between gap-3 rounded-xl border border-card-border px-3 py-2.5 text-left text-sm transition hover:border-accent/50"
+            >
+              <span className="text-muted">Vence el {formatLongDate(editMember.member.dueDate)}</span>
+              <span className="shrink-0 font-semibold">Cambiar</span>
+            </button>
+            {formError ? <ModalError>{formError}</ModalError> : null}
             <ModalActions>
               <button type="button" onClick={() => setEditMember(null)} className={cancelBtn}>
                 Cancelar
               </button>
               <button type="submit" disabled={saving || !phoneOk} className={saveBtn}>
-                Guardar
+                {saving ? "Guardando…" : "Guardar"}
               </button>
             </ModalActions>
           </form>
@@ -2707,13 +2868,13 @@ export default function ServiciosPage() {
                 </span>
               </label>
             ) : null}
-            {formError ? <p className="text-sm text-danger">{formError}</p> : null}
+            {formError ? <ModalError>{formError}</ModalError> : null}
             <ModalActions>
               <button type="button" onClick={() => setDateTarget(null)} className={cancelBtn}>
                 Cancelar
               </button>
               <button type="submit" disabled={saving} className={saveBtn}>
-                {dateTarget.renew ? "Renovar" : "Guardar"}
+                {saving ? "Guardando…" : dateTarget.renew ? "Renovar" : "Guardar"}
               </button>
             </ModalActions>
           </form>
@@ -2731,7 +2892,7 @@ export default function ServiciosPage() {
             title={c.title}
           >
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-1 font-medium text-success">
                   <Check className="h-3.5 w-3.5" /> 1. {c.step1}
                 </span>

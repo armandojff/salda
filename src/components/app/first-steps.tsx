@@ -27,7 +27,7 @@ export function FirstSteps({
         <button
           type="button"
           onClick={onDismiss}
-          className="shrink-0 text-xs font-semibold text-muted hover:text-foreground"
+          className="-m-2 shrink-0 p-2 text-xs font-semibold text-muted hover:text-foreground"
         >
           Ocultar
         </button>

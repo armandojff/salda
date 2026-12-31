@@ -182,7 +182,7 @@ export function SendCredentialsModal({
                 name="send-mode"
                 checked={mode === "all"}
                 onChange={() => setMode("all")}
-                className="accent-[var(--accent)]"
+                className="size-4 shrink-0 accent-[var(--accent)]"
               />
               <span className="font-medium">Enviar a todos</span>
               <span className="ml-auto text-xs text-muted">{greens.length} en verde</span>
@@ -198,7 +198,7 @@ export function SendCredentialsModal({
                 name="send-mode"
                 checked={mode === "specific"}
                 onChange={() => setMode("specific")}
-                className="accent-[var(--accent)]"
+                className="size-4 shrink-0 accent-[var(--accent)]"
               />
               <span className="font-medium">Enviar a personas específicas</span>
             </label>
@@ -216,12 +216,14 @@ export function SendCredentialsModal({
                         type="checkbox"
                         checked={selected.has(m.id)}
                         onChange={() => toggle(m.id)}
-                        className="accent-[var(--accent)]"
+                        className="size-4 shrink-0 accent-[var(--accent)]"
                       />
-                      <span className="min-w-0 truncate font-medium tabular-nums">{m.phone}</span>
-                      <span className="truncate text-muted">{m.name}</span>
+                      <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+                        <span className="block shrink-0 font-medium tabular-nums">{m.phone}</span>
+                        <span className="block truncate text-muted">{m.name}</span>
+                      </span>
                       <span
-                        className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium ${statusClass[m.status]}`}
+                        className={`ml-auto shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${statusClass[m.status]}`}
                       >
                         {statusLabel[m.status]}
                       </span>
@@ -236,6 +238,9 @@ export function SendCredentialsModal({
             Solo aparecen personas en verde. Se usarán {pendingCount} envío
             {pendingCount === 1 ? "" : "s"} · te quedan {waRemaining} este mes.
           </p>
+          {greens.length === 0 && mode === "all" ? (
+            <p className="text-sm text-muted">Esta cuenta no tiene personas al día a quienes enviar.</p>
+          ) : null}
           {notEnoughQuota ? (
             <p className="text-sm text-danger">No te alcanza el cupo para enviar a todos los elegidos.</p>
           ) : null}
@@ -305,7 +310,7 @@ export function SendCredentialsModal({
                   <span
                     className={cn(
                       "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold",
-                      st === "sent" && "bg-success text-white",
+                      st === "sent" && "bg-success/15 text-success",
                       st === "sending" && "bg-accent-soft text-foreground",
                       st === "pending" && "bg-surface text-muted",
                       st === "error" && "bg-danger/10 text-danger",

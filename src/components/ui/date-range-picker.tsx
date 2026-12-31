@@ -85,6 +85,7 @@ export function DateRangePicker({
     return { y, m };
   });
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   function close() {
     setOpen(false);
@@ -94,16 +95,20 @@ export function DateRangePicker({
 
   useEffect(() => {
     if (!open) return;
-    function onDown(e: MouseEvent) {
+    // En el teléfono el panel puede abrirse por debajo de la pantalla.
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      panelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    function onDown(e: PointerEvent) {
       if (!rootRef.current?.contains(e.target as Node)) close();
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") close();
     }
-    document.addEventListener("mousedown", onDown);
+    document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
@@ -204,7 +209,7 @@ export function DateRangePicker({
                 close();
               }
             }}
-            className="grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full bg-card-border/60 text-muted transition hover:bg-accent hover:text-accent-fg"
+            className="tap-area grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full bg-card-border/60 text-muted transition hover:bg-accent hover:text-accent-fg"
           >
             <X className="h-3 w-3" />
           </span>
@@ -213,16 +218,17 @@ export function DateRangePicker({
 
       {open ? (
         <div
+          ref={panelRef}
           role="dialog"
           aria-label="Elegir rango de fechas"
-          className="animate-pop absolute left-0 right-0 z-30 mt-2 rounded-2xl border border-card-border bg-card p-3.5 shadow-[0_24px_50px_-24px_rgba(0,0,0,0.55)] sm:left-auto sm:w-[340px] lg:right-0 lg:top-full"
+          className="animate-pop absolute left-0 right-0 z-30 mt-2 scroll-mb-24 scroll-mt-20 rounded-2xl border border-card-border bg-card p-3.5 shadow-[0_24px_50px_-24px_rgba(0,0,0,0.55)] sm:left-auto sm:w-[340px] lg:right-0 lg:top-full"
         >
           <div className="mb-2 flex items-center justify-between">
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
               aria-label="Mes anterior"
-              className="grid h-8 w-8 place-items-center rounded-full border border-card-border bg-card transition hover:border-accent hover:text-accent"
+              className="tap-area grid h-8 w-8 place-items-center rounded-full border border-card-border bg-card transition hover:border-accent hover:text-accent"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -233,7 +239,7 @@ export function DateRangePicker({
               type="button"
               onClick={() => shiftMonth(1)}
               aria-label="Mes siguiente"
-              className="grid h-8 w-8 place-items-center rounded-full border border-card-border bg-card transition hover:border-accent hover:text-accent"
+              className="tap-area grid h-8 w-8 place-items-center rounded-full border border-card-border bg-card transition hover:border-accent hover:text-accent"
             >
               <ChevronRight className="h-4 w-4" />
             </button>

@@ -6,6 +6,7 @@ import { logout } from "@/components/app/app-shell";
 import { MessageTemplatesSection } from "@/components/app/message-templates-section";
 import { SendModeSection } from "@/components/app/send-mode-section";
 import { InstallSection } from "@/components/pwa";
+import { PasswordInput } from "@/components/ui/password-input";
 import Link from "next/link";
 import { useWorkspace } from "@/components/app/workspace-provider";
 import { RATE_OPTIONS, formatBs } from "@/lib/money";
@@ -88,8 +89,7 @@ function PasswordSection() {
         <form onSubmit={onSubmit} className="mt-4 grid gap-3">
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">Actual</span>
-            <input
-              type="password"
+            <PasswordInput
               name="currentPassword"
               required
               autoComplete="current-password"
@@ -98,8 +98,7 @@ function PasswordSection() {
           </label>
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">Nueva</span>
-            <input
-              type="password"
+            <PasswordInput
               name="newPassword"
               required
               minLength={8}
@@ -109,8 +108,7 @@ function PasswordSection() {
           </label>
           <label className="block space-y-1.5">
             <span className="text-sm font-medium">Repite la nueva</span>
-            <input
-              type="password"
+            <PasswordInput
               name="confirm"
               required
               minLength={8}
@@ -200,6 +198,8 @@ function RateSection() {
       setSelected(type);
       setMsg({ ok: true, text: "Tasa guardada. Se usará en toda la app." });
       await Promise.all([refresh(), load()]);
+    } catch {
+      setMsg({ ok: false, text: "No hay conexión. Inténtalo de nuevo." });
     } finally {
       setBusy(false);
     }
@@ -220,7 +220,7 @@ function RateSection() {
         </div>
       </div>
 
-      <div role="radiogroup" aria-label="Tipo de tasa" className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div role="radiogroup" aria-label="Tipo de tasa" className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
         {RATE_OPTIONS.map((opt) => {
           const active = selected === opt.id;
           const value = values?.[opt.id] ?? null;
@@ -238,8 +238,9 @@ function RateSection() {
                 }
               }}
               className={cn(
-                "rounded-2xl border p-4 text-left transition-all duration-200",
+                "min-w-0 rounded-2xl border p-3 text-left transition-all duration-200 sm:p-4",
                 opt.id !== "custom" && "cursor-pointer",
+                (opt.id === "custom" || opt.id === "binance") && "max-sm:col-span-2",
                 active
                   ? "border-accent bg-accent-soft shadow-[0_12px_32px_-26px_var(--glow)]"
                   : "border-card-border hover:border-accent/40",
@@ -253,7 +254,7 @@ function RateSection() {
                   </span>
                 ) : null}
               </div>
-              <p className="mt-0.5 text-xs text-muted">{opt.hint}</p>
+              <p className="mt-0.5 text-xs text-muted max-sm:hidden">{opt.hint}</p>
               {opt.id === "custom" ? (
                 <div className="mt-3 flex items-center gap-2">
                   <input
@@ -261,6 +262,10 @@ function RateSection() {
                     value={custom}
                     onChange={(e) => setCustom(e.target.value.replace(/[^0-9.,]/g, ""))}
                     onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && custom.trim() && !busy) void save("custom");
+                    }}
+                    enterKeyHint="done"
                     placeholder="Bs por 1 USD"
                     aria-label="Valor de la tasa personalizada"
                     className="min-w-0 flex-1 rounded-xl border border-card-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
@@ -278,9 +283,9 @@ function RateSection() {
                   </button>
                 </div>
               ) : (
-                <p className="mt-3 font-display text-xl font-semibold">
+                <p className="mt-2 font-display text-base font-semibold sm:mt-3 sm:text-xl">
                   {values === null ? "…" : value ? formatBs(value) : "No disponible"}
-                  {value ? <span className="text-sm font-normal text-muted"> / USD</span> : null}
+                  {value ? <span className="text-xs font-normal text-muted sm:text-sm"> / USD</span> : null}
                 </p>
               )}
             </div>
@@ -405,7 +410,7 @@ export default function CuentaPage() {
         <p className="mt-2 font-display text-xl font-semibold">
           {businessName || "Mi negocio"}
         </p>
-        <p className="mt-1 text-sm text-muted">{businessEmail || "—"}</p>
+        <p className="mt-1 break-all text-sm text-muted">{businessEmail || "—"}</p>
         <button
           type="button"
           onClick={logout}

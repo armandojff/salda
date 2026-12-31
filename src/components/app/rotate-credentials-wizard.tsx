@@ -6,6 +6,7 @@ import { ManualCredentialsList } from "@/components/app/manual-send";
 import { useWorkspace } from "@/components/app/workspace-provider";
 import { Modal, ModalActions } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
+import { isTouchScreen } from "@/lib/viewport";
 
 type WizMember = { id: string; name: string; phone?: string; status: "debe" | "pronto" | "ok" };
 
@@ -449,8 +450,12 @@ export function RotateCredentialsWizard({
                   setError(null);
                 }}
                 disabled={busy || sending}
-                autoFocus
+                // En el teléfono el teclado taparía las instrucciones.
+                autoFocus={!isTouchScreen()}
                 autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder={current.password ? `Clave actual: ${current.password}` : "Clave nueva"}
                 className="w-full rounded-xl border border-card-border bg-background py-2.5 pl-9 pr-3 text-sm outline-none ring-accent focus:ring-2 disabled:opacity-70"
               />
@@ -526,7 +531,7 @@ export function RotateCredentialsWizard({
               </button>
             ) : (
               <>
-                <button type="button" onClick={close} disabled={busy} className={cancelBtn}>
+                <button type="button" onClick={close} disabled={busy} className={cn(cancelBtn, "max-sm:hidden")}>
                   Más tarde
                 </button>
                 <button type="button" onClick={skip} disabled={busy || sending} className={cancelBtn}>

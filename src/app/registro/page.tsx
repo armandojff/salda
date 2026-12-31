@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useMemo, useState } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { PasswordInput } from "@/components/ui/password-input";
 import { PLAN_LIST, TRIAL_DAYS, getPlan, isPlanId, type PlanId } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +44,7 @@ function RegistroForm() {
       router.push("/app");
       router.refresh();
     } catch {
-      setError("Error de red o base de datos.");
+      setError("No hay conexión. Revisa tu internet e inténtalo de nuevo.");
     } finally {
       setLoading(false);
     }
@@ -74,12 +75,13 @@ function RegistroForm() {
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="grid gap-2">
           <span className="text-sm font-medium">Elige tu plan</span>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2">
             {PLAN_LIST.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => setPlanId(p.id)}
+                aria-pressed={planId === p.id}
                 className={cn(
                   "rounded-xl border px-3 py-3 text-left transition",
                   planId === p.id
@@ -88,8 +90,9 @@ function RegistroForm() {
                 )}
               >
                 <p className="text-sm font-semibold">{p.name}</p>
-                <p className="text-xs text-muted">
-                  ${p.price}/mes · {p.waLimit} WA
+                <p className="text-xs text-muted">{p.tagline}</p>
+                <p className="mt-0.5 text-xs text-muted">
+                  ${p.price}/mes · {p.waLimit} avisos
                 </p>
               </button>
             ))}
@@ -123,15 +126,17 @@ function RegistroForm() {
         </label>
         <label className="block space-y-1.5">
           <span className="text-sm font-medium">Contraseña</span>
-          <input
-            type="password"
+          <PasswordInput
             name="password"
             required
             minLength={8}
             autoComplete="new-password"
-            placeholder="Mín. 8 caracteres, letra y número"
+            placeholder="••••••••"
             className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
           />
+          <span className="block text-xs text-muted">
+            Mínimo 8 caracteres, con al menos una letra y un número.
+          </span>
         </label>
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         <label className="flex items-start gap-2 text-xs leading-relaxed text-muted">
@@ -143,11 +148,11 @@ function RegistroForm() {
           />
           <span>
             Acepto los{" "}
-            <Link href="/terminos" className="font-medium text-accent hover:underline">
+            <Link href="/terminos" target="_blank" className="font-medium text-accent underline underline-offset-2">
               términos y condiciones
             </Link>{" "}
             y la{" "}
-            <Link href="/privacidad" className="font-medium text-accent hover:underline">
+            <Link href="/privacidad" target="_blank" className="font-medium text-accent underline underline-offset-2">
               política de privacidad
             </Link>
             .

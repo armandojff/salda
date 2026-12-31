@@ -33,9 +33,11 @@ export async function PATCH(request: Request, ctx: Ctx) {
   if (body.dueDate) {
     dueDate = new Date(`${body.dueDate}T00:00:00.000Z`);
   } else if (body.markPaid) {
-    const next = new Date(existing.dueDate);
-    next.setUTCMonth(next.getUTCMonth() + 1);
-    dueDate = next;
+    // 31 de enero → 28 (o 29) de febrero, sin saltar a marzo.
+    const y = existing.dueDate.getUTCFullYear();
+    const m = existing.dueDate.getUTCMonth() + 1;
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    dueDate = new Date(Date.UTC(y, m, Math.min(existing.dueDate.getUTCDate(), last)));
   }
 
   let phone = existing.phone;

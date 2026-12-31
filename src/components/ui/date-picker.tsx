@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { todayInVenezuela } from "@/lib/payment-status";
 import { cn } from "@/lib/utils";
+import { revealInModal } from "@/lib/viewport";
 
 const DAY_MS = 86_400_000;
 const MONTHS = [
@@ -45,7 +46,7 @@ export function addDaysIso(iso: string, days: number) {
   return toIso(parseIso(iso) + days * DAY_MS);
 }
 
-function addMonthsIso(iso: string, months: number) {
+export function addMonthsIso(iso: string, months: number) {
   const x = new Date(parseIso(iso));
   const y = x.getUTCFullYear();
   const m = x.getUTCMonth() + months;
@@ -57,6 +58,12 @@ function addMonthsIso(iso: string, months: number) {
 export function formatLongDate(iso: string) {
   const x = new Date(parseIso(iso));
   return `${WEEKDAYS_SHORT[x.getUTCDay()]} ${x.getUTCDate()} ${MONTHS_SHORT[x.getUTCMonth()]} ${x.getUTCFullYear()}`;
+}
+
+/** "1 ene 2027" */
+export function formatDate(iso: string) {
+  const x = new Date(parseIso(iso));
+  return `${x.getUTCDate()} ${MONTHS_SHORT[x.getUTCMonth()]} ${x.getUTCFullYear()}`;
 }
 
 /** "1 ene" */
@@ -125,13 +132,12 @@ export function DatePicker({
       const base = value || min || today;
       const [y, m] = base.split("-").map(Number);
       setView({ y, m: m - 1 });
-      setTimeout(
-        () =>
-          rootRef.current
-            ?.querySelector("[data-panel]")
-            ?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
-        320,
-      );
+      setTimeout(() => {
+        const panel = rootRef.current?.querySelector("[data-panel]");
+        if (panel && !revealInModal(panel, 8)) {
+          panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+      }, 320);
     }
     setOpen((v) => !v);
   }
@@ -202,6 +208,7 @@ export function DatePicker({
         type="button"
         onClick={toggle}
         aria-expanded={open}
+        aria-label={`${label}: ${value ? formatLongDate(value) : "Elegir fecha"}`}
         aria-haspopup="dialog"
         className={cn(
           "flex w-full items-center justify-between gap-3 rounded-xl border bg-background px-3 py-2.5 text-left text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-accent",
@@ -224,7 +231,7 @@ export function DatePicker({
           <div
             data-panel
             className={cn(
-              "mt-2 rounded-xl border border-card-border bg-background/70 p-3 transition duration-300",
+              "mt-2 rounded-xl border border-card-border bg-background/70 p-2 sm:p-3 transition duration-300",
               open ? "translate-y-0 opacity-100" : "-translate-y-1.5 opacity-0",
             )}
           >
@@ -233,7 +240,7 @@ export function DatePicker({
                 type="button"
                 onClick={() => shiftMonth(-1)}
                 aria-label="Mes anterior"
-                className="grid h-8 w-8 place-items-center rounded-full border border-card-border bg-card transition hover:border-accent hover:text-accent"
+                className="tap-area grid h-8 w-8 place-items-center rounded-full border border-card-border bg-card transition hover:border-accent hover:text-accent"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -244,7 +251,7 @@ export function DatePicker({
                 type="button"
                 onClick={() => shiftMonth(1)}
                 aria-label="Mes siguiente"
-                className="grid h-8 w-8 place-items-center rounded-full border border-card-border bg-card transition hover:border-accent hover:text-accent"
+                className="tap-area grid h-8 w-8 place-items-center rounded-full border border-card-border bg-card transition hover:border-accent hover:text-accent"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>

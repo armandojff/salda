@@ -33,7 +33,7 @@ export type RenewalsDashboard = {
   services: ServiceSummary[];
   renewals: RenewalItem[];
   stats: { debe: number; pronto: number; ok: number };
-  urgent: { id: string; name: string; service: string; amount: number }[];
+  urgent: { id: string; name: string; service: string; amount: number; dueDate: string }[];
   guide: { steps: { id: string; label: string; href: string; done: boolean }[] } | null;
 };
 

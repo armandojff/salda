@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
       router.push("/admin");
       router.refresh();
     } catch {
-      setError("Error de red o base de datos.");
+      setError("No hay conexión. Revisa tu internet e inténtalo de nuevo.");
     } finally {
       setLoading(false);
     }
@@ -51,6 +51,8 @@ export default function AdminLoginPage() {
             name="username"
             required
             autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
             placeholder="root"
             className="w-full rounded-xl border border-card-border bg-background px-3.5 py-2.5 text-sm outline-none ring-accent focus:ring-2"
           />

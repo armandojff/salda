@@ -65,7 +65,7 @@ export function ManualSendLink({
 
   const base = cn(
     "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full text-xs font-semibold transition hover:brightness-110",
-    compact ? "px-3 py-1.5" : "px-3.5 py-2",
+    compact ? "px-3 py-2 sm:py-1.5" : "px-3.5 py-2.5 sm:py-2",
     done ? "bg-success/15 text-success" : "bg-[#25D366] text-white",
   );
 

@@ -194,7 +194,13 @@ export async function GET(request: Request) {
     urgent: clients
       .filter((c) => c.status === "debe")
       .slice(0, 4)
-      .map(({ id, name, service, amount }) => ({ id, name, service, amount })),
+      .map(({ id, name, service, amount, dueDate }) => ({
+        id,
+        name,
+        service,
+        amount,
+        dueDate: dueDate.toISOString().slice(0, 10),
+      })),
     guide,
   };
 

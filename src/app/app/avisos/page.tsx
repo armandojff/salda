@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { AvisoButton } from "@/components/app/aviso-button";
 import { ManualSendLink, useManualLinks } from "@/components/app/manual-send";
@@ -8,8 +8,10 @@ import { buildWaMeUrl } from "@/lib/whatsapp/message";
 import { ProviderBadge } from "@/components/app/provider-badge";
 import { QuotaBadge } from "@/components/app/quota-badge";
 import { useWorkspace } from "@/components/app/workspace-provider";
+import { formatDate, todayIso } from "@/components/ui/date-picker";
+import { todayInVenezuela } from "@/lib/payment-status";
 import { statusClass, statusLabel, type DebtorStatus } from "@/lib/demo-data";
-import { formatPrice } from "@/lib/money";
+import { formatPrice, formatUsd } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 type Row = {
@@ -19,7 +21,20 @@ type Row = {
   amount: number;
   dueDate: string;
   status: DebtorStatus;
+  lastNotifiedAt?: string | null;
 };
+
+function notifiedToday(iso: string | null | undefined) {
+  return Boolean(iso) && todayInVenezuela(new Date(iso!)).toISOString().slice(0, 10) === todayIso();
+}
+
+function Empty({ children }: { children: ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-card-border px-4 py-10 text-center text-sm text-muted">
+      {children}
+    </div>
+  );
+}
 
 type Reminder = {
   memberId: string;
@@ -46,7 +61,9 @@ function Header({ subtitle }: { subtitle: string }) {
         <p className="mt-1 text-muted">{subtitle}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <QuotaBadge />
+        <span className="hidden md:contents">
+          <QuotaBadge />
+        </span>
         <ProviderBadge />
       </div>
     </div>
@@ -83,7 +100,7 @@ function ServiceReminders() {
       setFromHour(data.availableFromHour ?? 12);
       setReminders(data.reminders || []);
     } catch {
-      setError("Error de red.");
+      setError("No hay conexión. Revisa tu internet e inténtalo de nuevo.");
     } finally {
       setLoading(false);
     }
@@ -139,12 +156,19 @@ function ServiceReminders() {
         mensual.{manual ? ` ${MANUAL_HINT}` : ""}
       </p>
 
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-sm text-danger">
+          {error}{" "}
+          <button type="button" className="underline" onClick={() => void load()}>
+            Actualizar
+          </button>
+        </p>
+      ) : null}
 
       {loading ? (
         <p className="text-sm text-muted">Cargando…</p>
       ) : reminders.length === 0 ? (
-        <p className="text-sm text-muted">Hoy no hay avisos de pago por enviar.</p>
+        error ? null : <Empty>Hoy no hay avisos de pago por enviar.</Empty>
       ) : (
         <>
           {available ? (
@@ -170,7 +194,7 @@ function ServiceReminders() {
                     </span>
                   </div>
                   <p className="mt-1 text-sm text-muted">
-                    {r.service} · {r.phone} · vence {r.dueDate}
+                    {r.service} · {r.phone} · vence {formatDate(r.dueDate)}
                     {r.amount > 0 ? ` · ${formatPrice(r.amount, r.rate)}` : ""}
                   </p>
                 </div>
@@ -196,8 +220,8 @@ function ServiceReminders() {
                     disabled={r.sent || !available || busyId !== null || waRemaining <= 0}
                     onClick={() => void send(r)}
                     className={cn(
-                      "inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-70",
-                      r.sent ? "bg-success" : "bg-[#25D366]",
+                      "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 py-2.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-70 sm:py-2",
+                      r.sent ? "bg-success dark:text-background" : "bg-[#25D366]",
                     )}
                   >
                     {r.sent ? (
@@ -228,35 +252,54 @@ function SimpleAvisos() {
   const { links, error: linksError } = useManualLinks(manual ? "/api/whatsapp/links" : null);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     async function load() {
-      setLoading(true);
       try {
         const res = await fetch("/api/debtors");
         const data = (await res.json()) as {
           ok: boolean;
           debtors?: Row[];
         };
+        if (!data.ok) throw new Error("debtors");
         setRows((data.debtors || []).filter((d) => d.status !== "ok"));
+        setFailed(false);
+      } catch {
+        setFailed(true);
       } finally {
         setLoading(false);
       }
     }
     void load();
-  }, []);
+  }, [tick]);
 
   return (
     <div className="space-y-6">
-      <Header subtitle="Envíos desde clientes reales en la base de datos." />
+      <Header subtitle="Clientes que deben o están por vencer." />
 
       {manual && rows.length > 0 ? <p className="text-xs text-muted">{MANUAL_HINT}</p> : null}
       {linksError ? <p className="text-sm text-danger">{linksError}</p> : null}
 
       {loading ? (
         <p className="text-sm text-muted">Cargando…</p>
+      ) : failed ? (
+        <p role="alert" className="text-sm text-danger">
+          No se pudieron cargar los avisos.{" "}
+          <button
+            type="button"
+            className="underline"
+            onClick={() => {
+              setLoading(true);
+              setTick((t) => t + 1);
+            }}
+          >
+            Reintentar
+          </button>
+        </p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-muted">No hay pendientes de cobro.</p>
+        <Empty>No hay pendientes de cobro.</Empty>
       ) : (
         <ul className="space-y-3">
           {rows.map((d) => (
@@ -274,12 +317,13 @@ function SimpleAvisos() {
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-muted">
-                  {d.service} · ${d.amount} · vence {d.dueDate}
+                  {d.service} · {formatUsd(d.amount)} · vence {formatDate(d.dueDate)}
                 </p>
               </div>
               <AvisoButton
                 target={{ kind: "debtor", id: d.id }}
                 waMeUrl={links[d.id]}
+                sentToday={notifiedToday(d.lastNotifiedAt)}
               />
             </li>
           ))}

@@ -49,17 +49,18 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           <ThemeToggle />
           <Link
             href="/login"
-            className="hidden rounded-full px-3 py-2 text-sm text-muted transition hover:text-foreground sm:inline-flex"
+            className="inline-flex whitespace-nowrap rounded-full px-2 py-2 text-sm font-medium text-foreground transition hover:text-foreground sm:px-3 sm:font-normal sm:text-muted"
           >
-            Iniciar sesión
+            <span className="sm:hidden">Entrar</span>
+            <span className="max-sm:hidden">Iniciar sesión</span>
           </Link>
           <Link
             href="/registro"
-            className="inline-flex items-center rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110"
+            className="inline-flex items-center whitespace-nowrap rounded-full bg-accent px-3.5 py-2 sm:px-4 text-sm font-semibold text-accent-fg transition hover:brightness-110"
           >
             Prueba gratis
           </Link>

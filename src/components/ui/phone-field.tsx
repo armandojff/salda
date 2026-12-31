@@ -45,10 +45,11 @@ export function PhoneField({
         name={name}
         type="text"
         inputMode="numeric"
-        autoComplete="tel"
+        autoComplete="off"
+        aria-label={label ? undefined : "Teléfono"}
         required
         value={value}
-        placeholder="Ej. 04241587905 o 57300…"
+        placeholder="Ej. 04241587905"
         maxLength={PHONE_MAX_DIGITS}
         aria-invalid={value.length > 0 && !feedback.ok}
         onChange={(e) => update(e.target.value)}

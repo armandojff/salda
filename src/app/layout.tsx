@@ -34,7 +34,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" suppressHydrationWarning className={`${display.variable} ${body.variable} h-full`}>
+    <html lang="es" data-scroll-behavior="smooth" suppressHydrationWarning className={`${display.variable} ${body.variable} h-full`}>
       <body className="min-h-full font-sans antialiased">
         <ThemeProvider>
           <PwaSetup />

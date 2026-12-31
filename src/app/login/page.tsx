@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, Suspense, useState } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { PasswordInput } from "@/components/ui/password-input";
 
 function LoginForm() {
   const router = useRouter();
@@ -42,7 +43,7 @@ function LoginForm() {
       }
       router.push("/app");
     } catch {
-      setError("Error de red o base de datos.");
+      setError("No hay conexión. Revisa tu internet e inténtalo de nuevo.");
       setSupportUrl(null);
     } finally {
       setLoading(false);
@@ -93,8 +94,7 @@ function LoginForm() {
               ¿Olvidaste tu contraseña?
             </Link>
           </span>
-          <input
-            type="password"
+          <PasswordInput
             name="password"
             required
             autoComplete="current-password"

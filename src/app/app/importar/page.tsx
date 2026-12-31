@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Upload } from "lucide-react";
+import { rememberServicesIntent } from "@/lib/services-link";
+import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/components/app/workspace-provider";
 
 function parsePrice(raw: string | undefined) {
@@ -56,6 +59,15 @@ export default function ImportarPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+
+  const resultRef = useRef<HTMLDivElement>(null);
+  const hasResult = Boolean(rows || error || done);
+
+  // El resultado aparece debajo de las instrucciones: se lleva a la vista.
+  useEffect(() => {
+    if (!hasResult || busy) return;
+    resultRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [hasResult, busy, rows, error, done]);
 
   const streaming = planId === "streaming";
   const backHref = streaming ? "/app/servicios" : "/app/deudores";
@@ -156,10 +168,14 @@ export default function ImportarPage() {
         setError(data.error || "No se pudo guardar.");
         return;
       }
+      const saved = data.saved ?? 0;
       setDone(
-        data.skipped
-          ? `Se guardaron ${data.saved} clientes. ${data.skipped} filas quedaron fuera.`
-          : `Se guardaron ${data.saved} clientes.`,
+        (saved === 1 ? "Se guardó 1 cliente." : `Se guardaron ${saved} clientes.`) +
+          (data.skipped
+            ? data.skipped === 1
+              ? " 1 fila quedó fuera."
+              : ` ${data.skipped} filas quedaron fuera.`
+            : ""),
       );
       setRows(null);
       setFile(null);
@@ -179,6 +195,12 @@ export default function ImportarPage() {
   return (
     <div className="space-y-6">
       <div>
+        <Link
+          href={backHref}
+          className="-ml-1 mb-3 inline-flex items-center gap-1.5 px-1 py-1 text-sm font-medium text-muted hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> Volver a {streaming ? "Servicios" : "Deudores"}
+        </Link>
         <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
           Importar lista
         </h1>
@@ -198,9 +220,10 @@ export default function ImportarPage() {
           </p>
           <Link
             href="/app/servicios"
+            onClick={() => rememberServicesIntent({ tab: "catalog" })}
             className="inline-flex rounded-full border border-card-border px-4 py-2 text-sm font-semibold hover:border-accent/40"
           >
-            Ir a Servicios
+            Ir a Catálogo
           </Link>
         </section>
       ) : null}
@@ -240,37 +263,42 @@ export default function ImportarPage() {
       <section className="space-y-3 rounded-2xl border border-card-border bg-card p-5">
         <p className="font-medium">{streaming ? "4. Sube el archivo" : "2. Sube el archivo"}</p>
         <p className="text-sm text-muted">Acepta .csv o .xlsx. Máximo 400 clientes.</p>
-        <input
-          type="file"
-          accept=".csv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          disabled={busy}
-          onChange={(event) => {
-            const next = event.target.files?.[0];
-            if (next) void preview(next);
-          }}
-          className="block w-full text-sm"
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <label
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-2 rounded-full border border-accent/50 px-4 py-2.5 text-sm font-semibold transition focus-within:ring-2 focus-within:ring-accent hover:bg-accent-soft",
+              busy && "pointer-events-none opacity-50",
+            )}
+          >
+            <Upload className="h-4 w-4" />
+            {busy && !rows ? "Leyendo archivo…" : file ? "Elegir otro archivo" : "Elegir archivo"}
+            <input
+              type="file"
+              accept=".csv,.txt,.xlsx,text/csv,text/comma-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              disabled={busy}
+              onChange={(event) => {
+                const next = event.target.files?.[0];
+                // Permite volver a elegir el mismo archivo después de corregirlo.
+                event.target.value = "";
+                if (next) void preview(next);
+              }}
+              className="sr-only"
+            />
+          </label>
+          {file ? <span className="min-w-0 break-all text-sm text-muted">{file.name}</span> : null}
+        </div>
       </section>
 
-      <section className="rounded-2xl border border-dashed border-card-border p-5">
-        <p className="font-medium">Si tu lista no está en Excel</p>
-        <p className="mt-2 text-sm leading-relaxed text-muted">
-          Si la tienes en un cuaderno, en notas del teléfono o en WhatsApp, pídele a una
-          IA que la pase exactamente a las columnas de la plantilla. Revisa el resultado
-          y luego súbelo aquí. No pegues claves de cuentas en esa conversación.
-        </p>
-      </section>
-
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      <div ref={resultRef} className={cn("scroll-mt-20 space-y-6", !hasResult && "hidden")}>
+      {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
       {done ? (
-        <p className="text-sm text-foreground">
-          {done}{" "}
-          <Link href={backHref} className="font-medium text-accent hover:underline">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-success/40 bg-success/10 p-4 text-sm">
+          <p className="font-medium">{done}</p>
+          <Link href={backHref} className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-fg">
             Ver lista
           </Link>
-        </p>
+        </div>
       ) : null}
-
       {rows && streaming && (missingServices.length > 0 || missingAccounts.length > 0) ? (
         <section className="space-y-4 rounded-2xl border border-card-border bg-card p-5">
           <div>
@@ -325,12 +353,16 @@ export default function ImportarPage() {
             const key = accountKey(item.service, item.email);
             return (
               <label key={key} className="block space-y-1 text-sm">
-                <span className="font-medium">
+                <span className="block break-words font-medium">
                   Clave de {item.service} · {item.email}
                 </span>
                 <input
-                  type="password"
-                  autoComplete="new-password"
+                  // Texto visible: evita que el teléfono ofrezca generar o guardar una contraseña.
+                  type="text"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={passwords[key] ?? ""}
                   onChange={(event) =>
                     setPasswords((current) => ({ ...current, [key]: event.target.value }))
@@ -347,20 +379,47 @@ export default function ImportarPage() {
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted">
-              {ready} listas para guardar
-              {pending ? ` · ${pending} esperan la clave de la cuenta` : ""}
+              {ready} {ready === 1 ? "lista" : "listas"} para guardar
+              {pending ? ` · ${pending} ${pending === 1 ? "espera" : "esperan"} la clave de la cuenta` : ""}
               {bad ? ` · ${bad} con error` : ""}
             </p>
             <button
               type="button"
               disabled={busy || !canSave}
               onClick={() => void save()}
-              className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-50"
+              className="w-full rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg disabled:opacity-50 sm:w-auto sm:py-2"
             >
               {busy ? "Guardando…" : `Guardar ${ready + pending}`}
             </button>
           </div>
-          <div className="overflow-x-auto rounded-2xl border border-card-border">
+          {!setupReady ? (
+            <p className="text-xs text-muted">Completa los datos de arriba para poder guardar.</p>
+          ) : null}
+          <ul className="divide-y divide-card-border rounded-2xl border border-card-border bg-card sm:hidden">
+            {rows.map((row) => (
+              <li key={row.line} className="px-4 py-3 text-sm">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="min-w-0 break-words font-medium">{row.name || "Sin nombre"}</p>
+                  <span className="shrink-0 text-xs text-muted">Fila {row.line}</span>
+                </div>
+                <p className="mt-0.5 break-words text-muted">
+                  {row.phone || "—"} · {row.service || "—"} · {row.dueDate || "—"}
+                </p>
+                {row.accountEmail ? (
+                  <p className="break-all text-xs text-muted">{row.accountEmail}</p>
+                ) : null}
+                <p
+                  className={cn(
+                    "mt-1 text-xs font-medium",
+                    row.ok ? "text-success" : row.pendingAccount ? "text-foreground" : "text-danger",
+                  )}
+                >
+                  {row.ok ? "Lista" : row.error}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-2xl border border-card-border sm:block">
             <table className="min-w-full text-left text-sm">
               <thead className="bg-surface text-xs uppercase tracking-wider text-muted">
                 <tr>
@@ -399,6 +458,17 @@ export default function ImportarPage() {
           </div>
         </section>
       ) : null}
+      </div>
+
+      <section className="rounded-2xl border border-dashed border-card-border p-5">
+        <p className="font-medium">Si tu lista no está en Excel</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
+          Si la tienes en un cuaderno, en notas del teléfono o en WhatsApp, pídele a una
+          IA que la pase exactamente a las columnas de la plantilla. Revisa el resultado
+          y luego súbelo aquí. No pegues claves de cuentas en esa conversación.
+        </p>
+      </section>
+
     </div>
   );
 }

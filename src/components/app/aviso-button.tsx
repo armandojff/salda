@@ -20,10 +20,19 @@ type AvisoTarget =
   | { kind: "debtor"; id: string }
   | { kind: "member"; id: string };
 
-export function AvisoButton({ target, waMeUrl }: { target: AvisoTarget; waMeUrl?: string }) {
+export function AvisoButton({
+  target,
+  waMeUrl,
+  sentToday = false,
+}: {
+  target: AvisoTarget;
+  waMeUrl?: string;
+  /** Ya se le avisó hoy: evita repetir el aviso por error al volver a la pantalla. */
+  sentToday?: boolean;
+}) {
   const { refresh, waRemaining, waSendMode } = useWorkspace();
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<"idle" | "sent" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "sent" | "error">(sentToday ? "sent" : "idle");
   const [error, setError] = useState<string | null>(null);
 
   const body: Record<string, string> =
@@ -61,34 +70,37 @@ export function AvisoButton({ target, waMeUrl }: { target: AvisoTarget; waMeUrl?
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex shrink-0 flex-col items-stretch gap-1 sm:items-end">
       {waSendMode === "manual" ? (
         <ManualSendLink
           href={waMeUrl}
           endpoint="/api/whatsapp/send"
           body={body}
+          sent={sentToday}
           onError={setError}
         />
       ) : (
         <button
           type="button"
           onClick={handleSend}
-          disabled={loading || waRemaining <= 0}
+          disabled={loading || status === "sent" || waRemaining <= 0}
           className={cn(
-            "inline-flex items-center justify-center rounded-full px-3.5 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60",
-            status === "sent" ? "bg-success" : "bg-accent text-accent-fg",
+            "inline-flex items-center justify-center rounded-full px-3.5 py-2.5 text-xs font-semibold transition hover:brightness-110 sm:py-2",
+            status === "sent"
+              ? "cursor-default! bg-success/15 text-success"
+              : "bg-accent text-accent-fg disabled:opacity-60",
           )}
         >
           {loading
             ? "Enviando…"
             : status === "sent"
-              ? "Enviado"
+              ? "Enviado hoy"
               : waRemaining <= 0
                 ? "Sin cupo"
                 : "Enviar aviso"}
         </button>
       )}
-      {error ? <p className="max-w-[12rem] text-right text-[11px] text-danger">{error}</p> : null}
+      {error ? <p className="text-xs text-danger sm:max-w-[12rem] sm:text-right sm:text-[11px]">{error}</p> : null}
     </div>
   );
 }

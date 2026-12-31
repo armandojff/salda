@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { FirstSteps } from "@/components/app/first-steps";
 import { useWorkspace } from "@/components/app/workspace-provider";
+import { daysFromToday } from "@/components/ui/date-picker";
 import { formatBs, formatUsd, usdToBs } from "@/lib/money";
 import {
   monthStart,
@@ -12,6 +13,7 @@ import {
   shiftMonth,
   type RenewalsDashboard,
 } from "@/lib/renewals";
+import { rememberServicesIntent } from "@/lib/services-link";
 import { cn } from "@/lib/utils";
 
 const PREVIEW = 6;
@@ -71,6 +73,7 @@ export default function DashboardPage() {
   const [service, setService] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const latest = useRef(0);
+  const historyRef = useRef<HTMLElement>(null);
 
   const load = useCallback(async (month: string | null) => {
     const ticket = ++latest.current;
@@ -124,7 +127,7 @@ export default function DashboardPage() {
     ...(data?.services.map((s) => s.collected + s.overdue + s.upcoming) ?? []),
   );
   const arrow =
-    "inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-accent-soft disabled:opacity-30 disabled:hover:bg-transparent";
+    "inline-flex h-9 w-9 items-center sm:h-8 sm:w-8 justify-center rounded-full hover:bg-accent-soft disabled:opacity-30 disabled:hover:bg-transparent";
 
   return (
     <div className="space-y-4">
@@ -207,7 +210,7 @@ export default function DashboardPage() {
                 <p className="mt-1 font-display text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
                   {formatUsd(data.collected)}
                   {bs !== null && data.collected > 0 ? (
-                    <span className="ml-2 font-sans text-sm font-normal tracking-normal text-muted">
+                    <span className="block font-sans text-sm sm:ml-2 sm:inline font-normal tracking-normal text-muted">
                       ≈ {formatBs(bs)}
                     </span>
                   ) : null}
@@ -292,8 +295,16 @@ export default function DashboardPage() {
                       type="button"
                       aria-pressed={selected?.key === s.key}
                       onClick={() => {
-                        setService(selected?.key === s.key ? null : s.key);
+                        const next = selected?.key === s.key ? null : s.key;
+                        setService(next);
                         setShowAll(false);
+                        // En una sola columna el detalle queda debajo de la lista.
+                        if (next && window.matchMedia("(max-width: 1023px)").matches) {
+                          setTimeout(
+                            () => historyRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
+                            50,
+                          );
+                        }
                       }}
                       className={cn(
                         "block w-full rounded-xl border border-transparent px-2 py-2.5 text-left transition hover:bg-accent-soft",
@@ -325,7 +336,7 @@ export default function DashboardPage() {
               )}
             </section>
 
-            <section className={cn(card, "overflow-hidden")}>
+            <section ref={historyRef} className={cn(card, "scroll-mb-20 overflow-hidden")}>
               <div className="flex items-center justify-between gap-2 border-b border-card-border px-4 py-3">
                 <h2 className="min-w-0 truncate font-display text-lg font-semibold">
                   {selected ? `Renovaciones de ${selected.name}` : "Últimas renovaciones"}
@@ -351,7 +362,7 @@ export default function DashboardPage() {
                     : "No hubo renovaciones en este mes."}
                 </p>
               ) : (
-                <ul className={cn("divide-y divide-card-border", showAll && "max-h-96 overflow-y-auto")}>
+                <ul className={cn("divide-y divide-card-border", showAll && "lg:max-h-96 lg:overflow-y-auto")}>
                   {shown.map((r) => (
                     <li key={r.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                       <div className="min-w-0 flex-1">
@@ -385,22 +396,36 @@ export default function DashboardPage() {
                 Urgentes
               </h2>
               <ul className="divide-y divide-card-border">
-                {data.urgent.map((d) => (
+                {data.urgent.map((d) => {
+                  const late = -daysFromToday(d.dueDate);
+                  // En Servicios solo hay aviso hasta un día después del vencimiento.
+                  const canNotify = !streaming || late <= 1;
+                  return (
                   <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="truncate font-medium">{d.name}</p>
                       <p className="text-sm text-muted">
                         {d.service} · {formatUsd(d.amount)}
+                        {d.dueDate ? (
+                          <span className="text-danger">
+                            {" · "}
+                            {late <= 0 ? "vence hoy" : late === 1 ? "venció ayer" : `hace ${late} días`}
+                          </span>
+                        ) : null}
                       </p>
                     </div>
                     <Link
-                      href="/app/avisos"
-                      className="rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg"
+                      href={canNotify ? "/app/avisos" : "/app/servicios"}
+                      onClick={() => {
+                        if (!canNotify) rememberServicesIntent({ person: d.name });
+                      }}
+                      className="shrink-0 rounded-full bg-accent px-3.5 py-2 text-xs font-semibold text-accent-fg sm:px-3 sm:py-1.5"
                     >
-                      Avisar
+                      {canNotify ? "Avisar" : "Ver"}
                     </Link>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </section>
           ) : null}

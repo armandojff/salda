@@ -25,7 +25,7 @@ export function MembershipBanner() {
   return (
     <div
       className={cn(
-        "mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border px-4 py-2.5 text-sm",
+        "mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border px-4 py-2 text-sm sm:mb-5 sm:py-2.5",
         soon
           ? "border-warning/40 bg-warning/10"
           : "border-card-border bg-card",
@@ -34,7 +34,7 @@ export function MembershipBanner() {
       <Clock className={cn("h-4 w-4 shrink-0", soon ? "text-warning" : "text-muted")} />
       <p className="min-w-0 flex-1">
         <span className="font-semibold">{text}</span>{" "}
-        <span className="text-muted">
+        <span className={cn("text-muted", !soon && "max-sm:hidden")}>
           {onTrial
             ? "Cuando quieras, activa tu plan y sigues sin perder nada."
             : "Renueva para que tus avisos no se detengan."}

@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Bell,
   KeyRound,
   LayoutDashboard,
   LogOut,
   MessageCircle,
+  UserRound,
   Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -26,7 +26,12 @@ export async function logout() {
 
 function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { planId } = useWorkspace();
+  const { planId, loading } = useWorkspace();
+  const listHref = planId === "streaming" ? "/app/servicios" : "/app/deudores";
+  const isActive = (href: string) =>
+    href === "/app"
+      ? pathname === "/app"
+      : pathname.startsWith(href) || (href === listHref && pathname.startsWith("/app/importar"));
 
   const nav = [
     { href: "/app", label: "Dashboard", icon: LayoutDashboard },
@@ -34,12 +39,12 @@ function AppShellInner({ children }: { children: ReactNode }) {
       ? { href: "/app/servicios", label: "Servicios", icon: KeyRound }
       : { href: "/app/deudores", label: "Deudores", icon: Users },
     { href: "/app/avisos", label: "Avisos", icon: MessageCircle },
-    { href: "/app/cuenta", label: "Cuenta", icon: Bell },
+    { href: "/app/cuenta", label: "Cuenta", icon: UserRound },
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto flex min-h-screen max-w-6xl flex-col md:flex-row">
+    <div className="min-h-dvh bg-background text-foreground">
+      <div className="mx-auto flex min-h-dvh max-w-6xl flex-col md:flex-row">
         <aside className="hidden w-60 shrink-0 border-r border-card-border p-5 md:block">
           <Link
             href="/app"
@@ -52,10 +57,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </div>
           <nav className="mt-8 space-y-1">
             {nav.map((item) => {
-              const active =
-                item.href === "/app"
-                  ? pathname === "/app"
-                  : pathname.startsWith(item.href);
+              const active = isActive(item.href);
               return (
                 <Link
                   key={item.href}
@@ -79,7 +81,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
                       active ? "scale-105" : "group-hover:scale-105",
                     )}
                   />
-                  {item.label}
+                  <span className={cn(loading && item.href === listHref && "invisible")}>
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}
@@ -108,7 +112,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
             </div>
           </header>
 
-          <main className="flex-1 px-4 py-6 sm:px-6">
+          <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6">
             <MembershipBanner />
             {pathname === "/app" ? <InstallBanner /> : null}
             <PageTransition>{children}</PageTransition>
@@ -116,10 +120,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
           <nav className="sticky bottom-0 z-30 grid grid-cols-4 border-t border-card-border bg-[var(--nav)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
             {nav.map((item) => {
-              const active =
-                item.href === "/app"
-                  ? pathname === "/app"
-                  : pathname.startsWith(item.href);
+              const active = isActive(item.href);
               return (
                 <Link
                   key={item.href}
