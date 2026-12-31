@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { AvisoButton } from "@/components/app/aviso-button";
+import { ManualSendLink, useManualLinks } from "@/components/app/manual-send";
+import { buildWaMeUrl } from "@/lib/whatsapp/message";
 import { ProviderBadge } from "@/components/app/provider-badge";
 import { QuotaBadge } from "@/components/app/quota-badge";
 import { useWorkspace } from "@/components/app/workspace-provider";
@@ -29,8 +31,12 @@ type Reminder = {
   rate: number | null;
   kind: "before" | "due" | "after";
   kindLabel: string;
+  message: string;
   sent: boolean;
 };
+
+const MANUAL_HINT =
+  "Se abrirá tu WhatsApp con el mensaje escrito. Toca Enviar allí y vuelve a Salda para seguir.";
 
 function Header({ subtitle }: { subtitle: string }) {
   return (
@@ -49,7 +55,8 @@ function Header({ subtitle }: { subtitle: string }) {
 
 /** Plan Servicios: avisos de pago de hoy (1 día antes, el día y 1 día después). */
 function ServiceReminders() {
-  const { refresh, waRemaining } = useWorkspace();
+  const { refresh, waRemaining, waSendMode } = useWorkspace();
+  const manual = waSendMode === "manual";
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [available, setAvailable] = useState(true);
   const [fromHour, setFromHour] = useState(12);
@@ -93,7 +100,7 @@ function ServiceReminders() {
       const res = await fetch("/api/reminders/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ memberId: r.memberId }),
+        body: JSON.stringify({ memberId: r.memberId, sendMode: "automatic" }),
       });
       const data = (await res.json()) as {
         ok: boolean;
@@ -107,7 +114,6 @@ function ServiceReminders() {
         return;
       }
 
-      // API / mock: no abrir WhatsApp Web.
       await load(true);
     } catch {
       setError("Error de red al enviar.");
@@ -130,7 +136,7 @@ function ServiceReminders() {
 
       <p className="text-xs text-muted">
         Cada persona recibe solo 3 avisos por vencimiento. Cada envío cuenta como 1 del cupo
-        mensual.
+        mensual.{manual ? ` ${MANUAL_HINT}` : ""}
       </p>
 
       {error ? <p className="text-sm text-danger">{error}</p> : null}
@@ -168,27 +174,45 @@ function ServiceReminders() {
                     {r.amount > 0 ? ` · ${formatPrice(r.amount, r.rate)}` : ""}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  disabled={r.sent || !available || busyId !== null || waRemaining <= 0}
-                  onClick={() => void send(r)}
-                  className={cn(
-                    "inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-70",
-                    r.sent ? "bg-success" : "bg-[#25D366]",
-                  )}
-                >
-                  {r.sent ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" /> Enviado
-                    </>
-                  ) : busyId === r.memberId ? (
-                    "Enviando…"
-                  ) : waRemaining <= 0 ? (
-                    "Sin cupo"
-                  ) : (
-                    "Enviar aviso"
-                  )}
-                </button>
+                {manual && available ? (
+                  <ManualSendLink
+                    href={buildWaMeUrl(r.phone, r.message)}
+                    endpoint="/api/reminders/send"
+                    body={{ memberId: r.memberId }}
+                    sent={r.sent}
+                    onSent={() =>
+                      setReminders((prev) =>
+                        prev.map((x) => (x.memberId === r.memberId ? { ...x, sent: true } : x)),
+                      )
+                    }
+                    onError={(message) => {
+                      setError(message);
+                      if (message) void load(true);
+                    }}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    disabled={r.sent || !available || busyId !== null || waRemaining <= 0}
+                    onClick={() => void send(r)}
+                    className={cn(
+                      "inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-70",
+                      r.sent ? "bg-success" : "bg-[#25D366]",
+                    )}
+                  >
+                    {r.sent ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" /> Enviado
+                      </>
+                    ) : busyId === r.memberId ? (
+                      "Enviando…"
+                    ) : waRemaining <= 0 ? (
+                      "Sin cupo"
+                    ) : (
+                      manual ? "Abrir WhatsApp" : "Enviar aviso"
+                    )}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -198,8 +222,10 @@ function ServiceReminders() {
   );
 }
 
-/** Plan Simple: sin cambios (deudores con aviso manual). */
+/** Plan Simple: clientes con pago pendiente o por vencer. */
 function SimpleAvisos() {
+  const manual = useWorkspace().waSendMode === "manual";
+  const { links, error: linksError } = useManualLinks(manual ? "/api/whatsapp/links" : null);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -223,6 +249,9 @@ function SimpleAvisos() {
   return (
     <div className="space-y-6">
       <Header subtitle="Envíos desde clientes reales en la base de datos." />
+
+      {manual && rows.length > 0 ? <p className="text-xs text-muted">{MANUAL_HINT}</p> : null}
+      {linksError ? <p className="text-sm text-danger">{linksError}</p> : null}
 
       {loading ? (
         <p className="text-sm text-muted">Cargando…</p>
@@ -248,7 +277,10 @@ function SimpleAvisos() {
                   {d.service} · ${d.amount} · vence {d.dueDate}
                 </p>
               </div>
-              <AvisoButton target={{ kind: "debtor", id: d.id }} />
+              <AvisoButton
+                target={{ kind: "debtor", id: d.id }}
+                waMeUrl={links[d.id]}
+              />
             </li>
           ))}
         </ul>

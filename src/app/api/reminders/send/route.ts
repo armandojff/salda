@@ -3,7 +3,12 @@ import { requireBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getTodayReminders } from "@/lib/reminders";
 import { consumeBusinessQuota, releaseBusinessQuota } from "@/lib/wa-quota-db";
-import { getActiveWhatsAppProviderLabel, sendWhatsAppMessage } from "@/lib/whatsapp";
+import {
+  getActiveWhatsAppProviderLabel,
+  resolveSendMode,
+  sendForBusiness,
+} from "@/lib/whatsapp";
+import { WA_SEND_MODE_CHANGED } from "@/lib/whatsapp/send-mode";
 
 /** Envía un aviso de pago (1 cupo). Cada aviso se registra para no repetirse. */
 export async function POST(request: Request) {
@@ -15,9 +20,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Plan no autorizado." }, { status: 403 });
   }
 
-  const body = (await request.json()) as { memberId?: string };
+  const body = (await request.json()) as { memberId?: string; sendMode?: string };
   if (!body.memberId) {
     return NextResponse.json({ ok: false, error: "Falta la persona." }, { status: 400 });
+  }
+  const sendMode = resolveSendMode(auth.business.waSendMode, body.sendMode);
+  if (!sendMode) {
+    return NextResponse.json({ ok: false, error: WA_SEND_MODE_CHANGED }, { status: 409 });
   }
 
   const { available, reminders } = await getTodayReminders(auth.business.id);
@@ -67,7 +76,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await sendWhatsAppMessage({
+  const result = await sendForBusiness(sendMode, {
     phone: reminder.phone,
     message: reminder.message,
   });

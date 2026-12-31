@@ -1,6 +1,7 @@
 import { buildWaMeUrl } from "@/lib/whatsapp/message";
 import { GreenApiProvider, isGreenApiConfigured } from "@/lib/whatsapp/green-api";
 import { MetaCloudProvider } from "@/lib/whatsapp/meta";
+import { readWaSendMode, type WaSendMode } from "@/lib/whatsapp/send-mode";
 import type {
   SendWhatsAppInput,
   SendWhatsAppResult,
@@ -66,6 +67,33 @@ export async function sendWhatsAppMessage(
   }
 
   return getWhatsAppProvider().sendMessage(input);
+}
+
+/**
+ * Envía según la forma que eligió el comercio en Cuenta.
+ * Manual: devuelve el enlace para abrir su propio WhatsApp.
+ * Automático: usa el proveedor configurado (hoy simulado).
+ */
+export async function sendForBusiness(
+  mode: WaSendMode,
+  input: SendWhatsAppInput,
+): Promise<SendWhatsAppResult> {
+  if (mode === "manual") {
+    return {
+      ok: true,
+      provider: "wa-me",
+      mode: "manual",
+      waMeUrl: buildWaMeUrl(input.phone, input.message),
+    };
+  }
+  if (resolveProviderName() === "wa-me") return sendMock(input);
+  return sendWhatsAppMessage(input);
+}
+
+/** Forma de envío del comercio, o null si la pantalla quedó con otra distinta. */
+export function resolveSendMode(saved: unknown, expected: unknown): WaSendMode | null {
+  const mode = readWaSendMode(saved);
+  return expected !== undefined && expected !== mode ? null : mode;
 }
 
 export function getActiveWhatsAppProviderLabel() {

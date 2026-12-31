@@ -1,12 +1,13 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Check, KeyRound, X } from "lucide-react";
+import { ManualCredentialsList } from "@/components/app/manual-send";
 import { useWorkspace } from "@/components/app/workspace-provider";
 import { Modal, ModalActions } from "@/components/ui/modal";
 import { cn } from "@/lib/utils";
 
-type WizMember = { id: string; name: string; status: "debe" | "pronto" | "ok" };
+type WizMember = { id: string; name: string; phone?: string; status: "debe" | "pronto" | "ok" };
 
 type WizAccount = {
   id: string;
@@ -53,7 +54,11 @@ export function RotateCredentialsWizard({
   /** Todos los vigentes de la cuenta recibieron la clave nueva. */
   onAllSent: (accountId: string) => void;
 }) {
-  const { waRemaining, waLimit, refresh } = useWorkspace();
+  const { waRemaining, waLimit, refresh, waSendMode } = useWorkspace();
+  const manual = waSendMode === "manual";
+  /** Envío manual en curso: personas a las que ya se les abrió WhatsApp. */
+  const [manualSent, setManualSent] = useState<string[] | null>(null);
+  const manualSentRef = useRef<string[]>([]);
   const [accounts, setAccounts] = useState<WizAccount[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [step, setStep] = useState<number | "intro" | "done">(run.removed > 0 ? "intro" : 0);
@@ -107,6 +112,7 @@ export function RotateCredentialsWizard({
     setSendState({});
     setSendError(null);
     setWaitNext(false);
+    setManualSent(null);
     setStep(step + 1 >= accounts.length ? "done" : step + 1);
   }
 
@@ -159,6 +165,12 @@ export function RotateCredentialsWizard({
       return;
     }
 
+    if (manual) {
+      manualSentRef.current = [];
+      setManualSent([]);
+      return;
+    }
+
     setBusy(true);
     const state: Record<string, SendState> = Object.fromEntries(
       targets.map((m) => [m.id, "pending" as SendState]),
@@ -180,7 +192,7 @@ export function RotateCredentialsWizard({
         const res = await fetch(`/api/accounts/${current.id}/send-credentials`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ memberId: m.id }),
+          body: JSON.stringify({ memberId: m.id, sendMode: "automatic" }),
         });
         const data = (await res.json()) as { ok: boolean; error?: string };
         if (data.ok) {
@@ -245,9 +257,9 @@ export function RotateCredentialsWizard({
         description={
           <>
             Quienes sacaste todavía conocen la clave de{" "}
-            {list.length === 1 ? "esta cuenta" : `estas ${list.length} cuentas`}. Cámbiala ahora y
-            Salda le envía la nueva a {plural(total, "persona que sigue", "personas que siguen")}{" "}
-            pagando.
+            {list.length === 1 ? "esta cuenta" : `estas ${list.length} cuentas`}. Cámbiala ahora y{" "}
+            {manual ? "envíale la nueva desde tu WhatsApp a" : "Salda le envía la nueva a"}{" "}
+            {plural(total, "persona que sigue", "personas que siguen")} pagando.
           </>
         }
       >
@@ -315,7 +327,9 @@ export function RotateCredentialsWizard({
                   {r.skipped
                     ? "Pendiente · queda el aviso"
                     : r.failed
-                      ? `Enviada a ${r.sent} · fallaron ${r.failed}`
+                      ? manual
+                        ? `Enviada a ${r.sent} de ${r.sent + r.failed}`
+                        : `Enviada a ${r.sent} · fallaron ${r.failed}`
                       : r.sent
                         ? `Enviada a ${r.sent}`
                         : "Guardada, sin envíos"}
@@ -343,6 +357,14 @@ export function RotateCredentialsWizard({
   const sending = Object.keys(sendState).length > 0;
   const sentCount = Object.values(sendState).filter((s) => s === "sent").length;
   const idx = step as number;
+
+  function finishManual() {
+    if (!current || !manualSent) return;
+    const sent = manualSent.length;
+    const failed = targets.length - sent;
+    setResults((prev) => [...prev, { accountId: current.id, sent, failed }]);
+    goNext();
+  }
 
   return (
     <Modal open onClose={close} title={current.service} description={current.email}>
@@ -372,123 +394,160 @@ export function RotateCredentialsWizard({
         </span>
       </div>
 
-      <form key={current.id} onSubmit={save} className="space-y-3">
-        <ol className="list-decimal space-y-0.5 pl-5 text-sm text-muted">
-          <li>
-            Entra a <span className="font-semibold text-foreground">{current.service}</span> y cambia
-            la clave de esta cuenta.
-          </li>
-          <li>Escribe aquí la clave nueva.</li>
-          <li>Salda se la envía por WhatsApp a quienes siguen.</li>
-        </ol>
-
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium">Clave nueva</span>
-          <div className="relative">
-            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <input
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setError(null);
-              }}
-              disabled={busy || sending}
-              autoFocus
-              autoComplete="off"
-              placeholder={current.password ? `Clave actual: ${current.password}` : "Clave nueva"}
-              className="w-full rounded-xl border border-card-border bg-background py-2.5 pl-9 pr-3 text-sm outline-none ring-accent focus:ring-2 disabled:opacity-70"
-            />
-          </div>
-        </label>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
-
-        <div className="rounded-xl border border-card-border p-3">
-          <p className="text-xs font-semibold">
-            {targets.length
-              ? `Recibirán la clave nueva (${targets.length})`
-              : "Nadie vigente en esta cuenta"}
+      {manualSent ? (
+        <div key={current.id} className="space-y-3">
+          <p className="text-sm text-muted">
+            Clave guardada. Abre WhatsApp para cada persona y toca Enviar.
           </p>
-          {targets.length ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {targets.map((m) => {
-                const st = sendState[m.id];
-                return (
-                  <span
-                    key={m.id}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
-                      st === "sent"
-                        ? "bg-success/15 text-success"
-                        : st === "error"
-                          ? "bg-danger/10 text-danger"
-                          : st === "sending"
-                            ? "bg-surface outline-dashed outline-1 outline-muted"
-                            : "bg-surface",
-                    )}
-                  >
-                    {st === "sent" ? (
-                      <Check className="h-3 w-3" />
-                    ) : st === "error" ? (
-                      <X className="h-3 w-3" />
-                    ) : (
-                      <span
-                        className={cn(
-                          "h-1.5 w-1.5 rounded-full",
-                          m.status === "pronto" ? "bg-warning" : "bg-success",
-                        )}
-                      />
-                    )}
-                    {m.name}
-                  </span>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="mt-1 text-xs text-muted">Solo se guarda la clave; no se envía nada.</p>
-          )}
-          {owing ? (
-            <p className="mt-2 text-xs text-muted">
-              No se envía a {plural(owing, "persona que debe", "personas que deben")}.
+          <ManualCredentialsList
+            accountId={current.id}
+            members={targets}
+            sentIds={manualSent}
+            onSent={(id) => {
+              const next = manualSentRef.current.includes(id)
+                ? manualSentRef.current
+                : [...manualSentRef.current, id];
+              manualSentRef.current = next;
+              setManualSent(next);
+              if (next.length === targets.length) onAllSent(current.id);
+            }}
+          />
+          {manualSent.length < targets.length ? (
+            <p className="text-xs text-muted">
+              Si sigues sin enviar a todos, quedará un aviso en la cuenta para hacerlo luego.
             </p>
           ) : null}
-        </div>
-
-        {targets.length ? (
-          <p className={cn("text-xs", targets.length > waRemaining ? "text-warning" : "text-muted")}>
-            Usa {plural(targets.length, "aviso", "avisos")} · te quedan {waRemaining} de {waLimit}.
-            {targets.length > waRemaining && !sending
-              ? " No alcanza para todos: algunos no se enviarán."
-              : ""}
-          </p>
-        ) : null}
-        {sendError ? <p className="text-sm text-danger">{sendError}</p> : null}
-
-        <ModalActions>
-          {waitNext ? (
-            <button type="button" onClick={goNext} className={saveBtn}>
+          <ModalActions>
+            <button type="button" onClick={finishManual} className={saveBtn}>
               Siguiente
             </button>
-          ) : (
-            <>
-              <button type="button" onClick={close} disabled={busy} className={cancelBtn}>
-                Más tarde
+          </ModalActions>
+        </div>
+      ) : (
+        <form key={current.id} onSubmit={save} className="space-y-3">
+          <ol className="list-decimal space-y-0.5 pl-5 text-sm text-muted">
+            <li>
+              Entra a <span className="font-semibold text-foreground">{current.service}</span> y cambia
+              la clave de esta cuenta.
+            </li>
+            <li>Escribe aquí la clave nueva.</li>
+            <li>
+              {manual
+                ? "Envíasela desde tu WhatsApp a quienes siguen."
+                : "Salda se la envía por WhatsApp a quienes siguen."}
+            </li>
+          </ol>
+
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Clave nueva</span>
+            <div className="relative">
+              <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+              <input
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError(null);
+                }}
+                disabled={busy || sending}
+                autoFocus
+                autoComplete="off"
+                placeholder={current.password ? `Clave actual: ${current.password}` : "Clave nueva"}
+                className="w-full rounded-xl border border-card-border bg-background py-2.5 pl-9 pr-3 text-sm outline-none ring-accent focus:ring-2 disabled:opacity-70"
+              />
+            </div>
+          </label>
+          {error ? <p className="text-sm text-danger">{error}</p> : null}
+
+          <div className="rounded-xl border border-card-border p-3">
+            <p className="text-xs font-semibold">
+              {targets.length
+                ? `Recibirán la clave nueva (${targets.length})`
+                : "Nadie vigente en esta cuenta"}
+            </p>
+            {targets.length ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {targets.map((m) => {
+                  const st = sendState[m.id];
+                  return (
+                    <span
+                      key={m.id}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
+                        st === "sent"
+                          ? "bg-success/15 text-success"
+                          : st === "error"
+                            ? "bg-danger/10 text-danger"
+                            : st === "sending"
+                              ? "bg-surface outline-dashed outline-1 outline-muted"
+                              : "bg-surface",
+                      )}
+                    >
+                      {st === "sent" ? (
+                        <Check className="h-3 w-3" />
+                      ) : st === "error" ? (
+                        <X className="h-3 w-3" />
+                      ) : (
+                        <span
+                          className={cn(
+                            "h-1.5 w-1.5 rounded-full",
+                            m.status === "pronto" ? "bg-warning" : "bg-success",
+                          )}
+                        />
+                      )}
+                      {m.name}
+                    </span>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-1 text-xs text-muted">Solo se guarda la clave; no se envía nada.</p>
+            )}
+            {owing ? (
+              <p className="mt-2 text-xs text-muted">
+                No se envía a {plural(owing, "persona que debe", "personas que deben")}.
+              </p>
+            ) : null}
+          </div>
+
+          {targets.length ? (
+            <p className={cn("text-xs", targets.length > waRemaining ? "text-warning" : "text-muted")}>
+              Usa {plural(targets.length, "aviso", "avisos")} · te quedan {waRemaining} de {waLimit}.
+              {targets.length > waRemaining && !sending
+                ? " No alcanza para todos: algunos no se enviarán."
+                : ""}
+            </p>
+          ) : null}
+          {sendError ? <p className="text-sm text-danger">{sendError}</p> : null}
+
+          <ModalActions>
+            {waitNext ? (
+              <button type="button" onClick={goNext} className={saveBtn}>
+                Siguiente
               </button>
-              <button type="button" onClick={skip} disabled={busy || sending} className={cancelBtn}>
-                Omitir
-              </button>
-              <button type="submit" disabled={busy || sending} className={saveBtn}>
-                {sending
-                  ? `Enviando ${sentCount}/${targets.length}…`
-                  : busy
-                    ? "Guardando…"
-                    : targets.length
-                      ? `Guardar y enviar`
-                      : "Guardar clave"}
-              </button>
-            </>
-          )}
-        </ModalActions>
-      </form>
+            ) : (
+              <>
+                <button type="button" onClick={close} disabled={busy} className={cancelBtn}>
+                  Más tarde
+                </button>
+                <button type="button" onClick={skip} disabled={busy || sending} className={cancelBtn}>
+                  Omitir
+                </button>
+                <button type="submit" disabled={busy || sending} className={saveBtn}>
+                  {sending
+                    ? `Enviando ${sentCount}/${targets.length}…`
+                    : busy
+                      ? "Guardando…"
+                      : targets.length
+                        ? manual
+                          ? "Guardar y seguir"
+                          : `Guardar y enviar`
+                        : "Guardar clave"}
+                </button>
+              </>
+            )}
+          </ModalActions>
+        </form>
+      )}
     </Modal>
   );
 }

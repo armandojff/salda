@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import type { PlanId } from "@/lib/plans";
+import { readWaSendMode, type WaSendMode } from "@/lib/whatsapp/send-mode";
 
 /** Tasa USD→Bs que eligió el comercio en Cuenta (se usa en toda la app). */
 export type WorkspaceRate = {
@@ -29,6 +30,8 @@ type WorkspaceState = {
   waLimit: number;
   waUsed: number;
   waRemaining: number;
+  /** Forma de enviar WhatsApp elegida en Cuenta. */
+  waSendMode: WaSendMode;
   businessName: string;
   businessEmail: string;
   /** En el mes gratis (aún sin días pagados). */
@@ -55,6 +58,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     waLimit: 100,
     waUsed: 0,
     waRemaining: 100,
+    waSendMode: "automatic" as WaSendMode,
     businessName: "",
     businessEmail: "",
     onTrial: false,
@@ -84,6 +88,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         waLimit: number;
         waUsed: number;
         waRemaining: number;
+        waSendMode?: WaSendMode;
         businessName?: string;
         businessEmail?: string;
         rate?: WorkspaceRate;
@@ -100,6 +105,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         waLimit: data.waLimit,
         waUsed: data.waUsed,
         waRemaining: data.waRemaining,
+        waSendMode: readWaSendMode(data.waSendMode),
         businessName: data.businessName || "",
         businessEmail: data.businessEmail || "",
         onTrial: Boolean(data.onTrial),

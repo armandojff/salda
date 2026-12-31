@@ -5,6 +5,7 @@ import { getPlan } from "@/lib/plans";
 import { getBusinessRate } from "@/lib/rates";
 import { getBusinessQuota } from "@/lib/wa-quota-db";
 import { getSupportWaMeUrl } from "@/lib/support";
+import { readWaSendMode } from "@/lib/whatsapp/send-mode";
 
 export async function GET() {
   const auth = await requireBusiness();
@@ -34,6 +35,7 @@ export async function GET() {
     waUsed: quota.used,
     waRemaining: quota.remaining,
     month: quota.month,
+    waSendMode: readWaSendMode(auth.business.waSendMode),
     rate: await getBusinessRate(auth.business),
     businessName: auth.business.name,
     businessEmail: auth.business.email,

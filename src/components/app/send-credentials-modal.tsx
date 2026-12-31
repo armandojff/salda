@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Check } from "lucide-react";
+import { ManualCredentialsList } from "@/components/app/manual-send";
 import { useWorkspace } from "@/components/app/workspace-provider";
 import { Modal } from "@/components/ui/modal";
 import { statusClass, statusLabel, type DebtorStatus } from "@/lib/demo-data";
@@ -23,8 +24,9 @@ type SendResponse = {
 type RowStatus = "pending" | "sending" | "sent" | "error";
 
 /**
- * Ventana de envío de credenciales vigentes (flujo API).
- * Sin WhatsApp Web: el servidor envía (o mockea) y aquí solo se ve el resultado.
+ * Ventana de envío de credenciales vigentes.
+ * Automático: el servidor envía (o mockea) y aquí solo se ve el resultado.
+ * Manual: se abre WhatsApp persona por persona.
  */
 export function SendCredentialsModal({
   open,
@@ -44,12 +46,14 @@ export function SendCredentialsModal({
   /** Se llama cada vez que un envío a una persona termina bien. */
   onSent?: () => void;
 }) {
-  const { refresh, waRemaining } = useWorkspace();
+  const { refresh, waRemaining, waSendMode } = useWorkspace();
+  const manual = waSendMode === "manual";
+  const [manualSent, setManualSent] = useState<string[]>([]);
   const greens = useMemo(() => members.filter((m) => m.status !== "debe"), [members]);
 
   const [mode, setMode] = useState<"all" | "specific">("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [step, setStep] = useState<"choose" | "sending">("choose");
+  const [step, setStep] = useState<"choose" | "sending" | "manual">("choose");
   const [queue, setQueue] = useState<SendMember[]>([]);
   const [rowStatus, setRowStatus] = useState<Record<string, RowStatus>>({});
   const [rowError, setRowError] = useState<Record<string, string>>({});
@@ -65,6 +69,7 @@ export function SendCredentialsModal({
     setQueue([]);
     setRowStatus({});
     setRowError({});
+    setManualSent([]);
     setSending(false);
     setError(null);
     // Solo al abrir.
@@ -72,7 +77,10 @@ export function SendCredentialsModal({
   }, [open]);
 
   const targets = mode === "all" ? greens : greens.filter((g) => selected.has(g.id));
-  const notEnoughQuota = targets.length > waRemaining;
+  const pendingCount = manual
+    ? targets.filter((t) => !manualSent.includes(t.id)).length
+    : targets.length;
+  const notEnoughQuota = pendingCount > waRemaining;
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -98,7 +106,7 @@ export function SendCredentialsModal({
         const res = await fetch(`/api/accounts/${accountId}/send-credentials`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ memberId: member.id }),
+          body: JSON.stringify({ memberId: member.id, sendMode: "automatic" }),
         });
         const data = (await res.json()) as SendResponse;
         if (!data.ok) {
@@ -132,6 +140,10 @@ export function SendCredentialsModal({
   async function confirm() {
     setError(null);
     setQueue(targets);
+    if (manual) {
+      setStep("manual");
+      return;
+    }
     setStep("sending");
     await sendAll(targets);
   }
@@ -141,6 +153,7 @@ export function SendCredentialsModal({
     !sending &&
     queue.every((m) => rowStatus[m.id] === "sent" || rowStatus[m.id] === "error");
   const allSent = queue.length > 0 && queue.every((m) => rowStatus[m.id] === "sent");
+  const allManualSent = queue.length > 0 && queue.every((m) => manualSent.includes(m.id));
 
   return (
     <Modal
@@ -150,7 +163,9 @@ export function SendCredentialsModal({
       description={
         step === "choose"
           ? `Se enviará por WhatsApp el correo y la clave vigentes de ${service}.`
-          : "Cada persona cuenta como 1 envío del cupo mensual."
+          : step === "manual"
+            ? "Abre WhatsApp para cada persona y toca Enviar. Cada una cuenta como 1 envío del cupo."
+            : "Cada persona cuenta como 1 envío del cupo mensual."
       }
     >
       {step === "choose" ? (
@@ -218,8 +233,8 @@ export function SendCredentialsModal({
           ) : null}
 
           <p className="text-xs text-muted">
-            Solo aparecen personas en verde. Se usarán {targets.length} envío
-            {targets.length === 1 ? "" : "s"} · te quedan {waRemaining} este mes.
+            Solo aparecen personas en verde. Se usarán {pendingCount} envío
+            {pendingCount === 1 ? "" : "s"} · te quedan {waRemaining} este mes.
           </p>
           {notEnoughQuota ? (
             <p className="text-sm text-danger">No te alcanza el cupo para enviar a todos los elegidos.</p>
@@ -239,7 +254,37 @@ export function SendCredentialsModal({
               onClick={() => void confirm()}
               className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-60"
             >
-              Enviar
+              {manual ? "Continuar" : "Enviar"}
+            </button>
+          </div>
+        </div>
+      ) : step === "manual" ? (
+        <div className="space-y-4">
+          <ManualCredentialsList
+            accountId={accountId}
+            members={queue}
+            sentIds={manualSent}
+            onSent={(id) => {
+              setManualSent((prev) => (prev.includes(id) ? prev : [...prev, id]));
+              onSent?.();
+            }}
+          />
+          <div className="flex gap-2">
+            {!allManualSent ? (
+              <button
+                type="button"
+                onClick={() => setStep("choose")}
+                className="flex-1 rounded-full border border-card-border bg-background py-2.5 text-sm transition hover:border-accent/40"
+              >
+                Volver
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 rounded-full bg-accent py-2.5 text-sm font-semibold text-accent-fg transition hover:brightness-110"
+            >
+              {allManualSent ? "Listo" : "Cerrar"}
             </button>
           </div>
         </div>

@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { requireBusiness } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { computePaymentStatus } from "@/lib/payment-status";
-import { buildExpiringMessage } from "@/lib/notify-credentials";
 import { readTemplates } from "@/lib/message-templates";
-import { buildPaymentReminderMessage } from "@/lib/whatsapp/message";
+import { buildDebtorMessage } from "@/lib/whatsapp/message";
+import { WA_SEND_MODE_CHANGED } from "@/lib/whatsapp/send-mode";
 import { consumeBusinessQuota, getBusinessQuota } from "@/lib/wa-quota-db";
 import {
   getActiveWhatsAppProviderLabel,
-  sendWhatsAppMessage,
+  resolveSendMode,
+  sendForBusiness,
 } from "@/lib/whatsapp";
 
 export async function POST(request: Request) {
@@ -23,7 +24,13 @@ export async function POST(request: Request) {
       memberId?: string;
       accountId?: string;
       type?: "payment" | "credentials" | "expiring";
+      sendMode?: string;
     };
+
+    const sendMode = resolveSendMode(auth.business.waSendMode, body.sendMode);
+    if (!sendMode) {
+      return NextResponse.json({ ok: false, error: WA_SEND_MODE_CHANGED }, { status: 409 });
+    }
 
     // Servicios digitales: credenciales y avisos de pago tienen sus propias rutas
     // (/api/accounts/[id]/send-credentials y /api/reminders/send), persona por persona.
@@ -52,30 +59,22 @@ export async function POST(request: Request) {
       const amount = Number(debtor.amount);
       const templates = readTemplates(auth.business.messageTemplates);
 
-      if (status === "pronto") {
-        sends.push({
-          phone: debtor.phone,
-          message: buildExpiringMessage(debtor.name, debtor.service, due, amount, templates.soon),
-          markIds: { debtorId: debtor.id },
-        });
-      } else {
-        sends.push({
-          phone: debtor.phone,
-          message: buildPaymentReminderMessage(
-            {
-              id: debtor.id,
-              name: debtor.name,
-              phone: debtor.phone,
-              service: debtor.service,
-              amount,
-              dueDate: due,
-              status,
-            },
-            templates.pay,
-          ),
-          markIds: { debtorId: debtor.id },
-        });
-      }
+      sends.push({
+        phone: debtor.phone,
+        message: buildDebtorMessage(
+          {
+            id: debtor.id,
+            name: debtor.name,
+            phone: debtor.phone,
+            service: debtor.service,
+            amount,
+            dueDate: due,
+            status,
+          },
+          templates,
+        ),
+        markIds: { debtorId: debtor.id },
+      });
     } else {
       return NextResponse.json({ ok: false, error: "Faltan datos para enviar." }, { status: 400 });
     }
@@ -94,7 +93,7 @@ export async function POST(request: Request) {
 
     const results = [];
     for (const item of sends) {
-      const result = await sendWhatsAppMessage({
+      const result = await sendForBusiness(sendMode, {
         phone: item.phone,
         message: item.message,
       });

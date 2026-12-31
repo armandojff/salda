@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Check, Coins, KeyRound, LogOut } from "lucide-react";
 import { logout } from "@/components/app/app-shell";
 import { MessageTemplatesSection } from "@/components/app/message-templates-section";
+import { SendModeSection } from "@/components/app/send-mode-section";
 import { InstallSection } from "@/components/pwa";
 import Link from "next/link";
 import { useWorkspace } from "@/components/app/workspace-provider";
@@ -328,6 +329,8 @@ export default function CuentaPage() {
       </div>
 
       <InstallSection />
+
+      <SendModeSection />
 
       <RateSection />
 

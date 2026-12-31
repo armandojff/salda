@@ -17,6 +17,7 @@ type BusinessRow = {
   trialEndsAt: string | null;
   activatedAt: string | null;
   adminNotes: string | null;
+  waSendMode: string | null;
   createdAt: string;
   accessOk: boolean;
   accessCode: string;
@@ -47,6 +48,12 @@ function viewOf(b: BusinessRow): View {
   if (b.status === "pending") return "pending";
   if (!b.accessOk) return "expired";
   return b.onTrial ? "trial" : "active";
+}
+
+function sendModeLabel(mode: string | null) {
+  if (mode === "manual") return "Envío manual";
+  if (mode === "automatic") return "Envío automático";
+  return "Envío sin elegir";
 }
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("es-VE");
@@ -98,6 +105,12 @@ export default function AdminPage() {
     const c: Record<View, number> = { pending: 0, trial: 0, active: 0, expired: 0, blocked: 0 };
     for (const r of rows) c[viewOf(r)]++;
     return c;
+  }, [rows]);
+
+  const modeCounts = useMemo(() => {
+    const automatic = rows.filter((r) => r.waSendMode === "automatic").length;
+    const manual = rows.filter((r) => r.waSendMode === "manual").length;
+    return { automatic, manual, none: rows.length - automatic - manual };
   }, [rows]);
 
   const filtered = useMemo(() => {
@@ -194,6 +207,17 @@ export default function AdminPage() {
           ))}
         </div>
 
+        {rows.length > 0 ? (
+          <p className="mb-5 rounded-2xl border border-card-border bg-card px-4 py-3 text-sm text-muted">
+            Forma de envío elegida:{" "}
+            <span className="font-semibold text-foreground">{modeCounts.automatic} automático</span>
+            {" · "}
+            <span className="font-semibold text-foreground">{modeCounts.manual} manual</span>
+            {" · "}
+            {modeCounts.none} sin elegir
+          </p>
+        ) : null}
+
         <div className="mb-4 flex flex-wrap gap-2">
           {(["all", "trial", "expired", "active", "pending", "blocked"] as const).map((f) => (
             <button
@@ -271,6 +295,8 @@ export default function AdminPage() {
                           </>
                         ) : null}
                         {" · "}registrado {fmtDate(b.createdAt)}
+                        {" · "}
+                        {sendModeLabel(b.waSendMode)}
                       </p>
                       {b.adminNotes ? (
                         <p className="mt-1 text-xs text-muted">Nota: {b.adminNotes}</p>

@@ -57,6 +57,8 @@ model Business {
   guideDismissedAt     DateTime?
   /// Textos de WhatsApp del comercio. Null usa los mensajes de Salda.
   messageTemplates     Json?
+  /// Forma de enviar WhatsApp: "automatic" o "manual". Null = aún no eligió (usa automático).
+  waSendMode           String?
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
   debtors              Debtor[]

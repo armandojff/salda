@@ -21,6 +21,7 @@ export async function GET() {
       trialEndsAt: true,
       activatedAt: true,
       adminNotes: true,
+      waSendMode: true,
       createdAt: true,
     },
   });
